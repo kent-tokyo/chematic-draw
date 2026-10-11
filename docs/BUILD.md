@@ -32,21 +32,19 @@ npm start          # Vite + Electron with reload
 ## Verification
 
 ```bash
+npm run verify:candidate         # normal pre-commit/candidate gate
 npm run typecheck
 npm run lint
 npm test
 npm run test:e2e                 # renderer-only Chromium suite
-npm run build:playground
-npm run test:e2e:playground      # built Pages artifact
 npm run package
 npm run test:e2e:electron        # packaged app; run package first
-npm run verify:candidate         # local release-candidate gate
-npm run verify:ci                # candidate gate plus CI-oriented checks
 ```
 
-Use focused Jest paths while iterating. Rebuild WASM after Rust changes and
-package again before Electron smoke tests so the suite does not use a stale
-bundle.
+Use `npm run verify:ci` for workflow-facing changes and
+`npm run test:e2e:playground` when changing the Playground. Use focused Jest
+paths while iterating. Rebuild WASM after Rust changes and package again before
+Electron smoke tests so the suite does not use a stale bundle.
 
 ## Outputs and boundaries
 
@@ -64,6 +62,8 @@ and publication require external credentials and evidence; see
 ## Common failures
 
 - **`wasm-pack` missing:** install it with `cargo install wasm-pack`.
+- **Apple Silicon reports `Bad CPU type`:** put Cargo's native binary first,
+  for example `PATH="$HOME/.cargo/bin:$PATH" npm run build:wasm`.
 - **WASM import missing:** rerun `npm run build:wasm` (or `build:wasm:test` for
   Node-oriented tests).
 - **Electron smoke opens DevTools or fails its title check:** rerun

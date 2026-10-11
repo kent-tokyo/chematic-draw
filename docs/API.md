@@ -1,8 +1,8 @@
 # API reference
 
-The exact public Rust/WASM surface is [`wasmBridge.ts`](../electron/src/renderer/wasm/wasmBridge.ts)
-and `crates/chem-wasm/src/lib.rs`. This page identifies stable document shapes
-and groups operations without duplicating every implementation comment.
+The app-facing surface is [`wasmBridge.ts`](../electron/src/renderer/wasm/wasmBridge.ts)
+and `crates/chem-wasm/src/lib.rs`. This page names stable contracts; source and
+focused tests are authoritative for individual arguments and return values.
 
 ## Molecule contract
 
@@ -36,6 +36,16 @@ live in [`@chematic/contract`](../packages/chematic-contract/README.md).
 Errors cross the WASM boundary as ordinary JavaScript errors. Catch them at UI
 or host boundaries and preserve the last valid document instead of converting a
 failure into an empty result.
+
+## Upstream engine boundary
+
+The bridge pins `chematic` v1.1.1 but does not automatically expose every
+upstream API. The completed upstream WASM work in
+[chematic#784](https://github.com/kent-tokyo/chematic/issues/784) and
+[chematic#829](https://github.com/kent-tokyo/chematic/issues/829), including
+RDKit interoperability and label-stable R-group decomposition, is not yet part
+of chematic-draw's stable bridge surface. Add an app feature only with a typed
+adapter, bounded input, and a focused contract test.
 
 ## Versioned documents
 

@@ -16,8 +16,7 @@ requests.
 
 `<chematic-molecule>` is deliberately read-only. It validates IDs, references,
 bond orders, and stereo values, then renders accessible SVG. Parsing and
-chemistry analysis remain host responsibilities. For bounded edits, opt in to
-the separate `<chematic-molecule-editor>` entrypoint.
+chemistry analysis remain host responsibilities.
 
 The `@chematic/web/worker` entrypoint exposes the same validation, rendering,
 serialization, and immutable validated edits without DOM or Electron globals:
@@ -40,24 +39,14 @@ const editedBatch = handleMoleculeWorkerRequest({
 ```
 
 `edit-batch` applies at most 256 validated edits atomically. `summarize`
-returns formula, atom/bond counts, formal charge, connected components, and an
-approximate molecular weight when all elements are in its local table.
+returns formula, counts, charge, connected components, and approximate weight.
 
-`@chematic/web/worker-entry` installs the browser Worker request-ID handler;
-`worker-client` supplies IDs, timeouts, abort handling, error propagation, and
-idempotent disposal. `@chematic/web/react` is a runtime-free props adapter.
-`@chematic/web/editor` provides immutable, validated atom/bond edits for a
-wrapper or Worker command layer.
+For bounded editing, use `@chematic/web/editor` or the opt-in
+`<chematic-molecule-editor>`. Hosts can call `applyEdit`/`applyEdits`, or turn
+on pointer drawing with `interaction="draw"`. Accepted edits emit
+`molecule-change`; invalid or read-only edits emit `schematic-error`.
 
-`@chematic/web/editor-element` provides the opt-in
-`<chematic-molecule-editor>`. Hosts can call `applyEdit` or atomic bounded
-`applyEdits`, or enable pointer drawing with `interaction="draw"`. Its `tool`
-is `draw`, `atom`, `bond`, or `erase`; `atom-element` and `bond-order` select
-the mutation. Accepted edits emit one bubbling, composed `molecule-change`;
-invalid or read-only edits emit `schematic-error`.
-
-The element exposes bounded history (`canUndo`, `canRedo`, `undo`, `redo`),
-`serialize`, `validate`, and `dispose`. Pointer drawing and keyboard history
-(`keyboard="edit"`) are opt-in. A failed batch leaves the molecule and history
-unchanged. This surface neither parses chemistry nor loads Electron or network
-dependencies.
+`@chematic/web/worker-entry` installs the browser Worker protocol,
+`worker-client` handles IDs/timeouts/abort/disposal, and `@chematic/web/react`
+is a runtime-free props adapter. These packages do not parse chemistry, load
+Electron APIs, or make network requests.

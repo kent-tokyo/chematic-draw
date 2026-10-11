@@ -25,10 +25,10 @@ conversion of an entire document corpus.
 
 ## From ChemDraw
 
-For molecules, export MOL V3000 or SDF. For documents with pages, text, arrows,
-or labels, try CDXML and inspect its warning before saving. Keep reaction JSON
-v2 when agents, coefficients, or multiple authored steps matter; RXN V2000 is
-only for the supported one-step boundary.
+For molecules, export MOL V3000 or SDF. Try CDXML for pages, text, arrows, or
+labels, then inspect its warning before saving. Keep reaction JSON v2 when
+agents, coefficients, or multiple authored steps matter; RXN V2000 is only a
+one-step boundary.
 
 Choose **Settings → Workspace → ChemDraw familiar** for the migration layout.
 **Reset Workspace** restores it, including the tool palette, optional Templates
@@ -37,25 +37,15 @@ ownership with smaller controls.
 
 | Familiar location | chematic-draw location | Available behavior |
 |---|---|---|
-| Main Tools palette | Left vertical palette | Select; bond/ring tools; templates; atoms; arrow, text, bracket, and eraser |
-| General toolbar | Top toolbar | New/Open/Save, history, Clean Up, transforms, zoom, theme, workspace, and shortcuts |
-| Templates | Left drawer | Click inserts at view center; drag inserts at the drop point; both are undoable |
-| Object / Structure / Search / Window menus | Native desktop menu | Selection transforms; structure, search, and panel commands |
-| Properties and context tools | Right-side panels | Select or right-click an atom/bond to reopen Properties; Query and Stereo use separate tabs |
-
-| Key | Action |
-|---|---|
-| `Esc` | Select tool |
-| `1`, `2`, `3`, `4` | Single, double, triple, or aromatic bond tool |
-| `6` | Insert a six-membered carbon ring |
-| `C`, `N`, `O`, `S`, `P` | Element tool |
-| `Delete` / `Backspace` | Delete the selection |
-| `Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z` | Undo and redo |
-| `Cmd/Ctrl+K` | Find a panel or feature |
+| Main Tools | Left palette | Selection, bonds/rings, atoms, templates, annotations, erase |
+| General toolbar | Top toolbar | File, history, clean up, transforms, zoom, theme, workspace |
+| Templates | Left drawer | Click inserts at center; drag places it; both are undoable |
+| Object / Structure / Search / Window | Native menu and right panels | Transforms, structure/search commands, Properties, Query, and Stereo |
 
 Inactive Curves, Colors, Group, and Add-ins lookalikes are not displayed.
 Text, brackets, reaction arrows, and presentation remain bounded by the
-document contracts in [Format Interoperability](INTEROP.md).
+document contracts in [Format Interoperability](INTEROP.md). See [Quick
+Start](QUICK_START.md) for the shared keyboard shortcuts.
 
 ## From another editor
 

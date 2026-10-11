@@ -59,8 +59,8 @@ dependencies = [
 
 [[package]]
 name = "chematic"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-3d",
  "chematic-chem",
@@ -79,8 +79,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-3d"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-chem",
  "chematic-core",
@@ -88,6 +88,7 @@ dependencies = [
  "chematic-fp",
  "chematic-perception",
  "chematic-smarts",
+ "chematic-smiles",
  "libm",
  "serde_json",
  "web-time",
@@ -95,8 +96,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-chem"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-cip",
  "chematic-core",
@@ -106,12 +107,13 @@ dependencies = [
  "chematic-smarts",
  "chematic-smiles",
  "rustc-hash",
+ "smallvec",
 ]
 
 [[package]]
 name = "chematic-cip"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -119,21 +121,21 @@ dependencies = [
 
 [[package]]
 name = "chematic-core"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 
 [[package]]
 name = "chematic-crystal"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-core",
 ]
 
 [[package]]
 name = "chematic-depict"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -147,20 +149,21 @@ dependencies = [
 
 [[package]]
 name = "chematic-ff"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-core",
  "chematic-perception",
  "chematic-smarts",
  "libm",
  "rayon",
+ "rustc-hash",
 ]
 
 [[package]]
 name = "chematic-fp"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-cip",
  "chematic-core",
@@ -175,8 +178,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-inchi"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-chem",
  "chematic-core",
@@ -186,8 +189,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-iupac"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -195,8 +198,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-mol"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-3d",
  "chematic-chem",
@@ -212,8 +215,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-perception"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-core",
  "rustc-hash",
@@ -222,8 +225,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-rxn"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -236,8 +239,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-smarts"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -247,8 +250,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-smiles"
-version = "1.0.38"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.0.38#55b22d6566031c28956a85ee11593d3fea3b46b5"
+version = "1.1.1"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.1.1#dadb9664ca8fa1fb9ffe4a480cb514da53210aba"
 dependencies = [
  "chematic-core",
  "chematic-perception",

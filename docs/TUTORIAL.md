@@ -46,17 +46,6 @@ stoichiometry, or product prediction.
   Electron-only, opt-in name lookup, enabled only by a host configuration;
   browser builds leave it disabled.
 
-## Keyboard essentials
-
-| Key | Action |
-|---|---|
-| `Ctrl/Cmd+N`, `Ctrl/Cmd+O`, `Ctrl/Cmd+S` | New, open, save |
-| `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` | Undo, redo |
-| `C`, `N`, `O`, `S`, `P` | Atom tools |
-| `1`, `2`, `3`, `4` | Single, double, triple, aromatic bond |
-| `Delete` / `Backspace` | Delete selection |
-| `Ctrl/Cmd+A` | Select all |
-| `+`, `-`, `0` | Zoom in, out, reset |
-
-See [Migration](MIGRATION.md) for an editor-to-editor task map and
+See [Quick Start](QUICK_START.md#essential-shortcuts) for shortcuts,
+[Migration](MIGRATION.md) for an editor-to-editor task map, and
 [Interop](INTEROP.md) for format-specific behavior.
