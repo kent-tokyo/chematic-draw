@@ -49,9 +49,11 @@ function writeFragment(molecule: MoleculeDto): string {
     const begin = idByAtomId.get(bond.from);
     const end = idByAtomId.get(bond.to);
     if (begin === undefined || end === undefined) throw new Error(`CDXML bond ${bond.id} references a missing atom`);
-    const attrs = [`B="${begin}"`, `E="${end}"`, `Order="${bond.order}"`];
+    // CDXML writes aromatic bonds as Order="1.5" and hashed wedges as
+    // WedgedHashBegin; "4" and "DashBegin" are read back as other bonds.
+    const attrs = [`B="${begin}"`, `E="${end}"`, `Order="${bond.order === 4 ? '1.5' : bond.order}"`];
     if (bond.stereo === 1) attrs.push('Display="WedgeBegin"');
-    if (bond.stereo === 2 || bond.stereo === 6) attrs.push('Display="DashBegin"');
+    if (bond.stereo === 2 || bond.stereo === 6) attrs.push('Display="WedgedHashBegin"');
     return `<b ${attrs.join(' ')}/>`;
   });
   return `<fragment id="1" Name="${escapeXml('chematic-draw')}">\n${nodes.join('\n')}\n${bonds.join('\n')}\n</fragment>`;

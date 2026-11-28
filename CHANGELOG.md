@@ -5,6 +5,11 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- Saving CDXML now writes aromatic bonds as `Order="1.5"` and hashed wedges
+  as `WedgedHashBegin`, so aromaticity and stereocentres survive a save and
+  reopen. Before, they came back as other bond types.
+- Added a 75-file ChemDraw CDXML corpus test. Any regression in opening or
+  round-tripping these files fails CI.
 - Updated the Rust/WASM chemistry engine dependency to `chematic` v1.2.6.
   CDXML files saved by ChemDraw, which spread one tag over several lines,
   now open with their structures instead of an empty canvas.
