@@ -5,7 +5,9 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
-- Updated the Rust/WASM chemistry engine dependency to `chematic` v1.0.38.
+- Updated the Rust/WASM chemistry engine dependency to `chematic` v1.2.6.
+  CDXML files saved by ChemDraw, which spread one tag over several lines,
+  now open with their structures instead of an empty canvas.
 - Consolidated the migration, interoperability, comparison, and embedding
   documentation around current support boundaries.
 
