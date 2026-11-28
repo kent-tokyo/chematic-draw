@@ -1,0 +1,456 @@
+{
+  "summary": {
+    "files": 75,
+    "opened": 49,
+    "roundTrip": 41
+  },
+  "files": {
+    "CCOC_Chn.cdxml": {
+      "status": "ok",
+      "atoms": 4,
+      "bonds": 3,
+      "smiles": "O(CC)C",
+      "roundTrip": true
+    },
+    "CCOC_Rng.cdxml": {
+      "status": "ok",
+      "atoms": 4,
+      "bonds": 3,
+      "smiles": "O(CC)C",
+      "roundTrip": true
+    },
+    "anybond.cdxml": {
+      "status": "ok",
+      "atoms": 6,
+      "bonds": 6,
+      "smiles": "C1CCCCC1",
+      "roundTrip": true
+    },
+    "aromatic.cdxml": {
+      "status": "ok",
+      "atoms": 6,
+      "bonds": 6,
+      "smiles": "c1ccccc1",
+      "roundTrip": true
+    },
+    "atrop1.cdxml": {
+      "status": "ok",
+      "atoms": 18,
+      "bonds": 19,
+      "smiles": "C1(C)=C(C=2[C](C)[C][CH]C(C=2C)Cl)C(=C(C=C1)Cl)C",
+      "roundTrip": false
+    },
+    "bad-bondorder.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML bond order: slartibartfast"
+    },
+    "bad-bondorder2.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML bond order: 5"
+    },
+    "bad-cdxml.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "bad-coords.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unknown atom ref: 3"
+    },
+    "bad-id.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unknown atom ref: 3"
+    },
+    "beta-cypermethrin-or-abs.cdxml": {
+      "status": "ok",
+      "atoms": 28,
+      "bonds": 30,
+      "smiles": "C(Cl)(Cl)=C[C@@H]3C(C)(C)[C@H]3C(O[C@H](C#N)C=2C=CC=C(C=2)OC=1C=CC=CC=1)=O",
+      "roundTrip": true
+    },
+    "beta-cypermethrin-or-as.cdxml": {
+      "status": "ok",
+      "atoms": 28,
+      "bonds": 30,
+      "smiles": "C(Cl)(Cl)=C[C@@H]3C(C)(C)[C@H]3C(O[C@H](C#N)C=2C=CC=C(C=2)OC=1C=CC=CC=1)=O",
+      "roundTrip": true
+    },
+    "beta-cypermethrin.cdxml": {
+      "status": "ok",
+      "atoms": 28,
+      "bonds": 30,
+      "smiles": "C(Cl)(Cl)=C[C@@H]3C(C)(C)[C@H]3C(O[C@H](C#N)C=2C=CC=C(C=2)OC=1C=CC=CC=1)=O",
+      "roundTrip": true
+    },
+    "chemdraw_template1.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "chemdraw_template2.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "chemdraw_template3.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "chemdraw_template4.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "chemdraw_template5.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: X"
+    },
+    "chemdraw_template6.cdxml": {
+      "status": "ok",
+      "atoms": 235,
+      "bonds": 213,
+      "smiles": "O(C(C)C)[Ti](OC(C)C)C.CC(O[Ti]1(OC(C)C)CC1)C.CC(C(C)[H])(OC(C)=O)C.O(C(C)C)[Ti-]2(OC(C)C)(CC)OC([O+](C)[Mg]Br)(C)CC2.O(C(C)C)[Ti](OC(C)C)(OC(C)C)OC(C)C.CC[Ti]CCC(C)=O.O(C(=O)C)C(C)(C)C([H])C.[H-]C(C(OC(C)=O)(C)C)C.CC(O[Ti](OC(C)C)(O[C@@]3(C)CC3)CC)C.CC.O(C)C(C)=O.[Ti](C)(C)(OC(C)C)OC(C)C.C(C)(C)OOC(C)C.O([Ti-]4(OC(C)C)(CCC(C)=[O+]4)CC)C(C)C.C5[C@@](C)(O[Mg]Br)C5.C(=C(C)C)C.CC(OC)=O.[Ti](CC)(CC)(OC(C)C)OC(C)C.O=S(C=6C=CC=CC=6)(C(C)([H])C(C)(C)OC(=O)C)=O.C7[C@@](C7)(C)O.[H+].[Mg](CC)Br.Br[Mg]OC.I[Sm]I.C=C.I[Sm]I.CC(=O)[O-].CC[Mg]Br.C=C",
+      "roundTrip": true
+    },
+    "chemdraw_template7.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "chemdraw_template8.cdxml": {
+      "status": "ok",
+      "atoms": 231,
+      "bonds": 242,
+      "smiles": "[C@@H]2(ON4C(C([C@H]5[C@H](C)C[C@@H](C[C@@H]5C=C)C)=C(C=C4)O)=O)[C@H]([C@H]3OC1(O[C@H]3C=C2C(OC)=O)CCCCC1)O[Si](C(C)(C)C)(C)C.O(C(=O)[C@@H](C(=O)OS(C(F)(F)F)(=O)=O)[C@H]6[C@H](C)C[C@@H](C[C@@H]6C=C)C)S(C(F)(F)F)(=O)=O.O([C@@H]8[C@H]([C@H]7OC9(CCCCC9)O[C@H]7C=C8C(=O)OC)O[Si](C(C)(C)C)(C)C)N=CC[Si](C)(C)C.C[C@H]%13[C@@H]([C@@H](C=C)C[C@@H](C)C%13)[C@H](C(=O)OS(=O)(=O)C(F)(F)F)C(N(C=C)O[C@H]%11C(C(=O)OC)=C[C@@H]%12OC%10(O[C@@H]%12[C@@H]%11O[Si](C(C)(C)C)(C)C)CCCCC%10)=O.C([Si](C)(C)C)C=NO[C@@H]%16[C@H]([C@@H]%15[C@H](C=C%16C(OC)=O)OC%14(O%15)CCCCC%14)O[Si](C)(C)C(C)(C)C.C(=O)(Cl)[C@@H]([C@H]%17[C@H](C)C[C@H](C)C[C@@H]%17C=C)C(=O)Cl.C(=O)(O)[C@@H]([C@@H]%18[C@H](C[C@@H](C)C[C@H]%18C)C=C)C(=O)O",
+      "roundTrip": true
+    },
+    "chemdraw_template9.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: M"
+    },
+    "chirality1.cdxml": {
+      "status": "ok",
+      "atoms": 7,
+      "bonds": 6,
+      "smiles": "C[C@H](C[C@H](N)C)N",
+      "roundTrip": true
+    },
+    "cistrans1.cdxml": {
+      "status": "ok",
+      "atoms": 6,
+      "bonds": 5,
+      "smiles": "C(Br)(=C(I)F)Cl",
+      "roundTrip": true
+    },
+    "deuterium-atom.cdxml": {
+      "status": "ok",
+      "atoms": 1,
+      "bonds": 0,
+      "smiles": "[2H]",
+      "roundTrip": true
+    },
+    "deuterium.cdxml": {
+      "status": "ok",
+      "atoms": 12,
+      "bonds": 12,
+      "smiles": "[2H]C=1C(=C(C([2H])=C(C=1[2H])[2H])[2H])[2H]",
+      "roundTrip": true
+    },
+    "element-list.cdxml": {
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "CCC",
+      "roundTrip": true
+    },
+    "explicit-hydrogens.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "floating-protecting-group.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "furan_da.cdxml": {
+      "status": "ok",
+      "atoms": 5,
+      "bonds": 5,
+      "smiles": "O1[CH2]=[CH2][CH2]=[CH2]1",
+      "roundTrip": false
+    },
+    "furan_sa.cdxml": {
+      "status": "ok",
+      "atoms": 5,
+      "bonds": 5,
+      "smiles": "C1CCOC1",
+      "roundTrip": true
+    },
+    "furan_sd.cdxml": {
+      "status": "ok",
+      "atoms": 5,
+      "bonds": 5,
+      "smiles": "C1CCOC1",
+      "roundTrip": true
+    },
+    "fusion-chiral.cdxml": {
+      "status": "ok",
+      "atoms": 6,
+      "bonds": 5,
+      "smiles": "[C@H]([C@@H](O)C)(O)C",
+      "roundTrip": true
+    },
+    "github7467-grouped-fragments.cdxml": {
+      "status": "ok",
+      "atoms": 24,
+      "bonds": 24,
+      "smiles": "O1(C)[SiH2]O([SiH2]O(C)[SiH2]O([SiH2]1)C)C.[SiH2]2O([SiH2]O([SiH2]O(C)[SiH2]O2C)C)C",
+      "roundTrip": false
+    },
+    "github7467-ungrouped-fragments.cdxml": {
+      "status": "ok",
+      "atoms": 24,
+      "bonds": 24,
+      "smiles": "O1(C)[SiH2]O([SiH2]O(C)[SiH2]O([SiH2]1)C)C.[SiH2]2O([SiH2]O([SiH2]O(C)[SiH2]O2C)C)C",
+      "roundTrip": false
+    },
+    "github7501-dative.cdxml": {
+      "status": "ok",
+      "atoms": 11,
+      "bonds": 12,
+      "smiles": "[Os]12([CH2](C)C)[CH3]CC[NH]1CC=[NH]2",
+      "roundTrip": false
+    },
+    "malformed.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "protecting-groups.cdxml": {
+      "status": "ok",
+      "atoms": 10,
+      "bonds": 8,
+      "smiles": "CC[Si](C)(CC)CC.CC",
+      "roundTrip": true
+    },
+    "protecting-groups2.cdxml": {
+      "status": "ok",
+      "atoms": 10,
+      "bonds": 8,
+      "smiles": "CC[Si](C)(CC)CC.CC",
+      "roundTrip": true
+    },
+    "qatom_MH.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: MH"
+    },
+    "qatom_R1.cdxml": {
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "[*]CC",
+      "roundTrip": false
+    },
+    "qatom_notlist.cdxml": {
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "CCC",
+      "roundTrip": true
+    },
+    "qbond_hydrogen.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML bond order: hydrogen"
+    },
+    "qecp_rgroup.cdxml": {
+      "status": "ok",
+      "atoms": 2,
+      "bonds": 1,
+      "smiles": "[*]C",
+      "roundTrip": false
+    },
+    "qlinknode_1_3.cdxml": {
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "CCC",
+      "roundTrip": true
+    },
+    "qrestrict_freesites_1.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "qrestrict_implicit_hs.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "qrestrict_ringbond_asdrawn.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "qrestrict_ringbond_simple.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "qrestrict_ringbond_spiro.cdxml": {
+      "status": "ok",
+      "atoms": 6,
+      "bonds": 6,
+      "smiles": "C1CCNCC1",
+      "roundTrip": true
+    },
+    "qrestrict_rxnstereo_inversion.cdxml": {
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "CCC",
+      "roundTrip": true
+    },
+    "qrestrict_sub_exact_2.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "qrestrict_sub_upto_2.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "qrestrict_unsat_present.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "query-any-labels.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "query-atoms.cdxml": {
+      "status": "error",
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+    },
+    "qvarattach.cdxml": {
+      "status": "ok",
+      "atoms": 4,
+      "bonds": 3,
+      "smiles": "C(C)(C)C",
+      "roundTrip": true
+    },
+    "reaction-with-boc.cdxml": {
+      "status": "ok",
+      "atoms": 29,
+      "bonds": 29,
+      "smiles": "C1([*])=CC=CC=C1.CC(OC(=O)C2C(CCCCC2)[*])(C)C.C3CC3.C4CCC4",
+      "roundTrip": false
+    },
+    "reaction-with-grouped-templates.cdxml": {
+      "status": "ok",
+      "atoms": 16,
+      "bonds": 16,
+      "smiles": "C1CCCCC1.C2C=CC=C2.C=3C=CCC=3",
+      "roundTrip": true
+    },
+    "ring-stereo1.cdxml": {
+      "status": "ok",
+      "atoms": 10,
+      "bonds": 11,
+      "smiles": "C1CC[C@@H]2CCCC[C@@H]2C1",
+      "roundTrip": true
+    },
+    "rxn1.cdxml": {
+      "status": "ok",
+      "atoms": 29,
+      "bonds": 30,
+      "smiles": "C=1(C=2C=CC=CC=2)C=CC=CC=1.C3(Cl)=CC=CC=C3.C(O)(O)BC4=CC=CC=C4",
+      "roundTrip": true
+    },
+    "rxn2.cdxml": {
+      "status": "ok",
+      "atoms": 29,
+      "bonds": 30,
+      "smiles": "C=1(C=2C=CC=CC=2)C=CC=CC=1.C3(Cl)=CC=CC=C3.C(O)(O)BC4=CC=CC=C4",
+      "roundTrip": true
+    },
+    "sgroups-and-marvin-metal.cdxml": {
+      "status": "ok",
+      "atoms": 14,
+      "bonds": 13,
+      "smiles": "O=C(C)OC1=C(C(=O)O)C=CC=C1.[Na+]",
+      "roundTrip": true
+    },
+    "sgroups_and_remove_atoms_4.cdxml": {
+      "status": "ok",
+      "atoms": 6,
+      "bonds": 5,
+      "smiles": "N(CC)(C)CC",
+      "roundTrip": true
+    },
+    "sgroups_and_remove_atoms_5.cdxml": {
+      "status": "ok",
+      "atoms": 13,
+      "bonds": 12,
+      "smiles": "CCOCNCC(O)CC(=O)CC",
+      "roundTrip": true
+    },
+    "sgroups_and_remove_atoms_6.cdxml": {
+      "status": "ok",
+      "atoms": 13,
+      "bonds": 12,
+      "smiles": "CCOCNCC(O)CC(=O)CC",
+      "roundTrip": true
+    },
+    "stereo.cdxml": {
+      "status": "ok",
+      "atoms": 24,
+      "bonds": 20,
+      "smiles": "Cl[C@H]([C@H](O)N)C.O[C@@H]([C@@H](F)C)N.O[C@@H](N)[C@H](I)C.[C@@H](Br)(C)[C@H](N)O",
+      "roundTrip": true
+    },
+    "stereo1.cdxml": {
+      "status": "ok",
+      "atoms": 6,
+      "bonds": 5,
+      "smiles": "N[C@H](O)[C@@H](C)I",
+      "roundTrip": true
+    },
+    "stereo2.cdxml": {
+      "status": "ok",
+      "atoms": 6,
+      "bonds": 5,
+      "smiles": "N[C@@H](O)[C@H](C)I",
+      "roundTrip": true
+    },
+    "stereo3.cdxml": {
+      "status": "ok",
+      "atoms": 6,
+      "bonds": 5,
+      "smiles": "[C@H](O)([C@H](C)Cl)N",
+      "roundTrip": true
+    },
+    "stereo4.cdxml": {
+      "status": "ok",
+      "atoms": 6,
+      "bonds": 5,
+      "smiles": "[C@H](C)(Br)[C@@H](O)N",
+      "roundTrip": true
+    },
+    "stereo5.cdxml": {
+      "status": "ok",
+      "atoms": 26,
+      "bonds": 30,
+      "smiles": "N13C(=CC=C1C=C[C@]2([C@H](O)C)O[C@H]4[C@@H](N5C(=CC=C5[C@@]2([C@@]34[H])[H])C)C)C",
+      "roundTrip": true
+    },
+    "stereo6.cdxml": {
+      "status": "ok",
+      "atoms": 9,
+      "bonds": 8,
+      "smiles": "BrC(CC)[C@@H]([C@@H](C)F)O",
+      "roundTrip": true
+    },
+    "wavy-single.cdxml": {
+      "status": "ok",
+      "atoms": 4,
+      "bonds": 3,
+      "smiles": "CCCC",
+      "roundTrip": true
+    },
+    "wavy.cdxml": {
+      "status": "ok",
+      "atoms": 36,
+      "bonds": 38,
+      "smiles": "C=2C=C(C)C(=C(C=2)C)NC(=O)N=C1N(CCC1)C.C3=C(C)C(NC(N=C4N(C)CCC4)=O)=C(C=C3)C",
+      "roundTrip": true
+    }
+  }
+}
