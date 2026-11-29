@@ -3,8 +3,8 @@ members = ["crates/chem-wasm"]
 resolver = "2"
 
 [workspace.dependencies]
-chematic       = { git = "https://github.com/kent-tokyo/chematic.git", tag = "v1.2.6", features = ["full"] }
-chematic-inchi = { git = "https://github.com/kent-tokyo/chematic.git", tag = "v1.2.6" }
+chematic       = { git = "https://github.com/kent-tokyo/chematic.git", rev = "f217f464", features = ["full"] }
+chematic-inchi = { git = "https://github.com/kent-tokyo/chematic.git", rev = "f217f464" }
 serde          = { version = "1", features = ["derive"] }
 serde_json     = "1"
 

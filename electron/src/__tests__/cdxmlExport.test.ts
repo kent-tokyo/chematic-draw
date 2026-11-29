@@ -62,12 +62,34 @@ describe('CDXML writer', () => {
       .toThrow('CDXML does not support element: Xx');
   });
 
+  it('writes wildcard atoms as ChemDraw generic labels and reads them back', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const wasm = require('../renderer/wasm/pkg-node/chem_wasm') as { parse_any: (text: string) => MoleculeDto };
+    const labelled: MoleculeDto = {
+      atoms: [
+        { id: 1, element: 'C', x: 0, y: 0, charge: 0, atom_map: 0, wildcard: true, wildcard_label: 'Q' },
+        { id: 2, element: 'C', x: 40, y: 0, charge: 0, atom_map: 0 },
+        { id: 3, element: 'C', x: 80, y: 0, charge: 0, atom_map: 0, wildcard: true, wildcard_label: 'R1' },
+        { id: 4, element: 'C', x: 120, y: 0, charge: 0, atom_map: 0, wildcard: true, wildcard_label: '<bad>' },
+      ],
+      bonds: [{ id: 1, from: 1, to: 2, order: 1, stereo: 0 }, { id: 2, from: 2, to: 3, order: 1, stereo: 0 }, { id: 3, from: 3, to: 4, order: 1, stereo: 0 }],
+    };
+    const xml = exportCdxml(labelled);
+    expect(xml).toContain('NodeType="GenericNickname" GenericNickname="Q"');
+    expect(xml).toContain('GenericNickname="R1"');
+    expect(xml).toContain('GenericNickname="*"');
+    expect(xml).not.toContain('&lt;bad');
+    const parsed = wasm.parse_any(xml);
+    expect(parsed.atoms.map((atom) => atom.wildcard_label ?? null)).toEqual(['Q', null, 'R1', null]);
+    expect([0, 2, 3].map((i) => parsed.atoms[i].display_label)).toEqual(['Q', 'R1', '*']);
+  });
+
   it('reports the supported-subset loss matrix before export', () => {
     const losses = cdxmlDocumentLosses({ pages: [{ id: 'p1', width: -1, molecule: {
       atoms: [{ ...molecule.atoms[0], wildcard: true }, { ...molecule.atoms[1], element: 'Xx' }],
       bonds: [{ ...molecule.bonds[0], order: 9 }],
     } }] });
-    expect(losses.map((loss) => loss.code)).toEqual(['invalid-page', 'wildcard-atom', 'unsupported-element', 'unsupported-bond']);
+    expect(losses.map((loss) => loss.code)).toEqual(['invalid-page', 'unsupported-element', 'unsupported-bond']);
   });
 
   it('exports styled text runs and preserves their attributes on parse', () => {
