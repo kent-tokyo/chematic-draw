@@ -12,7 +12,7 @@ change.
 | MOL V3000 | ✅ | ✅ | ✅ | |
 | SDF | ✅ | ✅ | ✅ | `parseMolecule` and `parseAny` read the first record only. |
 | CML | ✅ | ✅ | ✅ | |
-| CDXML | ✅ supported subset | ✅ supported subset | ✅ single-fragment corpus; 41 of 75 ChemDraw-saved files ([corpus](COMPARISON.md#measured-opening-chemdraw-files)) | Pages, text, arrows, basic graphics, documented transforms, and molecule data are covered. Advanced presentation semantics are not. |
+| CDXML | ✅ supported subset | ✅ supported subset | ✅ single-fragment corpus; 56 of 75 ChemDraw-saved files round-trip ([corpus](COMPARISON.md#measured-opening-chemdraw-files)) | Pages, text, arrows, basic graphics, documented transforms, and molecule data are covered. Advanced presentation semantics are not. |
 | RXN | ✅ V2000, one step | ✅ V2000, one step | ✅ | Use reaction JSON v2 for agents, coefficients, or multiple steps. |
 | InChI | ❌ | ✅ one-way | N/A | `molToInchi` and `inchiToInchiKey`; there is no `inchiToMol`. |
 | XYZ / PDB | ✅ coordinates only | ❌ | N/A | Import for the 3D viewer; neither supplies molecular connectivity here. |

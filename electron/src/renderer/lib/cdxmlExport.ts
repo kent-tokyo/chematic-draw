@@ -25,7 +25,6 @@ export function cdxmlDocumentLosses(document: CdxmlDocument): CdxmlLoss[] {
     const path = `pages.${pageIndex}`;
     if (!page.id || (page.width !== undefined && (!Number.isFinite(page.width) || page.width <= 0)) || (page.height !== undefined && (!Number.isFinite(page.height) || page.height <= 0))) losses.push({ code: 'invalid-page', path, message: 'Page id and dimensions must be valid' });
     for (const [atomIndex, atom] of page.molecule.atoms.entries()) {
-      if (atom.wildcard === true) losses.push({ code: 'wildcard-atom', path: `${path}.molecule.atoms.${atomIndex}`, message: 'Wildcard atoms are written as carbon in the CDXML subset' });
       if (ELEMENT_ATOMIC_NUMBERS[atom.element] === undefined && atom.wildcard !== true) losses.push({ code: 'unsupported-element', path: `${path}.molecule.atoms.${atomIndex}`, message: `CDXML does not support element: ${atom.element}` });
     }
     for (const [bondIndex, bond] of page.molecule.bonds.entries()) if (![1, 2, 3, 4].includes(bond.order)) losses.push({ code: 'unsupported-bond', path: `${path}.molecule.bonds.${bondIndex}`, message: `CDXML does not support bond order: ${bond.order}` });
@@ -33,16 +32,27 @@ export function cdxmlDocumentLosses(document: CdxmlDocument): CdxmlLoss[] {
   return losses;
 }
 
+const CDXML_WILDCARD_LABEL = /^(?:\*|A|AH|Q|QH|X|XH|M|MH|R|R[1-9][0-9]{0,3})$/;
+
+/** The GenericNickname for a wildcard atom; unknown labels fall back to `*`. */
+export function cdxmlWildcardLabel(label: string | null | undefined): string {
+  return label && CDXML_WILDCARD_LABEL.test(label) ? label : '*';
+}
+
 function writeFragment(molecule: MoleculeDto): string {
   const idByAtomId = new Map(molecule.atoms.map((atom) => [atom.id, atom.id]));
   const nodes = molecule.atoms.map((atom) => {
     const atomicNumber = ELEMENT_ATOMIC_NUMBERS[atom.element];
     if (atomicNumber === undefined && atom.wildcard !== true) throw new Error(`CDXML does not support element: ${atom.element}`);
-    const attrs = [`id="${atom.id}"`, `p="${atom.x} ${-atom.y}"`, `Element="${atomicNumber ?? 6}"`];
+    const attrs = [`id="${atom.id}"`, `p="${atom.x} ${-atom.y}"`];
+    // Wildcards keep their ChemDraw generic label (A, Q, X, M, R1, ...) so a
+    // CDXML round trip does not turn them into carbon.
+    if (atom.wildcard === true) attrs.push('NodeType="GenericNickname"', `GenericNickname="${escapeXml(cdxmlWildcardLabel(atom.wildcard_label))}"`);
+    else attrs.push(`Element="${atomicNumber}"`);
     if (atom.charge !== 0) attrs.push(`Charge="${atom.charge}"`);
     if (atom.isotope !== undefined) attrs.push(`Isotope="${atom.isotope}"`);
     if (atom.atom_map > 0) attrs.push(`Map="${atom.atom_map}"`);
-    if (atom.display_label) attrs.push(`Label="${escapeXml(atom.display_label)}"`);
+    if (atom.display_label && atom.wildcard !== true) attrs.push(`Label="${escapeXml(atom.display_label)}"`);
     return `<n ${attrs.join(' ')}/>`;
   });
   const bonds = molecule.bonds.map((bond) => {

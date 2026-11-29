@@ -26,12 +26,15 @@ each one. The current results, recorded in
 
 | Result | Files |
 |---|---|
-| Opens with its structure | 49 / 75 |
-| Save and reopen keeps the same structure (canonical SMILES) | 41 / 75 |
+| Opens with its structure | 67 / 75 |
+| Save and reopen keeps the same structure (canonical SMILES) | 56 / 75 |
 
-The 26 files that do not open use generic query atoms or query bonds (A, X,
-Q, "any bond") or abbreviations that are not yet expanded. They report an
-error rather than open partially. The test fails on any regression, so these
+Generic query atoms (A, Q, X, M and their H variants) and R-group labels open
+with their labels and are saved back as ChemDraw generic labels. Of the 8 files
+that do not open, 6 are intentionally malformed test files; the other 2 use a
+`G` generic label and a `hydrogen` query bond. They report an error rather than
+open partially. Remaining save-and-reopen differences include stereo
+centres (tracked upstream in chematic #1333). The test fails on any regression, so these
 numbers can only go up.
 
 ## Evaluate a real workflow

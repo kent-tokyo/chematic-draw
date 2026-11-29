@@ -35,6 +35,11 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
             cip_code: None,
         };
         let idx = builder.add_atom(chem_atom);
+        if atom.wildcard {
+            if let Some(label) = atom.wildcard_label.as_deref().and_then(parse_wildcard_label) {
+                builder.set_wildcard_label(idx, label);
+            }
+        }
         id_to_idx.insert(atom.id, idx);
     }
     for bond in &dto.bonds {
@@ -72,7 +77,13 @@ pub(crate) fn chem_to_dto(
     use chematic::core::AtomIdx;
     use chematic::depict::compute_layout;
 
-    let display_label = |idx: AtomIdx| Some(chematic::depict::atom_display_label(mol, idx));
+    let wildcard_label = |idx: AtomIdx| mol.wildcard_label(idx).map(wildcard_label_symbol);
+    let display_label = |idx: AtomIdx| {
+        if mol.atom(idx).wildcard {
+            return Some(wildcard_label(idx).unwrap_or_else(|| "*".to_string()));
+        }
+        Some(chematic::depict::atom_display_label(mol, idx))
+    };
     let atom_dto = |i: usize, atom: &chematic::core::Atom, x: f64, y: f64| AtomDto {
         id: i as u32,
         element: atom.element.symbol().to_string(),
@@ -82,6 +93,7 @@ pub(crate) fn chem_to_dto(
         atom_map: atom.atom_map.unwrap_or(0),
         hydrogen_count: Some(chematic::core::implicit_hcount(mol, AtomIdx(i as u32))),
         wildcard: atom.wildcard,
+        wildcard_label: wildcard_label(AtomIdx(i as u32)),
         display_label: display_label(AtomIdx(i as u32)),
         isotope: atom.isotope,
     };
@@ -142,4 +154,31 @@ fn chem_bond_order(order: chematic::core::BondOrder) -> (u8, u8) {
         | BondOrder::QuerySingleOrAromatic => (1, 0),
         BondOrder::QueryDoubleOrAromatic => (2, 0),
     }
+}
+
+/// The text form of a wildcard label: `A`, `Q`, … or `R`, `R1`, … .
+pub(crate) fn wildcard_label_symbol(label: chematic::core::WildcardLabel) -> String {
+    use chematic::core::WildcardLabel;
+    match label {
+        WildcardLabel::Generic(generic) => generic.symbol().to_string(),
+        WildcardLabel::RGroup(r_group) => match r_group.number() {
+            Some(number) => format!("R{number}"),
+            None => "R".to_string(),
+        },
+    }
+}
+
+/// Parse a DTO wildcard label; unknown text leaves a plain `*`.
+pub(crate) fn parse_wildcard_label(text: &str) -> Option<chematic::core::WildcardLabel> {
+    use chematic::core::{GenericLabel, RGroupLabel, WildcardLabel};
+    if let Some(generic) = GenericLabel::from_symbol(text) {
+        return Some(WildcardLabel::Generic(generic));
+    }
+    if text == "R" {
+        return Some(WildcardLabel::RGroup(RGroupLabel::unnumbered()));
+    }
+    text.strip_prefix('R')
+        .and_then(|digits| digits.parse::<u16>().ok())
+        .and_then(RGroupLabel::numbered)
+        .map(WildcardLabel::RGroup)
 }

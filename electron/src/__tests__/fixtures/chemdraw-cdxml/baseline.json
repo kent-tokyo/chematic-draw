@@ -1,8 +1,8 @@
 {
   "summary": {
     "files": 75,
-    "opened": 49,
-    "roundTrip": 41
+    "opened": 67,
+    "roundTrip": 56
   },
   "files": {
     "CCOC_Chn.cdxml": {
@@ -50,7 +50,7 @@
     },
     "bad-cdxml.cdxml": {
       "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "error": "CDXML parse failed: unknown atom ref: 701"
     },
     "bad-coords.cdxml": {
       "status": "error",
@@ -82,24 +82,36 @@
       "roundTrip": true
     },
     "chemdraw_template1.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 249,
+      "bonds": 267,
+      "smiles": "C1(C=CC2=CC=C(C)N2C=C1)=O.C57([C@]4([H])N3C(=CC=C3C=C[C@@](O7)([C@H](O)C)[C@@]4(C6=CC=C(C)N6[C@H]5C)[H])C)[H].[N+]8=9C(C)=CC=C8C=CC(=CC=9)[O-].[C@]%11(C)(O)[C@@]%13([H])[C@@]%10([C@H](C=%12C[C@@H](CC(=O)CC=%12C%13=O)C(C)=C)C(O[C@@H]%10C%11)=O)[H].[C@@]%14%17(O)O[C@](CC([C@H]%17OC(=O)C=CC=CCCC)=CC(=O)OC)(C[C@@H]([C@@H](O)C)OC(=O)C[C@H](C[C@@]%16([H])C[C@H](C([C@](O)(O%16)C[C@@]%15([H])CC(C[C@]([H])(O%15)C=CC%14(C)C)=CC(OC)=O)(C)C)OC(=O)C)O)[H].O([H])C%21%23C%18%19C(C%22(C)CC(C%23(C)C(O)(C(C)C)C(C%21%22O[H])(OC(=O)C=%20NC=CC=%20)[H])(O%19)O)(O)CCC(C%18O[H])C.[C@@]%24%26([H])C=%27N(C(=CC=%27)C)[C@@H](C)C(=O)[C@@]%24(N%25C(=CC=C%25C=CC%26=O)C)[H].N#CC(O[Si](C)(C)C)C(C)N%28C=CC=C%28C.N%29%30C(=CC=C%29C=CC(=O)C=C%30)C.[B].[C].[*].N%31([C@H](C=O)C)C(C)=CC=C%31",
+      "roundTrip": false
     },
     "chemdraw_template2.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 471,
+      "bonds": 473,
+      "smiles": "N6(C3[C@@H]4C1(O)[C@]2([H])[C@H](O)[C@@](C[C@@]2([C@@]35[C@]([H])([C@@](C6)(CC[C@H]5OC)COC)C4)[H])([C@H](OC)C1)[H])CC.C7C9(C)C%10(C(O[H])(C(C)=C(C(C)C)C%10(O)[H])C8(C(O[H])C(CCC89O)C)OC7=O)O[H].O(C%16CCC%11(COC)CN(CC)C%12C%14CC%11C%12%16C%13CC%15C(O)C%13C%14(O)CC%15OC)C.C%18[C@H]%19OC%17%21CC(CCC%17C%18(C)C%20CC([C@@]%19(C%20%21)C)C(C)C)C.[H]OC%22%25C(C([H])(O)C%26(OC%25%26C)C(C)C)(C%23(CC(OC%22%24C%23(CCC(=C%24)C)O)=O)C)O[H].C%27%29N(C[C@@]%31([C@]%30([H])C[C@H]%27C%32(O)[C@]%28([H])[C@@H]([C@]([H])([C@@H](C%32)OC)C[C@]%28([H])[C@]%29%30[C@H](OC)CC%31)O)COC)CC.[C@]%33%38([H])[C@]%37([H])C(C[C@@H](OC)[C@@](C%38)([H])[C@H]%37O)(O)[C@H]%35C%36N(CC)C[C@]%34(CC[C@H]([C@@]%33%36[C@]%34(C%35)[H])OC)COC.COC[C@@]%41%43CC[C@@H](OC)[C@@]%40%42[C@]%44([H])[C@]%39([C@@H]([C@@](C%44)([C@H](OC)CC%39(O)[C@H](C[C@]%42%43[H])C%40N(CC)C%41)[H])O)[H].O([C@H]%48[C@@]%47%50[C@@]%49([H])C[C@H](C%50N(CC)C[C@@]%49(COC)CC%48)C%45(O)[C@]%46([H])[C@H](O)[C@@](C[C@@]%46%47[H])([C@@H](C%45)OC)[H])C.CO[C@@H]%56CC%54(O)[C@H]%53C%52[C@@]%51([C@]%55(C[C@@]%56([C@H]([C@@]%54%55[H])O)[H])[H])[C@@]([H])(C%53)[C@@](COC)(CN%52CC)CC[C@H]%51OC.C%61(O)(C%57(C)C%60(CC%58(C)C(O[H])(C%61(O)[H])C%57(O[H])C%59(O%60)C%58(CCC(C%59O[H])C)O)O)C(C)C.[C@@]%62%67(COC)CN(CC)C%64[C@@]%63([C@@H](CC%67)OC)[C@@]%65([H])C[C@@]%66([H])[C@H](OC)CC([C@@]%65([C@@H]%66O)[H])([C@@H]%64C[C@@]%62%63[H])O.C%68%69%72C%70(C%71(C(O%72)(CC(C%70(C(C%71(O)C(C)C)([H])O)O[H])(C%68(O)CCC(C%69O[H])C)C)O)C)O[H].[C].[B].[*].[*].C.[C].[B].[2H].[F].[*].[B].[2H].[F].[C].[C].[C].[F].C.[C].[2H].C.[*].[*].[B].[B].[F].[*].[2H].C.[2H].[C].[C].[2H].C.[B].C.[2H].C.[*].[F].[F].[*].[2H].[2H].[*].[F].[B].[B].C.[B].[2H].C.[B].[F].[C].[*].[C]",
+      "roundTrip": false
     },
     "chemdraw_template3.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 318,
+      "bonds": 308,
+      "smiles": "C([C@H](C[C@@]1([H])C[C@@H](OC(C)=O)C(C)(C)[C@](O)(O1)C[C@H]([O])CC(=C)C[Si](C)(C)C)O)C(=O)O.[C@]25([H])O[C@@](O)(C([C@@H](C5)OC(C)=O)(C)C)C[C@]4(CC(=CC(=O)OC)C[C@@](O4)([H])C=CC([C@@]3(O)O[C@@](CC(=CC(=O)OC)[C@H]3OC(=O)C=CC=CCCC)([H])C[C@H](OC(C[C@H](C2)O)=O)[C@H](C)O)(C)C)[H].CC.C(C)[Si](CC)(C)CC.C6(C)(C)[C@@H](C[C@@](C[C@H](O)CC(O)=O)([H])O[C@]6(O)C[C@H]([O])CC(=C)C[Si](C)(C)C)OC(=O)C.[H][C@@]79O[C@@](C=CC(C)(C)[C@@]8(O)O[C@](C[C@H](OC(=O)C[C@H](C[C@@]%10(O[C@@](C(C)(C)[C@@H](C%10)OC(=O)C)(C9)O)[H])O)[C@@H](O)C)([H])CC(=CC(=O)OC)[C@H]8OC(C=CC=CCCC)=O)([H])CC(C7)=CC(=O)OC.C(O[C@H]%11[C@@](C(C)(C)C=CC([H])=O)(O[C@](C[C@H](O)[C@H](C)O)([H])CC%11=CC(OC)=O)O)(=O)C=CC=CCCC.CC[Si](CC)CC.[C@]%12(O)(C(C=CC([H])=O)(C)C)[C@H](OC(C=CC=CCCC)=O)C(=CC(=O)OC)C[C@](O%12)([H])C[C@@H]([C@H](C)O)O.CC[Si](CC)CC.[C].[*].[C].[C].[B].[C].[B].[*].[*].[*].[Si](CC)(C)(CC)CC.CC",
+      "roundTrip": false
     },
     "chemdraw_template4.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 442,
+      "bonds": 451,
+      "smiles": "O5C(C4(CCC3([H])C(C4[C@@]5(O)[H])(C)C1(CCC2CC1([C@@]3(O)[H])[C@@](O)([H])C2=C)[H])C)=O.C%11[C@]%10([C@@]9([H])[C@@]6([C@@H](C%11)OC)C(N(C%10)CC)[C@@H](C9)C7(O)C[C@@H](OC)[C@@]8(C[C@]6([C@]7([C@@H]8O)[H])[H])[H])COC.[C@@H]%12(O)[C@H](CC(=C%13C(=O)C[C@@]([C@H]([C@@]%12%13[H])NC([C@H](N)C)=O)(C)[C@@H](Cl)Cl)O)O.[C@H]([C@](N)(C(O)=O)CO)(O)[C@H](O)CC=CCCCCCCC(=O)CCCCCC.C(=O)(C=C%15C[C@@]%14(C[C@H](OC(=O)C[C@H](C[C@]%17([H])O[C@@](O)(C([C@@H](C%17)OC(C)=O)(C)C)C[C@@]%16(O[C@@]([H])(CC(C%16)=CC(=O)OC)C=CC([C@]([C@@H]%15OC(=O)C=CC=CCCC)(O%14)O)(C)C)[H])O)[C@@H](O)C)[H])OC.CC([Si](C)(C)OC%18=CC(OC)=CC(C%21([H])C%19=CC(=O)CC[C@@]%19([H])C%21([H])C%20=CC=CC=C%20)=C%18)(C)C.O(C)C%22(OC)[C@@]%23([H])C%26=CC([C@]%22([H])C[C@@]%23([C@]%24%25[C@@H](CC[C@@]([C@]%25([H])CC%26)(CN(CC)C%24)COC)OC)[H])=O.[C@]%27%30([H])[C@@H]([C@]%31([H])[C@H](OC)CC%27=CC[C@@]%28([H])[C@@]%29(COC)CN(CC)C[C@]%28([C@]%30(C%31)[H])[C@@H](CC%29)OC)O.C%32(=O)[C@]%33(C(OC)=O)CC[C@@H](O[Si](C)(C)C(C)(C)C)[C@@]%32(C(OC)=O)CN(C%33)CC.COC=%34C(=C(C#C)C=CC=%34)OCOC.[C@@]%35%36([H])[C@H]%37[C@@H](ON%35CC[C@@H]%36OC%37=O)C(=O)OC.O(C%41(OC)C(=O)[C@]%40%42CC[C@@]%38([H])[C@]%39(CN(CC)C[C@]%38([C@]%40(C[C@H]%41C=C%42)[H])[C@H](OC)CC%39)COC)C.C(=O)(C)O[Hg]OC(=O)C.C(C[C@@]%44([H])[C@@]%45(COC)CN(CC)C[C@@]%44([C@H](OC)CC%45)C=C)C%43=CC=CC(=C%43OCOC)OC.C.[C].[2H].[*].[2H].C.[C].[*].C.C.[*].[2H].[B].[B].[*].C.[*].[*].C.[C].[B].[F]",
+      "roundTrip": false
     },
     "chemdraw_template5.cdxml": {
       "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: X"
+      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: G"
     },
     "chemdraw_template6.cdxml": {
       "status": "ok",
@@ -109,8 +121,11 @@
       "roundTrip": true
     },
     "chemdraw_template7.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 445,
+      "bonds": 460,
+      "smiles": "C(CC(OC(=O)C(C)(C)C)CC=O)(C12CC[C@@]3([H])O[Sm]OC(OC)=C([C@]23[H])C(CC1)C)=C.CC([Si](OC5OC8C47O[Ti](OC(C)C)(OC(CCC(C)=C)(C(=C7C(C)=C8C(C)C)CCOCC6=CC=C(OC)C=C6)C4(C5)C)OC(C)C)(C)C)(C)C.C(CC(CC([C@]9(CCC=O)CC[C@H](C)C(=C9)C(=O)OC)=C)OC(C(C)(C)C)=O)=O.C=%13C=C(C=CC=%13OC)COCCC%11=C%10C(=C([C@]%12([H])O[C@@H](O[Si](C)(C)C(C)(C)C)C[C@](C)(C(=O)CCC(=C)C)[C@]%10%12O[Ti]%11(OC(C)C)OC(C)C)C(C)C)C.C(C(OC%17CC(=C)[C@]%14%15[C@@]([H])([C@@]%16(=C(OC)O[Sm]O=C%16C%17)[C@H](CC%15)C)[C@H](O[Sm])CC%14)=O)(C)(C)C.O=CCC(CC(C%18%19CCC([H])O[Sm]/O=C(/OC)C(C(CC%19)C)=C%18[H])=C)OC(=O)C(C)(C)C.C%21(C(=C%22C(=C(C%23OC(O[Si](C(C)(C)C)(C)C)CC%21(C)C%22%23O)C(C)C)C)CCOCC=%20C=CC(OC)=CC=%20)(O)CCC(=C)C.C=%24C=C(C=CC=%24COCCC=%25[Ti](C=%25C(=C([C@]%26([H])O[C@H](C[C@@](C(CCC(=C)C)=O)(C)C%26=O)O[Si](C)(C)C(C)(C)C)C(C)C)C)(OC(C)C)OC(C)C)OC.C(C)=C.CC(O[Ti]%27(OC(C)C)CC%27C)C.O=C(OC)[C@@]%29%30[C@H](CC(OC(C(C)(C)C)=O)CC(=C)[C@@]%28(CC[C@@H]%30C)CC[C@@H](O)[C@@]%28%29[H])O.CC([Ti](C(C)C)(OC(C)C)OC(C)C)C.C[Ti](OC(C)C)OC(C)C.O=C%32[C@@](C(=O)CCC(=C)C)(C[C@@H](O[C@@]%32([H])C(C(C)C)=C(C)C#CCCOCC=%31C=CC(=CC=%31)OC)O[Si](C(C)(C)C)(C)C)C.CCC.[*].C",
+      "roundTrip": true
     },
     "chemdraw_template8.cdxml": {
       "status": "ok",
@@ -120,8 +135,11 @@
       "roundTrip": true
     },
     "chemdraw_template9.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: M"
+      "status": "ok",
+      "atoms": 1258,
+      "bonds": 1311,
+      "smiles": "[C@]14(C(C)=O)C=CC5=CC=C(N5[C@@]3([C@@]1([H])C2=CC=C(C)N2[C@H]([C@]3(O4)[H])C)[H])C.[H]C89N(C[C@]([H])(N([H])C9)CC6=C[C@@]([C@]7([H])C(=O)CCC(C8)=C7)([H])C(CC6)=O)C.C%11(=O)C=CC%12=CC=C(N%12[C@@](C%11I)([H])[C@](O[Si](C)(C)C)(C#N)[C@@H](C)N%10C(C)=CC=C%10)C.C(C=CC%13=CC=C(N%13C(=O)OC(C)(C)C)C)(=O)C=COC.C%16=C%15C[C@]%14(N(C(C(CC=%17C=C(C(OC)=CC=%17)C(C(OC)=C%16)=C%15)([H])N(C%14=O)C)=O)[H])[H].C%21(=CC=C%22C=C[C@@]%19(OC%20(O)C([H])(C)N%18C(C%19C%20([N@]%21%22)[H])=CC=C%18C)C(OCC)=C)C.[H][C@]%23%24[C@]([C@@H](C[C@@H](C%24)C)C)([H])C(OC%23)=O.CC%26=CC=C%27[C@@]%28([H])[C@]%25([C@H](O)C)C=CC%29=CC=C(N%29[C@@]%28([H])C([C@@H](N%26%27)C)(O%25)[H])C.C%30=CC=C([Si](C%34=CC=CC=C%34)(OCC%32(C(C=%33C=CC=CC=%33)([C@@]%31(CCC(=O)C=C%31%32)[H])[H])[H])C(C)(C)C)C=C%30.C(CCCC(O)C(C=C)(C)C)O.[H]N%35[C@@]%37([H])CN(C(CC%39=CC=C(OC)C(=C%39)[C@]%36([C@@]%38(OCCO%38)CCC(C%37)=C%36)[H])([H])C%35)C.C%42=%43C=C[C@]%45(C(=C)OCC)O[C@@]%44([C@@H](C)N%41C([C@@]%45([C@]%44(N%42C(C)=CC=%43)[H])[H])=CC=C%41C)OC(=S)OC=%40C=CC=CC=%40.OCCO.C[C@@H]%46C[C@@H](C[C@H](C=O)[C@H]%46CCS(C%47=CC=CC=C%47)(=O)=O)C.[H][C@]%48%49N(B(O[C@@]%49(C=%51C=CC=CC=%51)C=%50C=CC=CC=%50)OC)CCC%48.[H][C@]%52(O[C@@](C(=O)C(C%52)=CC(OC)=O)(C(C)(C)C=C)OC)CC=CC.C=%53N%54C(=CC=C%54C)C=CC(C=%53)=O.C%55(C(=O)O[Na])[C@@H](C[C@@H](C[C@@H]%55CO)C)C.O%56C(O)CCCC%56.C%57=%58C(OI(C%57=CC=CC=%58)(OC(C)=O)(OC(C)=O)OC(=O)C)=O.C=%61C=C(C=CC=%61)[Si](OCC#CCC(CCC=CC=%60C=CC=CC=%60)=O)(C%59=CC=CC=C%59)C(C)(C)C.CN%65C%63(CN([C@](C%65)([H])CC=%64CC=C(OC)[C@@]([H])(C=%64)C=%62C(=CC=C(C%63)C=%62)OC)[H])[H].C=%68%69CC%66([H])N(C)C([C@@]([H])(CC%67=C[C@](C(=C%69)C(=CC=%68)OC)([H])C(OC)=CC%67)N(C%66=O)[H])=O.[H]C(/CCC(C=C=C(CO[Si](C=%72C=CC=CC=%72)(C(C)(C)C)C%71=CC=CC=C%71)[H])=O)=C(/C=%70C=CC=CC=%70)[H].C([C@]%73(O[C@](CCC%73O)(CC=CC)[H])OC)(C)(C)C=C.[H]C(C(OC)=O)=O.[C@H]([C@@H]%74[C@@H](CCS(=O)(=O)C=%75C=CC=CC=%75)[C@@H](C[C@@H](C%74)C)C)(O)[H].C=%76C=CC(=CC=%76)C.[C@@H]%78(C)C%77([H])[C@@]%80([H])N%81C(C)=CC=C%81C=C[C@@]([C@@]%80([H])C=%79N%78C(=CC=%79)C)([C@@H](C)O)O%77.N%83%84[C@@H](C([C@@]%82(N%85C(=CC=C%85C)C=C[C@]([C@@]%82(C%83=CC=C%84C)[H])(C(OCC)=C)O)[H])=O)C.[Si](OC(C#N)C(C)N%86C=CC=C%86C)(C)(C)C.[H]C%89%90[C@H](C)N%91C(C)=CC=C%91[C@@]%88([H])[C@](O%90)([C@H](O)C)C=CC%87=CC=C(C)N%87[C@]%88%89[H].CO.O([C]=O)O[NaH].C%93=C(C)N%92[C@]%96([H])[C@@]%94([C@@](C(=C)OCC)(O[C@]%96([H])[C@@H](N%95C(=CC=C%94%95)C)C)C=CC%92=C%93)[H].C%97C=COCC%97.C(OC([C@@]%98%(101)C=CC%(102)=CC=C([N@]%(102)C%(100)([H])C(C(N%99C(=CC=C%99C%(100)%(101))C)(C)[H])(O)O%98)C)=C)C.O=C(CCCCO)[H].[H][C@]%(104)%(105)[C@@]%(107)(C=CC=%(103)N([C@@]%(104)([H])[C@]([H])(O%(107))[C@H](C)N%(106)C%(105)=CC=C%(106)C)C(C)=CC=%(103))C(C)=O.[C@@]%(110)%(112)(OC(OC%(113)=CC=CC=C%(113))=S)[C@H](C)N%(108)C(C)=CC=C%(108)[C@@]%(111)([H])[C@](O%(112))(C(OCC)=C)C=CC=%(109)N([C@@]%(110)%(111)[H])C(C)=CC=%(109).C(C[C@]%(114)([H])OC(C(C)(C)C=C)=CCC%(114))=CC.C([C@@]%(118)%(119)C=CC=%(115)[N@](C%(117)(C%(119)C%(116)=CC=C(C)N%(116)C(C%(117)(O%(118))O)(C)[H])[H])C(=CC=%(115))C)(=C)OCC.O%(120)CCCC%(120).CC=%(123)N%(122)[C@@]%(121)([H])[C@@](O[Si](C)(C)C)([C@H](N%(124)C(=CC=C%(124)C)[C@]%(121)(C(C=CC%(122)=CC=%(123))=O)[H])C)C#N.C%(125)=CC=CC=C%(125)S(C=C)(=O)=O.C=CC(C(CCC[C@H](CC=CC)O)=O)(C)C.C(=CC)C[C@]%(126)(CCC=C(C(C=C)(C)C)O%(126))[H].C%(127)N([H])[C@]%(128)([H])CC=%(130)CCC([C@@](C=%(130))([C@@]%(129)([H])C(=O)CCC(=C%(129))CC%(127)([H])N(C%(128))C)[H])=O.CC(OC(=O)N%(131)C(=CC=C%(131)C)C=O)(C)C.C(C)(=O)C=COC.O=C(C=%(132)C(=CC=CC=%(132))C([O-])=O)OO.C(C=O)CCC(=O)C(C=C)(C)C.O%(133)C%(134)(C)O[C@](CCC%(133)%(134))(C)[H].[C@]%(136)%(137)([H])C(=O)C=CC%(135)=CC=C(C)N%(135)[C@@]%(136)([H])[C@](C#N)([C@H](N%(138)C(=CC=C%(137)%(138))C)C)O[Si](C)(C)C.C%(139)CC(CC(C%(139)C(C)C)(C(C=C)(C)[H])O)C.C%(140)C(=O)[C@@](C(C)(C)C=C)(O[C@](C%(140))(CC=CC)[H])OC.OOC(C%(141)=CC=CC=C%(141)C([O-])=O)=O.IN%(142)C(=O)CCC%(142)=O.C.C.[C].[Zn].C.C.C.C.C.C.C.C.C.[C].Cl.C.C.C.C.Cl.[C].C.C.C.C.[Mg+2].C(Cl)(=S)OC%(143)=CC=CC=C%(143).C=%(145)C(C=CN%(144)C(C=%(145))=CC=C%(144)C)=O.C%(146)C[C@@]([O+]=C(C)C%(146)O)(C)[H].C(C[Zn]Br)=C(C)C.C([Li])(=C)OCC.C(C)(C)=CCBr.OC.OC.CO[Na]",
+      "roundTrip": false
     },
     "chirality1.cdxml": {
       "status": "ok",
@@ -159,12 +177,18 @@
       "roundTrip": true
     },
     "explicit-hydrogens.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 36,
+      "bonds": 36,
+      "smiles": "C1(=C(C(=C(C(=C1[H])[H])[H])[H])[H])[*].[H]C2=C(C([H])=C([H])C([*])=C2[H])[H].C3([H])=C([H])C([H])=C(C([H])=C3[*])[H]",
+      "roundTrip": true
     },
     "floating-protecting-group.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 40,
+      "bonds": 38,
+      "smiles": "C=C(C[C@@H]([O])C[C@@]1(O)O[C@@]([H])(C[C@H](O)CC(O)=O)C[C@@H](OC(=O)C)C1(C)C)C[Si](C)(C)C.C([Si](CC)CC)C.[*]",
+      "roundTrip": false
     },
     "furan_da.cdxml": {
       "status": "ok",
@@ -217,7 +241,7 @@
     },
     "malformed.cdxml": {
       "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "error": "CDXML parse failed: bond missing B or E attribute"
     },
     "protecting-groups.cdxml": {
       "status": "ok",
@@ -234,15 +258,18 @@
       "roundTrip": true
     },
     "qatom_MH.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: MH"
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "[*]CC",
+      "roundTrip": true
     },
     "qatom_R1.cdxml": {
       "status": "ok",
       "atoms": 3,
       "bonds": 2,
       "smiles": "[*]CC",
-      "roundTrip": false
+      "roundTrip": true
     },
     "qatom_notlist.cdxml": {
       "status": "ok",
@@ -260,7 +287,7 @@
       "atoms": 2,
       "bonds": 1,
       "smiles": "[*]C",
-      "roundTrip": false
+      "roundTrip": true
     },
     "qlinknode_1_3.cdxml": {
       "status": "ok",
@@ -270,20 +297,32 @@
       "roundTrip": true
     },
     "qrestrict_freesites_1.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "[*]CC",
+      "roundTrip": true
     },
     "qrestrict_implicit_hs.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "[*]CC",
+      "roundTrip": true
     },
     "qrestrict_ringbond_asdrawn.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "[*]CC",
+      "roundTrip": true
     },
     "qrestrict_ringbond_simple.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "[*]CC",
+      "roundTrip": true
     },
     "qrestrict_ringbond_spiro.cdxml": {
       "status": "ok",
@@ -300,24 +339,39 @@
       "roundTrip": true
     },
     "qrestrict_sub_exact_2.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "[*]CC",
+      "roundTrip": true
     },
     "qrestrict_sub_upto_2.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "[*]CC",
+      "roundTrip": true
     },
     "qrestrict_unsat_present.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 3,
+      "bonds": 2,
+      "smiles": "[*]CC",
+      "roundTrip": true
     },
     "query-any-labels.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 8,
+      "bonds": 4,
+      "smiles": "C[*].C[*].C[*].[*]C",
+      "roundTrip": true
     },
     "query-atoms.cdxml": {
-      "status": "error",
-      "error": "CDXML parse failed: unsupported CDXML pseudoatom label: A"
+      "status": "ok",
+      "atoms": 36,
+      "bonds": 36,
+      "smiles": "C1(=C(C(=C(C(=C1[H])[H])[H])[H])[H])[*].[H]C2=C(C([H])=C([H])C([*])=C2[H])[H].C3([H])=C([H])C([H])=C(C([H])=C3[*])[H]",
+      "roundTrip": true
     },
     "qvarattach.cdxml": {
       "status": "ok",
@@ -331,7 +385,7 @@
       "atoms": 29,
       "bonds": 29,
       "smiles": "C1([*])=CC=CC=C1.CC(OC(=O)C2C(CCCCC2)[*])(C)C.C3CC3.C4CCC4",
-      "roundTrip": false
+      "roundTrip": true
     },
     "reaction-with-grouped-templates.cdxml": {
       "status": "ok",

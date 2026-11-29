@@ -59,8 +59,8 @@ dependencies = [
 
 [[package]]
 name = "chematic"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-3d",
  "chematic-chem",
@@ -79,8 +79,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-3d"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-chem",
  "chematic-core",
@@ -97,8 +97,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-chem"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-cip",
  "chematic-core",
@@ -113,8 +113,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-cip"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -124,21 +124,21 @@ dependencies = [
 
 [[package]]
 name = "chematic-core"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 
 [[package]]
 name = "chematic-crystal"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-core",
 ]
 
 [[package]]
 name = "chematic-depict"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -152,8 +152,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-ff"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -165,8 +165,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-fp"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-cip",
  "chematic-core",
@@ -181,8 +181,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-inchi"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-chem",
  "chematic-core",
@@ -192,8 +192,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-iupac"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -201,8 +201,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-mol"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-3d",
  "chematic-chem",
@@ -221,8 +221,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-perception"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-core",
  "rustc-hash",
@@ -231,8 +231,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-rxn"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -245,8 +245,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-smarts"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -256,8 +256,8 @@ dependencies = [
 
 [[package]]
 name = "chematic-smiles"
-version = "1.2.6"
-source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.6#fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd"
+version = "1.2.7"
+source = "git+https://github.com/kent-tokyo/chematic.git?tag=v1.2.7#ce0bdcd10ac4bc7baf538e21833e029259312ec6"
 dependencies = [
  "chematic-core",
  "chematic-perception",
