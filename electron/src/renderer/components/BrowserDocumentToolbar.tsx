@@ -29,6 +29,13 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
   const [savedFingerprint, setSavedFingerprint] = useState(() => moleculeFingerprint(molecule));
   const isDirty = savedFingerprint !== moleculeFingerprint(molecule);
   const ja = language === 'ja';
+  const [compactToolbar, setCompactToolbar] = useState(() => window.matchMedia('(max-width: 900px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 900px)');
+    const update = () => setCompactToolbar(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     const warnBeforeLeave = (event: BeforeUnloadEvent) => {
@@ -163,11 +170,13 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       <button type="button" data-testid="browser-new" onClick={handleNew} style={buttonStyle}>{ja ? '新規' : 'New'}</button>
       <button type="button" data-testid="browser-open" onClick={() => inputRef.current?.click()} style={buttonStyle}>{ja ? '開く' : 'Open'}</button>
       <button type="button" data-testid="browser-save" onClick={handleSave} style={buttonStyle}>{ja ? '保存' : 'Save'}{isDirty ? ' *' : ''}</button>
+      <details className="browser-export-menu" open={!compactToolbar}><summary>{ja ? "書き出し" : "Export"}</summary><div className="browser-export-content">
       <button type="button" data-testid="browser-export-mol" onClick={() => void handleExport('mol')} style={buttonStyle}>{ja ? 'MOL' : 'MOL'}</button>
       <button type="button" data-testid="browser-export-smiles" onClick={() => void handleExport('smiles')} style={buttonStyle}>SMILES</button>
       <button type="button" data-testid="browser-export-svg" onClick={() => void handleExport('svg')} style={buttonStyle}>SVG</button>
       <button type="button" data-testid="browser-export-png" onClick={() => void handleExport('png')} style={buttonStyle}>PNG</button>
       <button type="button" data-testid="browser-copy-smiles" onClick={handleCopy} style={buttonStyle}>{ja ? 'SMILESコピー' : 'Copy SMILES'}</button>
+      </div></details>
     </div>
   );
 }

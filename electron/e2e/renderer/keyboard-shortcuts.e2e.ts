@@ -46,6 +46,8 @@ test.describe('Global keyboard shortcuts (useKeyboard)', () => {
     await dialog.getByRole('button', { name: 'Save shortcuts' }).click();
     await expect(dialog).not.toContainText('Shortcut conflict');
     await expect(undoInput).toHaveValue(/(Ctrl|Cmd)\+U/);
+    await expect(page.getByTestId('undo-button')).toHaveAttribute('title', /(?:Ctrl|Cmd)\+U/);
+    await expect(page.getByTestId('redo-button')).toHaveAttribute('title', /(?:Ctrl|Cmd)\+Shift\+U/);
   });
 
   test('preserves native select-all in the reaction description textarea', async ({ page }) => {

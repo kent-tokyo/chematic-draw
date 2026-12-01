@@ -12,7 +12,7 @@ async function addCarbonAtBlankCanvasPoint(window: import('@playwright/test').Pa
   if (!box || box.width < 40 || box.height < 40) {
     throw new Error('Molecule canvas is not large enough for a blank-point smoke interaction.');
   }
-  await window.locator('button[title="C [C]"]').click();
+  await window.getByRole('button', { name: 'Carbon atom' }).click();
   // Keep the interaction away from the centered starter molecule and from
   // the canvas edge. A fixed (50, 50) point is layout-dependent in a
   // packaged BrowserWindow and made these tests time out on CI.

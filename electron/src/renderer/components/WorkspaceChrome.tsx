@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Tool } from '../store/types';
+import { useUIStore } from '../store/uiStore';
+import { displayShortcut } from '../lib/shortcuts';
 
 type Language = 'en' | 'ja' | 'zh' | string;
 
@@ -48,7 +50,7 @@ interface GeneralToolbarProps {
 const translate = (language: Language, english: string, japanese: string, chinese: string) =>
   language === 'ja' ? japanese : language === 'zh' ? chinese : english;
 
-const mainTools = (language: Language) => [
+export const mainTools = (language: Language) => [
   {
     group: 'selection', tool: Tool.Select, glyph: '↖', label: translate(language, 'Select', '選択', '选择'),
     key: 'ESC', ariaLabel: translate(language, 'Select tool', '選択ツール', '选择工具'),
@@ -79,7 +81,7 @@ const mainTools = (language: Language) => [
   },
   {
     group: 'rings', tool: Tool.Ring_5, glyph: '⬠', label: translate(language, '5-ring', '五員環', '五元环'),
-    key: '5', ariaLabel: translate(language, 'Five-membered ring', '五員環', '五元环'),
+    key: '', ariaLabel: translate(language, 'Five-membered ring', '五員環', '五元环'),
   },
   {
     group: 'rings', tool: Tool.Ring_6, glyph: '⬡', label: translate(language, '6-ring', '六員環', '六元环'),
@@ -152,9 +154,17 @@ export function MainToolsPalette({ activeTool, language, onSelectTool, onOpenTem
               onClick={() => onSelectTool(item.tool)}
               aria-label={item.ariaLabel}
               aria-pressed={activeTool === item.tool}
-              title={`${language === 'en' ? item.label : item.ariaLabel} [${item.key}]`}
+              title={`${item.ariaLabel}${item.key ? ` [${item.key}]` : ''}`}
             >
-              {item.glyph}
+              {item.tool === Tool.Bond_Single ? (
+                <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.5"><path d="M3 10h20" /></svg>
+              ) : item.tool === Tool.Bond_Double ? (
+                <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.5"><path d="M3 7h20 M3 13h20" /></svg>
+              ) : item.tool === Tool.Bond_Wedge ? (
+                <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M3 10 L23 4 L23 16 Z" fill="currentColor" /></svg>
+              ) : item.tool === Tool.Bond_Dash ? (
+                <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.5"><path d="M5 9.5v1 M9 8.5v3 M13 7.5v5 M17 6.5v7 M21 5.5v9" /></svg>
+              ) : item.glyph}
             </button>
             {item.tool === Tool.Ring_Aromatic && (
               <>
@@ -179,7 +189,7 @@ export function MainToolsPalette({ activeTool, language, onSelectTool, onOpenTem
         onClick={() => onSelectTool(Tool.Eraser)}
         aria-label={translate(language, 'Eraser', '消しゴム', '橡皮擦')}
         aria-pressed={activeTool === Tool.Eraser}
-        title={`${translate(language, 'Eraser', '消しゴム', '橡皮擦')} [DEL]`}
+        title={translate(language, 'Eraser', '消しゴム', '橡皮擦')}
       >⌫</button>
     </div>
   );
@@ -220,7 +230,15 @@ export function GeneralToolbar({
   onOpenMigration,
 }: GeneralToolbarProps) {
   const tr = (english: string, japanese: string, chinese: string) => translate(language, english, japanese, chinese);
+  const shortcutBindings = useUIStore((s) => s.shortcutBindings);
   const selectionDisabled = selectedAtomCount < 2;
+  const [compactToolbar, setCompactToolbar] = useState(() => window.matchMedia('(max-width: 900px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 900px)');
+    const update = () => setCompactToolbar(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
 
   return (
     <div
@@ -252,7 +270,7 @@ export function GeneralToolbar({
           onClick={onUndo}
           disabled={undoCount === 0}
           aria-label={tr('Undo last edit', '直前の編集を元に戻す', '撤销上一步编辑')}
-          title={`${tr('Undo last edit', '直前の編集を元に戻す', '撤销上一步编辑')} [${primaryModifier}+Z]`}
+          title={`${tr('Undo last edit', '直前の編集を元に戻す', '撤销上一步编辑')} [${displayShortcut(shortcutBindings.undo)}]`}
         >↶</button>
         <button
           type="button"
@@ -261,10 +279,33 @@ export function GeneralToolbar({
           onClick={onRedo}
           disabled={redoCount === 0}
           aria-label={tr('Redo last edit', '直前の編集をやり直す', '重做上一步编辑')}
-          title={`${tr('Redo last edit', '直前の編集をやり直す', '重做上一步编辑')} [${primaryModifier}+Shift+Z]`}
+          title={`${tr('Redo last edit', '直前の編集をやり直す', '重做上一步编辑')} [${displayShortcut(shortcutBindings.redo)}]`}
         >↷</button>
       </div>
 
+      <div className="toolbar-spacer" />
+
+      {!sidebarOpen && (
+        <button
+          type="button"
+          className="toolbar-text-button"
+          data-testid="show-sidebar"
+          onClick={onShowSidebar}
+          aria-label={tr('Show sidebar', 'サイドバーを表示', '显示侧栏')}
+          title={tr('Show sidebar', 'サイドバーを表示', '显示侧栏')}
+        >{tr('Panel', 'パネル', '面板')}</button>
+      )}
+      {!mainToolsOpen && (
+        <button
+          type="button"
+          className="toolbar-text-button"
+          data-testid="show-main-tools"
+          onClick={onShowMainTools}
+          aria-label={tr('Show Main Tools', 'メインツールを表示', '显示主工具')}
+          title={tr('Show Main Tools', 'メインツールを表示', '显示主工具')}
+        >{tr('Tools', 'ツール', '工具')}</button>
+      )}
+      <details className="toolbar-more" open={!compactToolbar}><summary>{tr("More", "その他", "更多")}</summary><div className="toolbar-more-content">
       <span className="toolbar-separator" aria-hidden="true" />
       <div className="toolbar-cluster" role="group" aria-label={tr('Object arrangement', 'オブジェクト配置', '对象排列')}>
         <button type="button" className="toolbar-icon-button" data-testid="clean-structure-button" onClick={onClean} disabled={atomCount === 0} aria-label={tr('Clean Up Structure', '構造を整形', '整理结构')} title={tr('Clean Up Structure', '構造を整形', '整理结构')}>◇</button>
@@ -297,28 +338,6 @@ export function GeneralToolbar({
         >⟳</button>
       </div>
 
-      <div className="toolbar-spacer" />
-
-      {!sidebarOpen && (
-        <button
-          type="button"
-          className="toolbar-text-button"
-          data-testid="show-sidebar"
-          onClick={onShowSidebar}
-          aria-label={tr('Show sidebar', 'サイドバーを表示', '显示侧栏')}
-          title={tr('Show sidebar', 'サイドバーを表示', '显示侧栏')}
-        >{tr('Panel', 'パネル', '面板')}</button>
-      )}
-      {!mainToolsOpen && (
-        <button
-          type="button"
-          className="toolbar-text-button"
-          data-testid="show-main-tools"
-          onClick={onShowMainTools}
-          aria-label={tr('Show Main Tools', 'メインツールを表示', '显示主工具')}
-          title={tr('Show Main Tools', 'メインツールを表示', '显示主工具')}
-        >{tr('Tools', 'ツール', '工具')}</button>
-      )}
       <button
         type="button"
         className="toolbar-text-button"
@@ -372,6 +391,7 @@ export function GeneralToolbar({
         aria-label={tr('Open ChemDraw migration guide', 'ChemDraw移行ガイドを開く', '打开 ChemDraw 迁移指南')}
         title={tr('ChemDraw migration guide', 'ChemDraw移行ガイド', 'ChemDraw 迁移指南')}
       >{tr('Guide', 'ガイド', '指南')}</button>
+      </div></details>
       <div
         className="toolbar-summary"
         data-testid="toolbar-summary"

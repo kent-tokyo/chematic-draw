@@ -30,10 +30,10 @@ test.describe('Undo coverage for previously un-pushed mutations', () => {
     await page.keyboard.press('Delete');
     await expect(canvas).toHaveAttribute('aria-label', 'Molecular structure canvas, empty');
 
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: posA });
 
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
     await page.getByTestId('sidebar-tab-inspector').click();
 
     const info = page.getByText(/Position: \(/);
@@ -71,10 +71,10 @@ test.describe('Undo coverage for previously un-pushed mutations', () => {
     await page.keyboard.press('Delete');
     await expect(canvas).toHaveAttribute('aria-label', 'Molecular structure canvas, empty');
 
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: pos });
 
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
     await canvas.click({ position: pos });
     await page.getByTestId('sidebar-tab-inspector').click();
 

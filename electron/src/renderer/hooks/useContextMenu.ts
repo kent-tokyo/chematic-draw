@@ -4,7 +4,7 @@ import { useCanvasStore } from '../store/canvasStore';
 import { useUIStore } from '../store/uiStore';
 import { hitTestAtom, hitTestBond } from '../lib/geometry';
 
-export function useContextMenu() {
+export function useContextMenu(openSidebar?: () => void) {
   const molecule = useMoleculeStore((s) => s.molecule);
   // Select offset/zoom separately (stable primitives), not as a selector that
   // returns `{offset, zoom}` — a Zustand selector returning a fresh object
@@ -21,9 +21,9 @@ export function useContextMenu() {
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
 
   const showInspector = useCallback(() => {
-    setSidebarOpen(true);
+    if (openSidebar) openSidebar(); else setSidebarOpen(true);
     setActiveSidebarPanel('inspector');
-  }, [setActiveSidebarPanel, setSidebarOpen]);
+  }, [setActiveSidebarPanel, setSidebarOpen, openSidebar]);
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {

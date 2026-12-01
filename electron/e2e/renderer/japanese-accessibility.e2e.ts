@@ -33,8 +33,9 @@ test.describe('Japanese UI accessibility contracts', () => {
     await expect(page.getByTestId('toolbar-summary')).toHaveAccessibleName('構造の概要');
     await expect(page.locator('button[title="炭素原子 [C]"]')).toHaveAccessibleName('炭素原子');
     await expect(page.locator('button[title="単結合 [1]"]')).toHaveAccessibleName('単結合');
-    await expect(page.locator('button[title="消しゴム [DEL]"]')).toHaveAccessibleName('消しゴム');
-    await expect(page.getByRole('group', { name: '描画ステータスとショートカット' })).toBeVisible();
+    await expect(page.locator('button[title="消しゴム"]')).toHaveAccessibleName('消しゴム');
+    await page.getByRole('button', { name: '単結合', exact: true }).click();
+    await expect(page.getByRole('group', { name: '描画ステータスとショートカット' })).toContainText('ツール: 単結合');
     await expect(page.getByRole('group', { name: '編集' })).toBeVisible();
     await expect(page.getByRole('group', { name: '解析' })).toBeVisible();
     await expect(page.getByRole('group', { name: '連携' })).toBeVisible();

@@ -27,9 +27,9 @@ test.describe('Canvas element colors', () => {
     await canvas.focus();
     await page.keyboard.press('Control+a');
     await page.keyboard.press('Delete');
-    await page.locator('button[title="N [N]"]').click();
+    await page.getByRole('button', { name: 'Nitrogen atom', exact: true }).click();
     await canvas.click({ position: posN });
-    await page.locator('button[title="O [O]"]').click();
+    await page.getByRole('button', { name: 'Oxygen atom', exact: true }).click();
     await canvas.click({ position: posO });
     await expect(canvas).toHaveAttribute('aria-label', /2 atoms, 0 bonds/);
 

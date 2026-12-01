@@ -8,7 +8,7 @@ import * as wasmBridge from '../wasm/wasmBridge';
 import { runAnalysisInWorker } from '../lib/analysisWorkerClient';
 import { isEditableTarget, matchesShortcut } from '../lib/shortcuts';
 
-export function useKeyboard() {
+export function useKeyboard(openSidebar?: () => void) {
   const setTool = useCanvasStore((s) => s.setTool);
   const setZoom = useCanvasStore((s) => s.setZoom);
   const zoom = useCanvasStore((s) => s.zoom);
@@ -40,7 +40,7 @@ export function useKeyboard() {
       // open the sidebar and put the feature search under the user's cursor.
       if (!isInput && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setSidebarOpen(true);
+        if (openSidebar) openSidebar(); else setSidebarOpen(true);
         window.setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid="sidebar-panel-search"]')?.focus(), 0);
         return;
       }
@@ -251,7 +251,7 @@ export function useKeyboard() {
     getSelectedAtoms,
     getSelectedBonds,
     setFocusMode,
-    setSidebarOpen,
+    setSidebarOpen, openSidebar,
     focusMode,
     showModal,
     molecule,

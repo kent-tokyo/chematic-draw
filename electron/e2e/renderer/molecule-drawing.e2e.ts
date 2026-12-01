@@ -59,6 +59,7 @@ test.describe('Molecule Drawing', () => {
 
   test('keeps the sidebar usable at a narrow desktop width', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 720 });
+    await page.getByTestId('show-sidebar').click();
     const sidebar = page.getByTestId('sidebar');
     const box = await sidebar.boundingBox();
     if (!box) throw new Error('sidebar not visible');
@@ -136,7 +137,7 @@ test.describe('Molecule Drawing', () => {
 
     const canvasBox = await canvas.boundingBox();
     if (!canvasBox) throw new Error('canvas not visible');
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: { x: canvasBox.width / 2, y: canvasBox.height / 2 } });
 
     await expect(guide).toHaveCount(0);
@@ -186,11 +187,11 @@ test.describe('Molecule Drawing', () => {
     const posA = { x: canvasBox.width * 0.2, y: canvasBox.height * 0.2 };
     const posB = { x: canvasBox.width * 0.8, y: canvasBox.height * 0.8 };
 
-    await page.locator('button[title="N [N]"]').click();
+    await page.getByRole('button', { name: 'Nitrogen atom', exact: true }).click();
     await canvas.click({ position: posA });
-    await page.locator('button[title="O [O]"]').click();
+    await page.getByRole('button', { name: 'Oxygen atom', exact: true }).click();
     await canvas.click({ position: posB });
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
 
     await page.getByTestId('sidebar-tab-inspector').click();
 
@@ -211,11 +212,11 @@ test.describe('Molecule Drawing', () => {
 
     await page.keyboard.press('Control+A');
     await page.keyboard.press('Delete');
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: first });
     await canvas.click({ position: second });
     await canvas.click({ position: outside });
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
 
     // The modifier turns an empty-canvas drag into a marquee selection while
     // keeping the existing drag-to-pan gesture unchanged.
@@ -245,13 +246,13 @@ test.describe('Molecule Drawing', () => {
 
     await page.keyboard.press('Control+A');
     await page.keyboard.press('Delete');
-    await page.locator('button[title="N [N]"]').click();
+    await page.getByRole('button', { name: 'Nitrogen atom', exact: true }).click();
     await canvas.click({ position: first });
-    await page.locator('button[title="O [O]"]').click();
+    await page.getByRole('button', { name: 'Oxygen atom', exact: true }).click();
     await canvas.click({ position: second });
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: outside });
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
 
     await page.keyboard.down('Shift');
     await canvas.hover({ position: { x: canvasBox.width * 0.15, y: canvasBox.height * 0.2 } });
@@ -279,9 +280,9 @@ test.describe('Molecule Drawing', () => {
     if (!canvasBox) throw new Error('canvas not visible');
     await page.keyboard.press('Control+A');
     await page.keyboard.press('Delete');
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: { x: canvasBox.width * 0.5, y: canvasBox.height * 0.5 } });
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
     await canvas.click({ position: { x: canvasBox.width * 0.5, y: canvasBox.height * 0.5 } });
 
     await page.keyboard.press('Control+d');
@@ -297,9 +298,9 @@ test.describe('Molecule Drawing', () => {
     const position = { x: canvasBox.width * 0.5, y: canvasBox.height * 0.5 };
     await page.keyboard.press('Control+A');
     await page.keyboard.press('Delete');
-    await page.locator('button[title="N [N]"]').click();
+    await page.getByRole('button', { name: 'Nitrogen atom', exact: true }).click();
     await canvas.click({ position });
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
     await canvas.click({ position });
     await canvas.focus();
 

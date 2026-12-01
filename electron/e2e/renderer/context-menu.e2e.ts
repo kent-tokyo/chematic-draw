@@ -19,9 +19,9 @@ test.describe('Atom context menu', () => {
 
     const atomPos = { x: canvasBox.width * 0.5, y: canvasBox.height * 0.5 };
 
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: atomPos });
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
 
     await canvas.click({ position: atomPos, button: 'right' });
 
@@ -65,9 +65,9 @@ test.describe('Atom context menu', () => {
     const atomPos = { x: canvasBox.width * 0.5, y: canvasBox.height * 0.5 };
     const emptyPos = { x: canvasBox.width * 0.05, y: canvasBox.height * 0.95 };
 
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: atomPos });
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
     await canvas.click({ position: atomPos });
 
     await canvas.click({ position: emptyPos, button: 'right' });
@@ -108,18 +108,18 @@ test.describe('Atom context menu', () => {
     const posA = { x: canvasBox.width * 0.2, y: canvasBox.height * 0.2 };
     const posB = { x: canvasBox.width * 0.8, y: canvasBox.height * 0.8 };
 
-    await page.locator('button[title="N [N]"]').click();
+    await page.getByRole('button', { name: 'Nitrogen atom', exact: true }).click();
     await canvas.click({ position: posA });
-    await page.locator('button[title="O [O]"]').click();
+    await page.getByRole('button', { name: 'Oxygen atom', exact: true }).click();
     await canvas.click({ position: posB });
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
 
     // Left-click leaves N (posA) as the `selected` atom.
     await canvas.click({ position: posA });
 
     // Switch off the Select tool, then right-click O (posB) — never
     // left-clicked, so never `selected`.
-    await page.locator('button[title="─ [1]"]').click();
+    await page.getByRole('button', { name: 'Single bond', exact: true }).click();
     await canvas.click({ position: posB, button: 'right' });
 
     await page.getByTestId('sidebar-tab-inspector').click();
@@ -139,17 +139,17 @@ test.describe('Atom context menu', () => {
     const posA = { x: canvasBox.width * 0.2, y: canvasBox.height * 0.2 };
     const posB = { x: canvasBox.width * 0.4, y: canvasBox.height * 0.2 };
 
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: posA });
     await canvas.click({ position: posB });
 
-    await page.locator('button[title="─ [1]"]').click();
+    await page.getByRole('button', { name: 'Single bond', exact: true }).click();
     await page.mouse.move(canvasBox.x + posA.x, canvasBox.y + posA.y);
     await page.mouse.down();
     await page.mouse.move(canvasBox.x + posB.x, canvasBox.y + posB.y);
     await page.mouse.up();
 
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
     await canvas.click({ position: posA });
 
     await page.getByTestId('sidebar-tab-inspector').click();
@@ -169,16 +169,16 @@ test.describe('Atom context menu', () => {
     const posA = { x: canvasBox.width * 0.25, y: canvasBox.height * 0.5 };
     const posB = { x: canvasBox.width * 0.45, y: canvasBox.height * 0.5 };
 
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: posA });
     await canvas.click({ position: posB });
-    await page.locator('button[title="─ [1]"]').click();
+    await page.getByRole('button', { name: 'Single bond', exact: true }).click();
     await page.mouse.move(canvasBox.x + posA.x, canvasBox.y + posA.y);
     await page.mouse.down();
     await page.mouse.move(canvasBox.x + posB.x, canvasBox.y + posB.y);
     await page.mouse.up();
 
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
     await page.getByTestId('sidebar-tab-inspector').click();
     const bondMid = { x: (posA.x + posB.x) / 2, y: posA.y };
     await canvas.click({ position: bondMid, button: 'right' });
@@ -203,11 +203,11 @@ test.describe('Atom context menu', () => {
 
     await page.keyboard.press('Control+A');
     await page.keyboard.press('Delete');
-    await page.locator('button[title="N [N]"]').click();
+    await page.getByRole('button', { name: 'Nitrogen atom', exact: true }).click();
     await canvas.click({ position: first });
-    await page.locator('button[title="O [O]"]').click();
+    await page.getByRole('button', { name: 'Oxygen atom', exact: true }).click();
     await canvas.click({ position: second });
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
 
     await page.keyboard.down('Shift');
     await canvas.hover({ position: { x: canvasBox.width * 0.2, y: canvasBox.height * 0.2 } });
@@ -231,9 +231,9 @@ test.describe('Atom context menu', () => {
     if (!canvasBox) throw new Error('canvas not visible');
     const atomPos = { x: canvasBox.width * 0.5, y: canvasBox.height * 0.5 };
 
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: atomPos });
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
     await page.getByTestId('language-toggle').click();
     await canvas.click({ position: atomPos, button: 'right' });
 

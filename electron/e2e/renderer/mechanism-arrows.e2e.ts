@@ -20,10 +20,10 @@ test.describe('Mechanism arrows stay visible after a reaction scheme exists', ()
     if (!canvasBox) throw new Error('canvas not visible');
 
     // Place two carbon atoms far enough apart to hit-test unambiguously.
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: { x: canvasBox.width * 0.3, y: canvasBox.height * 0.5 } });
     await canvas.click({ position: { x: canvasBox.width * 0.7, y: canvasBox.height * 0.5 } });
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
 
     // Opening Reactions creates the scheme; adding a step is what actually
     // triggered the bug (the broken branch only fired once scheme.steps.length > 0).
@@ -47,10 +47,10 @@ test.describe('Mechanism arrows stay visible after a reaction scheme exists', ()
     const canvasBox = await canvas.boundingBox();
     if (!canvasBox) throw new Error('canvas not visible');
 
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: { x: canvasBox.width * 0.3, y: canvasBox.height * 0.5 } });
     await canvas.click({ position: { x: canvasBox.width * 0.7, y: canvasBox.height * 0.5 } });
-    await page.locator('button[title="Select [ESC]"]').click();
+    await page.getByRole('button', { name: 'Select tool', exact: true }).click();
     await page.getByRole('button', { name: 'Dismiss quick start guide' }).click();
 
     await page.getByTestId('sidebar-tab-reactions').click();

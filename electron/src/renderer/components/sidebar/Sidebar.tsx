@@ -15,7 +15,7 @@ import { Viewer3DPanel } from './Viewer3DPanel';
 import { NmrSpectrumPanel } from './NmrSpectrumPanel';
 import type { BatchResultSummary } from '../../store/uiStore';
 
-export function Sidebar({ onRetryBatch }: { onRetryBatch?: (result: BatchResultSummary) => Promise<void> | void }) {
+export function Sidebar({ onRetryBatch, narrowOpen, onCloseNarrow }: { onRetryBatch?: (result: BatchResultSummary) => Promise<void> | void; narrowOpen?: boolean; onCloseNarrow?: () => void }) {
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
   const sidebarWidth = useUIStore((s) => s.sidebarWidth);
   const activeSidebarPanel = useUIStore((s) => s.activeSidebarPanel);
@@ -43,7 +43,7 @@ export function Sidebar({ onRetryBatch }: { onRetryBatch?: (result: BatchResultS
     };
   }, [setSidebarWidth]);
 
-  if (!sidebarOpen) return null;
+  if (!(narrowOpen ?? sidebarOpen)) return null;
 
   interface SidebarTab {
     id: string;
@@ -56,10 +56,10 @@ export function Sidebar({ onRetryBatch }: { onRetryBatch?: (result: BatchResultS
   const tabs: SidebarTab[] = [
     { id: 'inspector', shortLabel: language === 'ja' ? '属性' : language === 'zh' ? '属性' : 'Properties', accessibleLabel: language === 'ja' ? '選択項目の属性' : language === 'zh' ? '所选对象属性' : 'Selection properties', icon: 'search' },
     { id: 'query', shortLabel: language === 'ja' ? 'クエリ' : language === 'zh' ? '查询' : 'Query', accessibleLabel: language === 'ja' ? 'クエリ編集' : language === 'zh' ? '查询编辑' : 'Query editor', icon: 'search' },
-    { id: 'stereo', shortLabel: language === 'ja' ? '立体' : language === 'zh' ? '立体' : 'Stereo', accessibleLabel: language === 'ja' ? '選択項目の立体化学' : language === 'zh' ? '所选对象立体化学' : 'Selection stereochemistry', icon: 'stereoisomers' },
+    { id: 'stereo', shortLabel: language === 'ja' ? '選択の立体' : language === 'zh' ? '所选立体' : 'Selected stereo', accessibleLabel: language === 'ja' ? '選択項目の立体化学' : language === 'zh' ? '所选对象立体化学' : 'Selection stereochemistry', icon: 'stereoisomers' },
     { id: 'reactions', shortLabel: language === 'ja' ? '反応' : language === 'zh' ? '反应' : 'Reactions', accessibleLabel: language === 'ja' ? '反応' : language === 'zh' ? '反应' : 'Reactions', icon: 'reactions' },
     { id: 'batch-results', shortLabel: language === 'ja' ? '一括' : 'Batch', accessibleLabel: language === 'ja' ? '一括処理結果' : 'Batch results', icon: 'batch', badge: batchResults.length > 0 ? batchResults.length : undefined },
-    { id: 'stereoisomers', shortLabel: language === 'ja' ? '立体' : 'Stereo', accessibleLabel: language === 'ja' ? '立体化学' : 'Stereochemistry', icon: 'stereoisomers' },
+    { id: 'stereoisomers', shortLabel: language === 'ja' ? '立体異性体' : language === 'zh' ? '立体异构体' : 'Stereoisomers', accessibleLabel: language === 'ja' ? '立体化学' : 'Stereochemistry', icon: 'stereoisomers' },
     { id: 'lipinski', shortLabel: 'Lipinski', accessibleLabel: language === 'ja' ? 'Lipinskiルール' : 'Lipinski rules', icon: 'lipinski' },
     { id: 'properties', shortLabel: language === 'ja' ? '物性' : 'Props', accessibleLabel: language === 'ja' ? '物性予測' : 'Property prediction', icon: 'properties' },
     { id: 'mechanism', shortLabel: language === 'ja' ? '機構' : 'Mech', accessibleLabel: language === 'ja' ? '反応機構' : 'Reaction mechanism', icon: 'mechanism' },
@@ -85,7 +85,7 @@ export function Sidebar({ onRetryBatch }: { onRetryBatch?: (result: BatchResultS
   const borderColor = theme === 'dark' ? '#3a3a3a' : '#e0e0e0';
   const tabActiveBg = theme === 'dark' ? '#2f3a47' : '#e4e9f1';
   const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
-  const tabIds = tabs.map((tab) => tab.id);
+  const tabIds = visibleGroups.flatMap((group) => group.ids);
   const moveTab = (currentId: string, offset: number) => {
     const currentIndex = tabIds.indexOf(currentId);
     const nextIndex = (currentIndex + offset + tabIds.length) % tabIds.length;
@@ -208,7 +208,7 @@ export function Sidebar({ onRetryBatch }: { onRetryBatch?: (result: BatchResultS
           </div>
         )}
         <button
-          onClick={() => setSidebarOpen(false)}
+          onClick={() => onCloseNarrow ? onCloseNarrow() : setSidebarOpen(false)}
           aria-label={language === 'ja' ? 'サイドバーを閉じる' : 'Close sidebar'}
           style={{
             padding: '4px 6px',

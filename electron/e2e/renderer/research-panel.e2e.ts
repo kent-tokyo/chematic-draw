@@ -28,7 +28,7 @@ test.describe('Research panel', () => {
     await page.keyboard.press('Delete');
     await expect(canvas).toHaveAttribute('aria-label', 'Molecular structure canvas, empty');
 
-    await page.locator('button[title="C [C]"]').click();
+    await page.getByRole('button', { name: 'Carbon atom', exact: true }).click();
     await canvas.click({ position: pos });
     await expect(canvas).toHaveAttribute('aria-label', /1 atom, 0 bonds/);
 
@@ -39,7 +39,7 @@ test.describe('Research panel', () => {
 
     // Transmute the same atom to Nitrogen without ever leaving the
     // Research tab — the exact path the stale `molKey` missed.
-    await page.locator('button[title="N [N]"]').click();
+    await page.getByRole('button', { name: 'Nitrogen atom', exact: true }).click();
     await canvas.click({ position: pos });
 
     await expect(mw).not.toHaveText(carbonMw ?? '', { timeout: 10000 });

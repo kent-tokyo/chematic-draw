@@ -25,10 +25,19 @@ import { getElectronApi } from './renderer/electronApi';
 import { alignSelectedAtoms, distributeSelectedAtoms, flipSelectedAtoms, rotateSelectedAtoms } from './renderer/lib/selectionTransforms';
 import { BrowserDocumentToolbar } from './renderer/components/BrowserDocumentToolbar';
 import { MigrationGuideModal } from './renderer/components/modals/MigrationGuideModal';
-import { GeneralToolbar, MainToolsPalette } from './renderer/components/WorkspaceChrome';
+import { GeneralToolbar, MainToolsPalette, mainTools } from './renderer/components/WorkspaceChrome';
 import { TemplateDrawer } from './renderer/components/TemplateDrawer';
+import { displayShortcut } from './renderer/lib/shortcuts';
 
 export function App() {
+  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 680px)').matches);
+  const [narrowSidebarOpen, setNarrowSidebarOpen] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 680px)');
+    const update = () => { setNarrow(query.matches); setNarrowSidebarOpen(false); };
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
   const [filePath, setFilePath] = useState<string | null>(null);
   const [richCdxmlSession, setRichCdxmlSession] = useState<RichCdxmlSession | null>(null);
   const { wasmStatus, wasmError, wasmLoaded, initialDocumentLoaded, settingsHydrated } = useAppInitialization({ setFilePath });
@@ -39,6 +48,9 @@ export function App() {
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
   const sidebarWidth = useUIStore((s) => s.sidebarWidth);
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
+  const openSidebar = useCallback(() => {
+    if (narrow) setNarrowSidebarOpen(true); else setSidebarOpen(true);
+  }, [narrow, setSidebarOpen]);
   const mainToolsOpen = useUIStore((s) => s.mainToolsOpen);
   const setMainToolsOpen = useUIStore((s) => s.setMainToolsOpen);
   const generalToolbarOpen = useUIStore((s) => s.generalToolbarOpen);
@@ -146,7 +158,7 @@ export function App() {
       api.onMenuZoomOut(() => setZoom(zoom / 1.2));
       api.onMenuZoomReset(() => setZoom(1));
       api.onMenuFitView?.(() => fitView(useMoleculeStore.getState().molecule));
-      api.onMenuToggleSidebar(() => setSidebarOpen(!sidebarOpen));
+      api.onMenuToggleSidebar(() => narrow ? setNarrowSidebarOpen(!narrowSidebarOpen) : setSidebarOpen(!sidebarOpen));
       api.onMenuToggleMainTools?.(() => setMainToolsOpen(!mainToolsOpen));
       api.onMenuToggleGeneralToolbar?.(() => setGeneralToolbarOpen(!generalToolbarOpen));
       api.onMenuToggleStatusBar?.(() => setStatusBarOpen(!statusBarOpen));
@@ -268,27 +280,27 @@ export function App() {
       // Phase 6-10 Tools menu handlers
       api.onMenuToolStereoisomers?.(() => {
         useUIStore.getState().setActiveSidebarPanel('stereoisomers');
-        setSidebarOpen(true);
+        openSidebar();
       });
       api.onMenuToolLipinski?.(() => {
         useUIStore.getState().setActiveSidebarPanel('lipinski');
-        setSidebarOpen(true);
+        openSidebar();
       });
       api.onMenuToolProperties?.(() => {
         useUIStore.getState().setActiveSidebarPanel('properties');
-        setSidebarOpen(true);
+        openSidebar();
       });
       api.onMenuToolMechanism?.(() => {
         useUIStore.getState().setActiveSidebarPanel('mechanism');
-        setSidebarOpen(true);
+        openSidebar();
       });
       api.onMenuToolDatabase?.(() => {
         useUIStore.getState().setActiveSidebarPanel('database');
-        setSidebarOpen(true);
+        openSidebar();
       });
       api.onMenuSearchResearch?.(() => {
         useUIStore.getState().setActiveSidebarPanel('research');
-        setSidebarOpen(true);
+        openSidebar();
       });
       api.onMenuShowPanel?.((panel: string) => {
         if (panel === 'templates') {
@@ -298,11 +310,11 @@ export function App() {
         const allowed = new Set(['inspector', 'query', 'stereo', 'reactions', 'mechanism', '3d', 'nmr', 'batch-results']);
         if (!allowed.has(panel)) return;
         useUIStore.getState().setActiveSidebarPanel(panel as 'inspector' | 'query' | 'stereo' | 'reactions' | 'mechanism' | '3d' | 'nmr' | 'batch-results');
-        setSidebarOpen(true);
+        openSidebar();
       });
 
     return undefined;
-  }, [molecule, theme, zoom, sidebarOpen, mainToolsOpen, generalToolbarOpen, statusBarOpen, language, selectAll, undo, redo, pushUndo, clear, setMolecule, setSidebarOpen, setMainToolsOpen, setGeneralToolbarOpen, setStatusBarOpen, setTemplatePanelOpen, setWorkspaceProfile, resetWorkspace, setStatus, setTheme, setZoom, fitView, showModal, announce, applySelectionTransform, openDocument, handleToolbarSave, handleToolbarSaveAs, exportSvg, exportPng, exportPdf, exportMol, exportSmiles, exportSession]));
+  }, [molecule, theme, zoom, sidebarOpen, narrow, narrowSidebarOpen, openSidebar, mainToolsOpen, generalToolbarOpen, statusBarOpen, language, selectAll, undo, redo, pushUndo, clear, setMolecule, setSidebarOpen, setMainToolsOpen, setGeneralToolbarOpen, setStatusBarOpen, setTemplatePanelOpen, setWorkspaceProfile, resetWorkspace, setStatus, setTheme, setZoom, fitView, showModal, announce, applySelectionTransform, openDocument, handleToolbarSave, handleToolbarSaveAs, exportSvg, exportPng, exportPdf, exportMol, exportSmiles, exportSession]));
 
   // Keyboard shortcuts for Phase 3-5
   useEffect(() => {
@@ -394,7 +406,7 @@ export function App() {
       {generalToolbarOpen && <GeneralToolbar
         language={language}
         theme={theme}
-        sidebarOpen={sidebarOpen}
+        sidebarOpen={narrow ? narrowSidebarOpen : sidebarOpen}
         mainToolsOpen={mainToolsOpen}
         undoCount={undoCount}
         redoCount={redoCount}
@@ -425,7 +437,7 @@ export function App() {
         onAlignVertical={() => applySelectionTransform('vertical')}
         onRotate={() => applySelectionTransform('rotate')}
         onFit={() => fitView(molecule)}
-        onShowSidebar={() => setSidebarOpen(true)}
+        onShowSidebar={openSidebar}
         onShowMainTools={() => setMainToolsOpen(true)}
         onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
         onOpenSettings={() => showModal('settings')}
@@ -437,13 +449,13 @@ export function App() {
       {/* Canvas Area with Sidebar — not mounted until WASM is actually ready,
           so no individual panel needs to guess whether it's safe to call
           wasmBridge yet. */}
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+      <div className="workspace-area" style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
         {wasmStatus === 'ready' && (
           <>
             {mainToolsOpen && <MainToolsPalette activeTool={activeTool} language={language} onSelectTool={setTool} onOpenTemplates={() => setTemplatePanelOpen(true)} />}
             <TemplateDrawer />
-            <MoleculeCanvas />
-            <Sidebar onRetryBatch={handleRetryBatch} />
+            <MoleculeCanvas onOpenSidebar={openSidebar} />
+            <Sidebar onRetryBatch={handleRetryBatch} narrowOpen={narrow ? narrowSidebarOpen : undefined} onCloseNarrow={narrow ? () => setNarrowSidebarOpen(false) : undefined} />
           </>
         )}
         {(wasmStatus === 'idle' || wasmStatus === 'loading') && (
@@ -511,10 +523,10 @@ export function App() {
           gap: '16px',
         }}
       >
-        <span>{language === 'ja' ? 'ツール' : 'Tool'}: {activeTool.replace('_', ' ')}</span>
+        <span>{language === 'ja' ? 'ツール' : 'Tool'}: {mainTools(language).find((item) => item.tool === activeTool)?.ariaLabel ?? (activeTool === 'eraser' ? (language === 'ja' ? '消しゴム' : 'Eraser') : activeTool.replace('_', ' '))}</span>
         <span>{language === 'ja' ? 'ズーム' : 'Zoom'}: {(zoom * 100).toFixed(0)}%</span>
         <span style={{ marginLeft: 'auto' }}>
-          {primaryModifier}+Z: {language === 'ja' ? '元に戻す' : 'Undo'} • {primaryModifier}+Shift+Z: {language === 'ja' ? 'やり直す' : 'Redo'} • +/−: {language === 'ja' ? 'ズーム' : 'Zoom'} • Del: {language === 'ja' ? '削除' : 'Delete'}
+          {displayShortcut(shortcutBindings.undo)}: {language === 'ja' ? '元に戻す' : 'Undo'} • {displayShortcut(shortcutBindings.redo)}: {language === 'ja' ? 'やり直す' : 'Redo'} • {displayShortcut(shortcutBindings.delete)}: {language === 'ja' ? '削除' : 'Delete'}
         </span>
       </div>}
     </div>

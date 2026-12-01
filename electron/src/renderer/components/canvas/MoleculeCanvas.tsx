@@ -27,7 +27,7 @@ documentCommandHost.register(
 );
 import { useReactionSchemeStore } from '../../store/reactionSchemeStore';
 
-export function MoleculeCanvas() {
+export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [showQuickStart, setShowQuickStart] = useState(true);
   // Lives in canvasStore, not local state — centerViewOnLoad (triggered
@@ -39,9 +39,9 @@ export function MoleculeCanvas() {
   const centerViewOnLoad = useCanvasStore((s) => s.centerViewOnLoad);
 
   // Hooks
-  useKeyboard();
-  const interactionHandlers = useCanvasInteraction();
-  const { handleContextMenu } = useContextMenu();
+  useKeyboard(onOpenSidebar);
+  const interactionHandlers = useCanvasInteraction(onOpenSidebar);
+  const { handleContextMenu } = useContextMenu(onOpenSidebar);
 
   // Get state directly to avoid selector infinite loops
   const molecule = useMoleculeStore((s) => s.molecule);
@@ -346,12 +346,22 @@ export function MoleculeCanvas() {
           width: '100%',
           height: '100%',
           cursor: getCursor(),
+          touchAction: 'none',
           backgroundColor: theme === 'dark' ? '#1e1e1e' : '#ffffff',
         }}
         onWheel={handleWheel}
-        onMouseDown={interactionHandlers.onMouseDown}
-        onMouseMove={interactionHandlers.onMouseMove}
-        onMouseUp={interactionHandlers.onMouseUp}
+        onPointerDown={(event) => {
+          if (!event.isPrimary) return;
+          if (event.pointerType !== 'mouse') event.currentTarget.setPointerCapture(event.pointerId);
+          interactionHandlers.onMouseDown(event);
+        }}
+        onPointerMove={(event) => {
+          if (event.isPrimary) interactionHandlers.onMouseMove(event);
+        }}
+        onPointerUp={(event) => {
+          if (event.isPrimary) interactionHandlers.onMouseUp(event);
+        }}
+        onPointerCancel={interactionHandlers.onPointerCancel}
         onContextMenu={handleContextMenu}
         onDragOver={handleDragOver}
         onDrop={handleDrop}

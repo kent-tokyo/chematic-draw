@@ -220,4 +220,36 @@ test.describe('ChemDraw-oriented workspace geography', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
   });
+  test('keeps the canvas usable and opens panel search at narrow widths', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const canvas = page.getByTestId('molecule-canvas-shell');
+    expect((await canvas.boundingBox())!.width).toBeGreaterThanOrEqual(320);
+    await expect(page.getByTestId('sidebar')).toHaveCount(0);
+    await page.keyboard.press('Control+k');
+    const search = page.getByTestId('sidebar-panel-search');
+    await expect(search).toBeFocused();
+    await search.fill('NMR');
+    const nmr = page.getByTestId('sidebar-tab-nmr');
+    await nmr.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(nmr).toBeFocused();
+    await expect(nmr).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('button', { name: 'Close sidebar' }).click();
+    await expect(page.getByTestId('sidebar')).toHaveCount(0);
+    const drawing = page.getByTestId('molecule-canvas');
+    await page.getByRole('button', { name: 'Carbon atom' }).click();
+    await drawing.click({ position: { x: 80, y: 100 } });
+    await page.getByRole('button', { name: 'Select tool' }).click();
+    await drawing.click({ position: { x: 80, y: 100 } });
+    await expect(page.getByTestId('sidebar-panel-inspector')).toBeVisible();
+    expect(await page.getByTestId('general-toolbar').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  });
+
+  test('keeps the drawing palette visible at desktop height', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    const palette = page.getByTestId('main-tools-palette');
+    expect(await palette.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await expect(page.getByRole('button', { name: 'Eraser' })).toBeInViewport();
+  });
+
 });

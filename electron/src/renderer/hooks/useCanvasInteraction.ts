@@ -31,12 +31,13 @@ export interface CanvasInteractionHandlers {
   onMouseDown: (e: React.MouseEvent<HTMLCanvasElement>) => void;
   onMouseMove: (e: React.MouseEvent<HTMLCanvasElement>) => void;
   onMouseUp: (e: React.MouseEvent<HTMLCanvasElement>) => void;
+  onPointerCancel: () => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLCanvasElement>) => void;
   onFocus: () => void;
   selectionRect: { left: number; top: number; right: number; bottom: number } | null;
 }
 
-export function useCanvasInteraction(): CanvasInteractionHandlers {
+export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractionHandlers {
   const dragStateRef = useRef<{
     type: 'none' | 'atom-drag' | 'bond-drag' | 'drawing-drag' | 'pan' | 'selection';
     startX: number;
@@ -90,9 +91,9 @@ export function useCanvasInteraction(): CanvasInteractionHandlers {
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
 
   const showInspector = useCallback(() => {
-    setSidebarOpen(true);
+    if (openSidebar) openSidebar(); else setSidebarOpen(true);
     setActiveSidebarPanel('inspector');
-  }, [setActiveSidebarPanel, setSidebarOpen]);
+  }, [setActiveSidebarPanel, setSidebarOpen, openSidebar]);
 
   const onMouseDown = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -424,6 +425,12 @@ export function useCanvasInteraction(): CanvasInteractionHandlers {
     [molecule, activeTool, addBond, addDrawingArrow, addDrawingBracket, pushUndo, setBondDrag, selectRegion, setStatus]
   );
 
+  const onPointerCancel = useCallback(() => {
+    dragStateRef.current = { type: 'none', startX: 0, startY: 0 };
+    setBondDrag(null);
+    setSelectionRect(null);
+  }, [setBondDrag]);
+
   // Keyboard-driven editing (accessibility Phase B2): a mouse click has no
   // keyboard equivalent, so this is a roving-focus model instead — arrow
   // keys move which atom is "selected" (reusing the existing shared
@@ -598,6 +605,7 @@ export function useCanvasInteraction(): CanvasInteractionHandlers {
     onMouseDown,
     onMouseMove,
     onMouseUp,
+    onPointerCancel,
     onKeyDown,
     onFocus,
     selectionRect,
