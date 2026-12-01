@@ -308,7 +308,7 @@ describe('WASM contract (real binary, not mocked)', () => {
     expect(wasm.tanimoto_similarity(fp, fp)).toBe(1.0);
   });
 
-  it('retains the Ertl sulfur/phosphorus TPSA table through chematic v1.1.1', () => {
+  it('retains the Ertl sulfur/phosphorus TPSA table', () => {
     const phosphineSulfide = wasm.parse_any('P(=S)(C)(C)C');
     expect(wasm.get_properties(phosphineSulfide).tpsa).toBeCloseTo(41.90, 10);
   });
@@ -333,7 +333,7 @@ describe('WASM contract (real binary, not mocked)', () => {
     expect(inverted.bonds.find((bond: any) => bond.from === 0 && bond.to === 1)).toMatchObject({ stereo: 2 });
   });
 
-  it('exposes chematic v1.1.1 semantic validation, selection, and expansion', () => {
+  it('exposes chematic semantic validation, selection, and expansion', () => {
     const model = {
       schema: 'chematic.semantic.v1',
       atom_ids: ['a', 'b'],

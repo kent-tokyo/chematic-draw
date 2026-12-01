@@ -5,7 +5,7 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
-- Updated the Rust/WASM chemistry engine dependency to `chematic` v1.1.1.
+- Updated the Rust/WASM chemistry engine dependency to `chematic` v1.2.11.
 - Documented that completed upstream WASM work for RDKit-compatible APIs and
   label-stable R-group decomposition ([chematic#784](https://github.com/kent-tokyo/chematic/issues/784),
   [chematic#829](https://github.com/kent-tokyo/chematic/issues/829)) remains

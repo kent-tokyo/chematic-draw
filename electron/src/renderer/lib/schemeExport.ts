@@ -27,7 +27,7 @@ interface ReactionDocumentExport {
   provenance: {
     source_format: 'reaction-document-json';
     operation: 'export-reaction-document';
-    engine: 'chematic 1.1.1';
+    engine: typeof ENGINE_ID;
     result_hash: string;
   };
 }

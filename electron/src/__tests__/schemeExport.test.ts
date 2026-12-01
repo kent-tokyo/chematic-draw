@@ -34,7 +34,7 @@ describe('versioned reaction document JSON', () => {
     expect(exported.provenance).toMatchObject({
       source_format: 'reaction-document-json',
       operation: 'export-reaction-document',
-      engine: 'chematic 1.1.1',
+      engine: 'chematic 1.2.11',
     });
     expect(exported.provenance.result_hash).toMatch(/^fnv1a-32:[0-9a-f]{8}$/);
     expect(exported.scheme).toEqual(scheme);
@@ -47,9 +47,9 @@ describe('versioned reaction document JSON', () => {
     expect(imported).toEqual(scheme);
   });
 
-  it('imports a current-schema document written by the previous supported engine', () => {
+  it.each(['chematic 1.0.12', 'chematic 1.2.3'])('imports a current-schema document written by %s', (engine) => {
     const exported = JSON.parse(exportSchemeAsJSON(scheme, null, null, null));
-    exported.provenance.engine = 'chematic 1.0.12';
+    exported.provenance.engine = engine;
     expect(importSchemeFromJSON(JSON.stringify(exported))).toEqual(scheme);
   });
 
