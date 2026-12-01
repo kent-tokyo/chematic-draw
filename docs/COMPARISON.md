@@ -17,6 +17,26 @@ editor for Windows, macOS, and Linux.
 | ChemDraw document exchange | Supported CDXML subset | Advanced presentation semantics are not reproduced losslessly. |
 | Browser collaboration or signed distribution | Not a product guarantee | The product is local-first; signing depends on release credentials. |
 
+## Measured: opening ChemDraw files
+
+The test suite opens 75 CDXML files saved by ChemDraw (RDKit's CDXML test
+data, BSD 3-Clause) through the editor's own open path, then saves and reopens
+each one. The current results, recorded in
+[`baseline.json`](../electron/src/__tests__/fixtures/chemdraw-cdxml/baseline.json):
+
+| Result | Files |
+|---|---|
+| Opens with its structure | 67 / 75 |
+| Save and reopen keeps the same structure (canonical SMILES) | 56 / 75 |
+
+Generic query atoms (A, Q, X, M and their H variants) and R-group labels open
+with their labels and are saved back as ChemDraw generic labels. Of the 8 files
+that do not open, 6 are intentionally malformed test files; the other 2 use a
+`G` generic label and a `hydrogen` query bond. They report an error rather than
+open partially. Remaining save-and-reopen differences include stereo
+centres (tracked upstream in chematic #1333). The test fails on any regression, so these
+numbers can only go up.
+
 ## Evaluate a real workflow
 
 Use representative source files and the same target format for every tool.

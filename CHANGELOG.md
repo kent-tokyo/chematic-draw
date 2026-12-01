@@ -5,11 +5,18 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
-- Updated the Rust/WASM chemistry engine dependency to `chematic` v1.2.11.
-- Documented that completed upstream WASM work for RDKit-compatible APIs and
+- Saving CDXML now writes aromatic bonds as `Order="1.5"` and hashed wedges
+  as `WedgedHashBegin`, so aromaticity and stereocentres survive a save and
+  reopen. Before, they came back as other bond types.
+- Added a 75-file ChemDraw CDXML corpus test. Any regression in opening or
+  round-tripping these files fails CI.
+- Updated the Rust/WASM chemistry engine to `chematic` v1.2.11. CDXML
+  files with multiline tags now open with their structures.
+- Preserved ChemDraw generic atom labels and R-group labels when opening,
+  displaying, and saving CDXML.
+- Documented the app bridge’s coverage of upstream RDKit-compatible APIs and
   label-stable R-group decomposition ([chematic#784](https://github.com/kent-tokyo/chematic/issues/784),
-  [chematic#829](https://github.com/kent-tokyo/chematic/issues/829)) remains
-  outside the current app bridge API.
+  [chematic#829](https://github.com/kent-tokyo/chematic/issues/829)).
 - Consolidated the migration, interoperability, comparison, and embedding
   documentation around current support boundaries.
 

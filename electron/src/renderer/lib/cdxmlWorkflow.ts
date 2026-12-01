@@ -1,6 +1,6 @@
 import type { MoleculeDto } from '../store/types';
 import { moleculeStructureKey } from './moleculeKey';
-import { exportCdxml } from './cdxmlExport';
+import { cdxmlWildcardLabel, exportCdxml } from './cdxmlExport';
 import { ATOMIC_NUMBERS_BY_ELEMENT } from './chemicalElements';
 
 export interface RichCdxmlSession {
@@ -81,11 +81,13 @@ function bondKey(from: number, to: number): string {
 }
 
 function renderAtomTag(atom: MoleculeDto['atoms'][number]): string {
-  const attrs = [`id="${atom.id}"`, `p="${atom.x} ${-atom.y}"`, `Element="${ATOMIC_NUMBERS[atom.element]}"`];
+  const attrs = [`id="${atom.id}"`, `p="${atom.x} ${-atom.y}"`];
+  if (atom.wildcard === true) attrs.push('NodeType="GenericNickname"', `GenericNickname="${escapeXml(cdxmlWildcardLabel(atom.wildcard_label))}"`);
+  else attrs.push(`Element="${ATOMIC_NUMBERS[atom.element]}"`);
   if (atom.charge !== 0) attrs.push(`Charge="${atom.charge}"`);
   if (atom.isotope !== undefined) attrs.push(`Isotope="${atom.isotope}"`);
   if (atom.atom_map > 0) attrs.push(`Map="${atom.atom_map}"`);
-  if (atom.display_label) attrs.push(`Label="${escapeXml(atom.display_label)}"`);
+  if (atom.display_label && atom.wildcard !== true) attrs.push(`Label="${escapeXml(atom.display_label)}"`);
   return `<n ${attrs.join(' ')}/>`;
 }
 

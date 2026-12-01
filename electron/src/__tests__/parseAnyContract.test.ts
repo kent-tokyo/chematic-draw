@@ -229,6 +229,43 @@ describe('required regressions (item 9)', () => {
     expect(new Set(mol.atoms.map((atom: { id: number }) => atom.id)).size).toBe(3);
   });
 
+  it('parse_any reads ChemDraw-style CDXML whose tags span several lines', () => {
+    // ChemDraw writes one attribute per line and closes a tag on the same
+    // line as the next one opens (`/><n`). chematic v1.0.38 skipped every
+    // such node and returned an empty molecule without an error.
+    const cdxml = `<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE CDXML SYSTEM "http://www.cambridgesoft.com/xml/cdxml.dtd" >
+<CDXML
+ CreationProgram="ChemDraw 21.0.0.28"
+ BondLength="30"
+><page
+ id="1"
+><fragment
+ id="5"
+><n
+ id="3"
+ p="216.80 362.94"
+/><n
+ id="4"
+ p="216.80 392.94"
+/><n
+ id="6"
+ p="242.78 407.94"
+ Element="8"
+/><b
+ id="9"
+ B="3"
+ E="4"
+/><b
+ id="10"
+ B="4"
+ E="6"
+/></fragment></page></CDXML>`;
+    const mol = wasm.parse_any(cdxml);
+    expect(mol.atoms.map((atom: { element: string }) => atom.element)).toEqual(['C', 'C', 'O']);
+    expect(mol.bonds).toHaveLength(2);
+  });
+
   it('display_label (cosmetic) is never used as chemistry input — dto_to_chem ignores it entirely', () => {
     const mol = wasm.parse_any('c1ccccc1');
     const withGarbageLabels = {

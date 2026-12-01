@@ -39,13 +39,12 @@ use reaction::ReactionError;
 /// used as input to chemistry: nothing in this file parses it, and no
 /// caller should either.
 ///
-/// `wildcard` marks an R-group/variable-attachment atom. When true,
-/// `element` is a meaningless placeholder (chematic-core itself has no
-/// concept of a "real" element for a wildcard atom); check `wildcard`
-/// before trusting `element`. There is deliberately no `rgroup_label`
-/// field: `chematic::core::Atom` has no backing storage for R-group
-/// numbering, so a field this bridge can't honestly populate would be
-/// worse than its absence.
+/// `wildcard` marks an R-group, generic query atom or variable-attachment
+/// atom. When true, `element` is a meaningless placeholder; check
+/// `wildcard` before trusting `element`. `wildcard_label` carries the
+/// label chematic keeps beside the wildcard: a ChemDraw generic query label
+/// (`A`, `AH`, `Q`, `QH`, `X`, `XH`, `M`, `MH`) or an R-group (`R`, `R1`…).
+/// `None` is a plain `*`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AtomDto {
     pub id: u32,
@@ -66,6 +65,9 @@ pub struct AtomDto {
     pub hydrogen_count: Option<u8>,
     #[serde(default)]
     pub wildcard: bool,
+    /// Generic query or R-group label of a wildcard atom (see above).
+    #[serde(default)]
+    pub wildcard_label: Option<String>,
     #[serde(default)]
     pub display_label: Option<String>,
     /// Mass number of a specific isotope (e.g. `13` for ¹³C), or `None` for

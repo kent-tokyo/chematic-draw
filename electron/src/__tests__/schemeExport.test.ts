@@ -47,7 +47,7 @@ describe('versioned reaction document JSON', () => {
     expect(imported).toEqual(scheme);
   });
 
-  it.each(['chematic 1.0.12', 'chematic 1.2.3'])('imports a current-schema document written by %s', (engine) => {
+  it.each(['chematic 1.0.12', 'chematic 1.2.3', 'chematic 1.2.6', 'chematic 1.2.7'])('imports a current-schema document written by %s', (engine) => {
     const exported = JSON.parse(exportSchemeAsJSON(scheme, null, null, null));
     exported.provenance.engine = engine;
     expect(importSchemeFromJSON(JSON.stringify(exported))).toEqual(scheme);

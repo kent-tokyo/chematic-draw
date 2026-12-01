@@ -28,7 +28,10 @@ function stableMoleculeJson(molecule: MoleculeDto): string {
     atoms: molecule.atoms.map((atom) => ({
       atom_map: atom.atom_map, charge: atom.charge, display_label: atom.display_label ?? null,
       element: atom.element, hydrogen_count: atom.hydrogen_count ?? null, id: atom.id,
-      isotope: atom.isotope ?? null, wildcard: atom.wildcard ?? false, x: atom.x, y: atom.y,
+      isotope: atom.isotope ?? null, wildcard: atom.wildcard ?? false,
+      // Only present when set, so bundles written before labels existed keep their hash.
+      ...(atom.wildcard_label ? { wildcard_label: atom.wildcard_label } : {}),
+      x: atom.x, y: atom.y,
     })),
     bonds: molecule.bonds.map((bond) => ({ from: bond.from, id: bond.id, order: bond.order, stereo: bond.stereo, to: bond.to })),
     ...(molecule.drawing === undefined ? {} : { drawing: molecule.drawing }),

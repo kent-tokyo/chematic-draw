@@ -42,10 +42,8 @@ describe('export loss analysis', () => {
     ]);
   });
 
-  it('warns before writing wildcard atoms to CDXML', () => {
-    expect(exportLosses(molecule, 'cdxml')).toEqual([
-      expect.objectContaining({ code: 'wildcard' }),
-    ]);
+  it('writes wildcard atoms to CDXML as generic labels without a loss warning', () => {
+    expect(exportLosses(molecule, 'cdxml')).toEqual([]);
   });
 
   it('blocks CDXML writes that the writer cannot represent', () => {
@@ -54,7 +52,6 @@ describe('export loss analysis', () => {
       { code: 'unsupported-format', message: 'CDXML cannot write element: Xe.' },
     ]);
     expect(exportLosses({ ...molecule, bonds: [{ ...molecule.bonds[0], order: 5 }] }, 'cdxml')).toEqual([
-      expect.objectContaining({ code: 'wildcard' }),
       { code: 'unsupported-format', message: 'CDXML cannot write bond order: 5.' },
     ]);
   });

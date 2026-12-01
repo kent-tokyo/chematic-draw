@@ -14,6 +14,7 @@ export function moleculeStructureKey(molecule: MoleculeDto): string {
     atom.isotope ?? null,
     atom.hydrogen_count ?? null,
     atom.wildcard ?? false,
+    atom.wildcard_label ?? null,
     atom.display_label ?? null,
   ]);
   const bonds = molecule.bonds.map((bond) => [bond.id, bond.from, bond.to, bond.order, bond.stereo]);

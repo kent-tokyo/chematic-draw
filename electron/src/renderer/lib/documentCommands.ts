@@ -43,6 +43,7 @@ export function validateMoleculeDocument(molecule: MoleculeDto): string[] {
     if (typeof atom.element !== 'string' || atom.element.length === 0 || atom.element.length > MAX_ELEMENT_TEXT_LENGTH || atom.element.trim() !== atom.element || !Number.isFinite(atom.x) || !Number.isFinite(atom.y) || !Number.isInteger(atom.charge) || !Number.isInteger(atom.atom_map)) errors.push(`Atom ${atom.id} has invalid identity, coordinates, charge, or map`);
     if (atom.display_label !== undefined && (typeof atom.display_label !== 'string' || atom.display_label.length > MAX_DISPLAY_LABEL_LENGTH)) errors.push(`Atom ${atom.id} has an invalid display label`);
     if (atom.wildcard !== undefined && typeof atom.wildcard !== 'boolean') errors.push(`Atom ${atom.id} has an invalid wildcard flag`);
+    if (atom.wildcard_label !== undefined && atom.wildcard_label !== null && (typeof atom.wildcard_label !== 'string' || atom.wildcard_label.length > MAX_DISPLAY_LABEL_LENGTH)) errors.push(`Atom ${atom.id} has an invalid wildcard label`);
     if (atom.isotope !== undefined && (!Number.isInteger(atom.isotope) || atom.isotope < 1)) errors.push(`Atom ${atom.id} has an invalid isotope`);
     if (atom.hydrogen_count !== undefined && (!Number.isInteger(atom.hydrogen_count) || atom.hydrogen_count < 0)) errors.push(`Atom ${atom.id} has an invalid hydrogen count`);
   }

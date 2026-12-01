@@ -81,7 +81,7 @@ describe('session bundle', () => {
     expect(migrated.app).toEqual({ name: 'chematic-draw', engine: 'chematic 1.2.11' });
   });
 
-  it.each(['chematic 1.0.12', 'chematic 1.0.19', 'chematic 1.0.25', 'chematic 1.0.26', 'chematic 1.0.31', 'chematic 1.0.36', 'chematic 1.0.38', 'chematic 1.0.40', 'chematic 1.1.0', 'chematic 1.1.1', 'chematic 1.2.0', 'chematic 1.2.1', 'chematic 1.2.3'])('opens a v2 bundle from %s and normalizes its metadata', (legacyEngine) => {
+  it.each(['chematic 1.0.12', 'chematic 1.0.19', 'chematic 1.0.25', 'chematic 1.0.26', 'chematic 1.0.31', 'chematic 1.0.36', 'chematic 1.0.38', 'chematic 1.0.40', 'chematic 1.1.0', 'chematic 1.1.1', 'chematic 1.2.0', 'chematic 1.2.1', 'chematic 1.2.3', 'chematic 1.2.6', 'chematic 1.2.7'])('opens a v2 bundle from %s and normalizes its metadata', (legacyEngine) => {
     const legacy = JSON.parse(serializeSessionBundle(molecule, null));
     legacy.app.engine = legacyEngine;
     const migrated = parseSessionBundle(JSON.stringify(legacy));

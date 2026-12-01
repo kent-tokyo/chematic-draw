@@ -30,13 +30,6 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
     losses.push({ code: 'drawing', message: `${drawingCount} drawing annotation${drawingCount === 1 ? '' : 's'} can only be preserved in a session bundle.` });
   }
 
-  if (format === 'cdxml' && molecule.atoms.some((atom) => atom.wildcard === true)) {
-    losses.push({
-      code: 'wildcard',
-      message: 'Wildcard atoms will be written as ordinary carbon in CDXML.',
-    });
-  }
-
   if (format === 'cdxml') {
     const unsupportedElements = [...new Set(molecule.atoms.filter((atom) => !atom.wildcard && !CDXML_ELEMENTS.has(atom.element)).map((atom) => atom.element))];
     if (unsupportedElements.length > 0) {
