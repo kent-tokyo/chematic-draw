@@ -100,7 +100,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # The RPM maker needs the rpmbuild layout used by Ubuntu 24.04.
+        os: [ubuntu-24.04, windows-latest, macos-latest]
       fail-fast: false
 
     steps:
