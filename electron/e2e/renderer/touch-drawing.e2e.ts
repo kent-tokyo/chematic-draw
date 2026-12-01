@@ -20,6 +20,9 @@ test('touch draws a ring and a bond between two atoms', async ({ page, context }
   const session = await context.newCDPSession(page);
   await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + 160, y: box.y + 450 }] });
   await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + 210, y: box.y + 450 }] });
+  // Pause at the target so Chromium ends the emulated drag without a fling
+  // that can swallow the following tap.
+  await page.waitForTimeout(250);
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect(canvas).toHaveAttribute('aria-label', /14 atoms, 13 bonds/);
   await page.getByTestId('undo-button').tap();
