@@ -7,7 +7,7 @@ releases do not receive backports.
 
 | Version | Supported |
 |---|---|
-| `v1.0.14` | :white_check_mark: |
+| `v1.0.15` | :white_check_mark: |
 | `main` / latest pre-release | :white_check_mark: |
 | All earlier releases | :x: |
 

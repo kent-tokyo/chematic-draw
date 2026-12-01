@@ -7,8 +7,8 @@ for a small 2D editing and SVG/SMILES-export workflow.
 ## Install a release
 
 Download the matching installer from [GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases).
-The current stable release is `v1.0.14`. Release binaries may be unsigned, so
-macOS and Windows can show an unidentified-developer warning on first launch.
+The current stable release is `v1.0.15`. macOS may show an
+unidentified-developer warning for an unsigned build.
 
 Each release includes `SHA256SUMS-<OS>.txt`. Verify a downloaded file before
 opening it:

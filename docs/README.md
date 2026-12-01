@@ -21,10 +21,9 @@ maintainer reference for public copy and metadata.
 
 ## Current release and development line
 
-The current tagged release is `v1.0.14` (2026-10-03), which pins `chematic`
-v1.0.31. Current `main` pins v1.2.11. The app version must agree in
-`electron/package.json` and `crates/chem-wasm/Cargo.toml`; CI checks this.
-[Unreleased](../CHANGELOG.md) changes are not release claims.
+Version `v1.0.15` (2026-12-01) pins `chematic` v1.2.11. CI checks that the
+app version agrees in `electron/package.json` and `crates/chem-wasm/Cargo.toml`.
+See the [changelog](../CHANGELOG.md) for release history.
 
 ## Boundaries to read before relying on an output
 

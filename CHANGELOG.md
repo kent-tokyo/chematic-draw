@@ -5,6 +5,10 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 1.0.15 — 2026-12-01
+
+- Improved the drawing workspace on narrow screens, with collapsible tools
+  and side panels, touch drawing, and context menus for touch input.
 - Saving CDXML now writes aromatic bonds as `Order="1.5"` and hashed wedges
   as `WedgedHashBegin`, so aromaticity and stereocentres survive a save and
   reopen. Before, they came back as other bond types.
