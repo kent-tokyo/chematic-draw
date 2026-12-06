@@ -44,7 +44,7 @@ function writeFragment(molecule: MoleculeDto): string {
   const nodes = molecule.atoms.map((atom) => {
     const atomicNumber = ELEMENT_ATOMIC_NUMBERS[atom.element];
     if (atomicNumber === undefined && atom.wildcard !== true) throw new Error(`CDXML does not support element: ${atom.element}`);
-    const attrs = [`id="${atom.id}"`, `p="${atom.x} ${-atom.y}"`];
+    const attrs = [`id="${atom.id}"`, `p="${atom.x} ${atom.y}"`];
     // Wildcards keep their ChemDraw generic label (A, Q, X, M, R1, ...) so a
     // CDXML round trip does not turn them into carbon.
     if (atom.wildcard === true) attrs.push('NodeType="GenericNickname"', `GenericNickname="${escapeXml(cdxmlWildcardLabel(atom.wildcard_label))}"`);
@@ -84,7 +84,7 @@ function renderTextTag(text: NonNullable<ContractCdxmlDocument['pages'][number][
     if (!isXmlAttributeName(key) || ['id', 'p', 'Label'].includes(key)) throw new Error(`CDXML text contains an invalid or reserved attribute name: ${key}`);
     return `${key}="${escapeXml(value)}"`;
   });
-  const prefix = `<t id="${escapeXml(text.id)}" p="${text.x} ${-text.y}"${customAttributes.length ? ` ${customAttributes.join(' ')}` : ''}`;
+  const prefix = `<t id="${escapeXml(text.id)}" p="${text.x} ${text.y}"${customAttributes.length ? ` ${customAttributes.join(' ')}` : ''}`;
   if (!text.runs?.length) return `${prefix} Label="${escapeXml(text.value)}"/>`;
   return `${prefix}>${renderTextRuns(text.runs)}</t>`;
 }
@@ -127,7 +127,7 @@ export function exportCdxmlDocument(document: CdxmlDocument): string {
     if (page.title) blocks.set(`title:${titleKey}`, renderTextTag({ id: titleKey, x: 0, y: 0, value: page.title, runs: page.titleRuns }));
     for (const item of page.text ?? []) blocks.set(`text:${item.id}`, renderTextTag(item));
     for (const graphic of page.graphics ?? []) blocks.set(`graphic:${graphic.id}`, renderGraphic(graphic));
-    for (const arrow of page.arrows ?? []) blocks.set(`arrow:${arrow.id}`, `<arrow id="${escapeXml(arrow.id)}" Begin="${arrow.x1} ${-arrow.y1}" End="${arrow.x2} ${-arrow.y2}"${arrow.label ? ` Label="${escapeXml(arrow.label)}"` : ''}/>`);
+    for (const arrow of page.arrows ?? []) blocks.set(`arrow:${arrow.id}`, `<arrow id="${escapeXml(arrow.id)}" Begin="${arrow.x1} ${arrow.y1}" End="${arrow.x2} ${arrow.y2}"${arrow.label ? ` Label="${escapeXml(arrow.label)}"` : ''}/>`);
     for (const object of page.objects ?? []) {
       if (!/^[A-Za-z][A-Za-z0-9_.:-]*$/.test(object.tag) || object.tag === 'CDXML' || object.tag === 'page') throw new Error(`CDXML raw object contains an invalid tag: ${object.tag}`);
       if (!new RegExp(`^<${object.tag}(?:\\s|>)`).test(object.rawXml.trim())) throw new Error(`CDXML raw object does not match its tag: ${object.id}`);

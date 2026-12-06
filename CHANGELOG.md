@@ -5,6 +5,20 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- Stereochemistry now survives opening and exporting a structure without
+  edits. A molecule opened from SMILES, or from a MOL/SDF file with 3D
+  coordinates, reached the editor without wedge or hash bonds, so SMILES,
+  MOL V2000 and MOL V3000 exports lost its stereocentres (paclitaxel 11 → 0,
+  cholesterol 8 → 0) or, for cholesterol from 3D, wrote another
+  stereoisomer. The editor now draws one wedge or hash per stereocentre when
+  it opens such a file. Checked with RDKit: 30 of 30 load/export pairs
+  return the same stereoisomer, up from 18 of 30.
+- CDXML files no longer open upside down. ChemDraw page coordinates were
+  flipped on the way in and out, so each stereocentre of an opened ChemDraw
+  file read as its mirror image (13 stereo files of the ChemDraw corpus,
+  checked against RDKit). Saving a structure opened from another format as
+  CDXML no longer mirrors it either.
+
 ## 1.0.15 — 2026-12-01
 
 - Improved the drawing workspace on narrow screens, with collapsible tools

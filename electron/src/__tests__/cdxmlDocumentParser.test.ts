@@ -22,7 +22,7 @@ describe('CDXML document page round-trip', () => {
     const parsed = parseCdxmlDocument('<CDXML><page id="p1"><graphic id="g1"/><arrow id="a1" Begin="0 0" End="10 10"/></page></CDXML>');
     expect(parsed.pages[0].molecule).toEqual({ atoms: [], bonds: [] });
     expect(parsed.pages[0].graphics).toEqual([{ id: 'g1' }]);
-    expect(parsed.pages[0].arrows).toEqual([{ id: 'a1', x1: 0, y1: 0, x2: 10, y2: -10, label: undefined }]);
+    expect(parsed.pages[0].arrows).toEqual([{ id: 'a1', x1: 0, y1: 0, x2: 10, y2: 10, label: undefined }]);
   });
 
   it('imports fragments nested in groups while keeping presentation-only groups opaque', () => {
@@ -68,7 +68,7 @@ describe('CDXML document page round-trip', () => {
   });
 
   it('reads styled container text instead of dropping nested CDXML text', () => {
-    const xml = '<CDXML><page id="p1"><t id="p1-title" p="0 0"><s font="Arial">A &amp; </s><s>title</s></t><t id="note" p="2 -3"><s>See </s><s>Figure 1</s></t><fragment id="1"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>';
+    const xml = '<CDXML><page id="p1"><t id="p1-title" p="0 0"><s font="Arial">A &amp; </s><s>title</s></t><t id="note" p="2 3"><s>See </s><s>Figure 1</s></t><fragment id="1"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>';
     const parsed = parseCdxmlDocument(xml);
     expect(parsed.pages[0].title).toBe('A & title');
     expect(parsed.pages[0].titleRuns).toEqual([{ value: 'A & ' , attributes: { font: 'Arial' } }, { value: 'title' }]);
@@ -130,7 +130,7 @@ describe('CDXML document page round-trip', () => {
   });
 
   it('preserves text-node font and layout attributes', () => {
-    const xml = '<CDXML><page id="p1"><t id="note" p="2 -3" Font="Arial" Size="12" Justification="center" Label="Styled"/><fragment id="1"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>';
+    const xml = '<CDXML><page id="p1"><t id="note" p="2 3" Font="Arial" Size="12" Justification="center" Label="Styled"/><fragment id="1"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>';
     const parsed = parseCdxmlDocument(xml);
     expect(parsed.pages[0].text).toEqual([{ id: 'note', x: 2, y: 3, value: 'Styled', attributes: { Font: 'Arial', Size: '12', Justification: 'center' } }]);
     expect(parseCdxmlDocument(exportCdxmlDocument(parsed))).toEqual(parsed);

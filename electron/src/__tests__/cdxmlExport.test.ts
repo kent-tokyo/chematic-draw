@@ -46,8 +46,8 @@ describe('CDXML writer', () => {
     const xml = exportCdxml(molecule);
     expect(xml).toContain('<CDXML>');
     expect(xml).toContain('<fragment id="1" Name="chematic-draw">');
-    expect(xml).toContain('<n id="10" p="0 -12" Element="6"/>');
-    expect(xml).toContain('<n id="20" p="40 -12" Element="8" Charge="-1" Isotope="18"/>');
+    expect(xml).toContain('<n id="10" p="0 12" Element="6"/>');
+    expect(xml).toContain('<n id="20" p="40 12" Element="8" Charge="-1" Isotope="18"/>');
     expect(xml).toContain('<b B="10" E="20" Order="2"/>');
   });
 

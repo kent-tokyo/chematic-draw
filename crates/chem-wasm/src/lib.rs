@@ -289,6 +289,11 @@ fn merge_fragment_dtos(
 ) -> Result<MoleculeDto, JsValue> {
     let mut merged = MoleculeDto { atoms: Vec::new(), bonds: Vec::new() };
     for (molecule, coords) in fragments {
+        // CDXML page coordinates are y-down, like the editor's; chem_to_dto
+        // takes y-up (MOL) coordinates and flips them. Without this the
+        // drawing came in upside down and every wedge read back as the
+        // mirror image.
+        let coords: Vec<(f64, f64)> = coords.iter().map(|&(x, y)| (x, -y)).collect();
         let mut fragment = chem_to_dto(&molecule, Some(&coords));
         let atom_offset = u32::try_from(merged.atoms.len())
             .map_err(|_| JsValue::from_str("CDXML contains too many atoms"))?;
@@ -320,8 +325,11 @@ fn merge_fragment_dtos(
 pub fn to_smiles(mol_json: &JsValue) -> Result<String, JsValue> {
     let mol: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
-    let chem_mol = dto_to_chem(&mol)?;
-    Ok(chematic::smiles::write(&chem_mol))
+    smiles_text(&mol)
+}
+
+fn smiles_text(mol: &MoleculeDto) -> Result<String, JsValue> {
+    Ok(chematic::smiles::write(&dto_to_chem(mol)?))
 }
 
 /// Generate canonical SMILES string from a molecule.
@@ -338,12 +346,14 @@ pub fn to_canonical_smiles(mol_json: &JsValue) -> Result<String, JsValue> {
 pub fn to_mol_v2000(mol_json: &JsValue) -> Result<String, JsValue> {
     let mol: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
-    let chem_mol = dto_to_chem(&mol)?;
-    let coords = dto_to_coords(&mol);
+    mol_v2000_text(&mol)
+}
+
+fn mol_v2000_text(mol: &MoleculeDto) -> Result<String, JsValue> {
+    let chem_mol = dto_to_chem(mol)?;
+    let coords = dto_to_coords(mol);
     let meta = chematic::mol::MolMetadata::default();
-    Ok(chematic::mol::write_mol_with_coords(
-        &chem_mol, &meta, &coords,
-    ))
+    Ok(chematic::mol::write_mol_with_coords(&chem_mol, &meta, &coords))
 }
 
 /// Generate MOL V3000 string with coordinates (for >999 atoms).
@@ -351,8 +361,12 @@ pub fn to_mol_v2000(mol_json: &JsValue) -> Result<String, JsValue> {
 pub fn to_mol_v3000(mol_json: &JsValue) -> Result<String, JsValue> {
     let mol: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
-    let chem_mol = dto_to_chem(&mol)?;
-    let coords = dto_to_coords(&mol);
+    mol_v3000_text(&mol)
+}
+
+fn mol_v3000_text(mol: &MoleculeDto) -> Result<String, JsValue> {
+    let chem_mol = dto_to_chem(mol)?;
+    let coords = dto_to_coords(mol);
     let meta = chematic::mol::MolMetadata::default();
     Ok(chematic::mol::write_mol_v3000(&chem_mol, &meta, &coords))
 }
@@ -1142,6 +1156,25 @@ mod correctness_tests {
         assert_eq!(parsed.bonds.len(), 1);
         assert_eq!((parsed.bonds[0].from, parsed.bonds[0].to), (1, 2));
         assert_eq!(parsed.atoms.iter().map(|atom| atom.element.as_str()).collect::<Vec<_>>(), vec!["C", "O", "H"]);
+    }
+
+
+    #[test]
+    fn smiles_stereo_survives_load_and_export() {
+        // Cholesterol: 8 defined centres. Before v1.0.16 parse_any gave the
+        // editor no wedges for SMILES input and every export dropped them.
+        let smiles = "C[C@H](CCCC(C)C)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC=C4[C@@]3(CC[C@@H](C4)O)C)C";
+        let expected = chematic::smiles::canonical_smiles(&mol(smiles));
+        let dto = parse_any_impl(smiles).expect("SMILES must parse");
+        assert!(dto.bonds.iter().any(|bond| bond.stereo != 0));
+        for exported in [
+            smiles_text(&dto).unwrap(),
+            mol_v2000_text(&dto).unwrap(),
+            mol_v3000_text(&dto).unwrap(),
+        ] {
+            let back = dto_to_chem(&parse_any_impl(&exported).expect("export must re-read")).unwrap();
+            assert_eq!(chematic::smiles::canonical_smiles(&back), expected, "{exported}");
+        }
     }
 
     // ── Fingerprint hex round-trip and real bit-vector similarity ──

@@ -33,9 +33,9 @@ Generic query atoms (A, Q, X, M and their H variants) and R-group labels open
 with their labels and are saved back as ChemDraw generic labels. Of the 8 files
 that do not open, 6 are intentionally malformed test files; the other 2 use a
 `G` generic label and a `hydrogen` query bond. They report an error rather than
-open partially. Remaining save-and-reopen differences include stereo
-centres (tracked upstream in chematic #1333). The test fails on any regression, so these
-numbers can only go up.
+open partially. Stereocentres of the 13 stereo test files open as the
+drawn stereoisomer (checked against RDKit's CDXML reader). The test fails on
+any regression, so these numbers can only go up.
 
 ## Evaluate a real workflow
 
