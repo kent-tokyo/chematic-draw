@@ -5,6 +5,8 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 1.0.16 — 2026-12-06
+
 - Stereochemistry now survives opening and exporting a structure without
   edits. A molecule opened from SMILES, or from a MOL/SDF file with 3D
   coordinates, reached the editor without wedge or hash bonds, so SMILES,

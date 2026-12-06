@@ -21,7 +21,7 @@ maintainer reference for public copy and metadata.
 
 ## Current release and development line
 
-Version `v1.0.15` (2026-12-01) pins `chematic` v1.2.11. CI checks that the
+Version `v1.0.16` (2026-12-06) pins `chematic` v1.2.11. CI checks that the
 app version agrees in `electron/package.json` and `crates/chem-wasm/Cargo.toml`.
 See the [changelog](../CHANGELOG.md) for release history.
 
