@@ -71,5 +71,5 @@ Electron-free embedding package are documented in
 [`packages/chematic-contract`](packages/chematic-contract/README.md) and
 [`packages/chematic-web`](packages/chematic-web/README.md).
 
-Version `v1.0.15` uses `chematic` v1.2.11. The app is MIT-licensed. See
+Version `v1.0.16` uses `chematic` v1.2.11. The app is MIT-licensed. See
 [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) for project policy.
