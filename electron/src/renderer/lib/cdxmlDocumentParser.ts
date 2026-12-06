@@ -32,7 +32,7 @@ function integerNumber(value: string | undefined, label: string): number {
   if (!Number.isInteger(parsed)) throw new Error(`Invalid CDXML ${label}: ${value}`);
   return parsed;
 }
-function numberPair(value: string | undefined): [number, number] { const parts = (value ?? '').trim().split(/\s+/).map(Number); if (parts.length !== 2 || parts.some((part) => !Number.isFinite(part))) throw new Error(`Invalid CDXML coordinate: ${value}`); return [parts[0], Object.is(-parts[1], -0) ? 0 : -parts[1]]; }
+function numberPair(value: string | undefined): [number, number] { const parts = (value ?? '').trim().split(/\s+/).map(Number); if (parts.length !== 2 || parts.some((part) => !Number.isFinite(part))) throw new Error(`Invalid CDXML coordinate: ${value}`); return [parts[0], parts[1]]; }
 
 function transform(value: string | undefined, label: string): CdxmlTransform | undefined {
   if (value === undefined) return undefined;

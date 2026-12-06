@@ -103,7 +103,7 @@ describe('rich CDXML workflow preservation', () => {
     const output = serializeCdxmlForPath(moved, '/tmp/output.cdxml', session);
     expect(output).toContain('<fragment id="empty"/>');
     expect(output).toContain('<graphic id="keep"/>');
-    expect(output).toContain('p="4 -5"');
+    expect(output).toContain('p="4 5"');
   });
 
   it('falls back when a new component has no fragment owner', () => {

@@ -81,7 +81,7 @@ function bondKey(from: number, to: number): string {
 }
 
 function renderAtomTag(atom: MoleculeDto['atoms'][number]): string {
-  const attrs = [`id="${atom.id}"`, `p="${atom.x} ${-atom.y}"`];
+  const attrs = [`id="${atom.id}"`, `p="${atom.x} ${atom.y}"`];
   if (atom.wildcard === true) attrs.push('NodeType="GenericNickname"', `GenericNickname="${escapeXml(cdxmlWildcardLabel(atom.wildcard_label))}"`);
   else attrs.push(`Element="${ATOMIC_NUMBERS[atom.element]}"`);
   if (atom.charge !== 0) attrs.push(`Charge="${atom.charge}"`);
@@ -177,7 +177,7 @@ function patchRichCdxml(molecule: MoleculeDto, session: RichCdxmlSession): strin
     if (!isInsideFragment(offset)) return tag;
     const atom = atomById.get(Number(xmlAttr(tag, 'id')));
     if (!atom) return '';
-    let next = setXmlAttr(tag, 'p', `${atom.x} ${-atom.y}`);
+    let next = setXmlAttr(tag, 'p', `${atom.x} ${atom.y}`);
     next = setXmlAttr(next, 'Element', String(ATOMIC_NUMBERS[atom.element]));
     next = updateOptionalXmlAttr(next, 'Charge', atom.charge === 0 ? undefined : String(atom.charge));
     next = updateOptionalXmlAttr(next, 'Isotope', atom.isotope === undefined ? undefined : String(atom.isotope));

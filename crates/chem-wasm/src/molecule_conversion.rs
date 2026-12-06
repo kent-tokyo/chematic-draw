@@ -131,7 +131,65 @@ pub(crate) fn chem_to_dto(
             }
         })
         .collect();
-    MoleculeDto { atoms, bonds }
+    let dto = MoleculeDto { atoms, bonds };
+    if !has_tetrahedral_stereo(mol) || dto_keeps_stereo(mol, &dto) {
+        return dto;
+    }
+    with_stereo_wedges(mol, coords, dto)
+}
+
+fn has_tetrahedral_stereo(mol: &chematic::core::Molecule) -> bool {
+    mol.atoms().any(|(_, atom)| atom.chirality.is_tetrahedral())
+}
+
+/// Whether reading `dto` back gives the stereocentres `mol` declares. E/Z
+/// marks are ignored: the DTO carries double-bond geometry only as
+/// coordinates, and re-choosing wedges cannot change it.
+fn dto_keeps_stereo(mol: &chematic::core::Molecule, dto: &MoleculeDto) -> bool {
+    let tetrahedral = |m: &chematic::core::Molecule| {
+        chematic::smiles::canonical_smiles(m).replace(['/', '\\'], "")
+    };
+    dto_to_chem(dto).is_ok_and(|back| tetrahedral(&back) == tetrahedral(mol))
+}
+
+/// The DTO has no chirality field: a tetrahedral centre exists in the
+/// editor only as a wedge or hash bond on 2D coordinates, which
+/// `dto_to_chem` reads back. A molecule parsed from SMILES (no coordinates)
+/// or from a file whose drawing has no wedges for its centres (e.g. 3D
+/// coordinates) would otherwise reach the editor flat and every export would
+/// drop its stereo. Choose one wedge or hash per centre with chematic's MOL
+/// writer logic: on the file's own coordinates when it has them, else on a
+/// stereo-aware layout.
+fn with_stereo_wedges(
+    mol: &chematic::core::Molecule,
+    coords: Option<&[(f64, f64)]>,
+    mut dto: MoleculeDto,
+) -> MoleculeDto {
+    use chematic::core::BondOrder;
+    use chematic::mol::stereo_depiction::stereo_depiction;
+
+    let depiction = stereo_depiction(mol, coords.unwrap_or(&[]));
+    if coords.is_none() {
+        // Same unit/axis conversion as `chematic::mol::stereo_depiction::
+        // depiction_with_stereo`: Å with y up -> depiction units with y down.
+        let scale = 1.5 / chematic::depict::layout::BOND_LEN;
+        for (atom, &(x, y)) in dto.atoms.iter_mut().zip(&depiction.coords) {
+            atom.x = x / scale;
+            atom.y = -y / scale;
+        }
+    }
+    for (i, (bond_idx, bond)) in mol.bonds().enumerate() {
+        let dto_bond = &mut dto.bonds[i];
+        if let Some(wedge) = depiction.wedges.get(&bond_idx) {
+            let other = if wedge.start == bond.atom1 { bond.atom2 } else { bond.atom1 };
+            dto_bond.from = wedge.start.0;
+            dto_bond.to = other.0;
+            dto_bond.stereo = if wedge.order == BondOrder::Down { 2 } else { 1 };
+        } else if dto_bond.stereo != 0 && dto_bond.order == 1 {
+            dto_bond.stereo = 0;
+        }
+    }
+    dto
 }
 
 pub(super) fn dto_to_coords(mol: &MoleculeDto) -> Vec<(f64, f64)> {
