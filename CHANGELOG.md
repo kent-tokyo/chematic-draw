@@ -20,6 +20,9 @@ record remains available through the Git log and release tags.
   file read as its mirror image (13 stereo files of the ChemDraw corpus,
   checked against RDKit). Saving a structure opened from another format as
   CDXML no longer mirrors it either.
+- The Windows installer is published unsigned until a valid code-signing
+  certificate is configured, like the macOS build. Windows SmartScreen may
+  ask for confirmation on first launch.
 
 ## 1.0.15 — 2026-12-01
 

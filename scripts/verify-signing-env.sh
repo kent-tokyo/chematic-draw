@@ -25,6 +25,20 @@ case "${RUNNER_OS:-}" in
     ;;
   Windows)
     required=(WINDOWS_CERTIFICATE_BASE64 WINDOWS_CERTIFICATE_PASSWORD)
+    if [[ "${ALLOW_UNSIGNED_WINDOWS:-false}" == "true" ]]; then
+      problems=()
+      for name in "${required[@]}"; do
+        [[ -n "${!name:-}" ]] || problems+=("missing $name")
+      done
+      if [[ -n "${WINDOWS_CERTIFICATE_BASE64:-}" ]] \
+        && ! printf '%s' "$WINDOWS_CERTIFICATE_BASE64" | tr -d ' \r\n\t' | base64 --decode > /dev/null 2>&1; then
+        problems+=("WINDOWS_CERTIFICATE_BASE64 is not valid base64")
+      fi
+      if (( ${#problems[@]} > 0 )); then
+        echo "warning: publishing unsigned Windows artifact; ${problems[*]}" >&2
+        exit 0
+      fi
+    fi
     ;;
   *)
     echo "signing verification passed (no desktop signing credentials required on ${RUNNER_OS:-Linux})"
