@@ -148,8 +148,14 @@ jobs:
           if [ -n "$WINDOWS_CERTIFICATE_BASE64" ]; then
             # A secret pasted with line breaks (CRLF on Windows) is not
             # valid input for `base64 --decode`; strip whitespace first.
-            printf '%s' "$WINDOWS_CERTIFICATE_BASE64" | tr -d ' \r\n\t' | base64 --decode > "$RUNNER_TEMP/chematic-draw-signing.pfx"
-            echo "WIN_CSC_LINK=$RUNNER_TEMP/chematic-draw-signing.pfx" >> "$GITHUB_ENV"
+            # A secret that still does not decode builds unsigned (see
+            # ALLOW_UNSIGNED_WINDOWS below) instead of failing the release.
+            if printf '%s' "$WINDOWS_CERTIFICATE_BASE64" | tr -d ' \r\n\t' | base64 --decode > "$RUNNER_TEMP/chematic-draw-signing.pfx"; then
+              echo "WIN_CSC_LINK=$RUNNER_TEMP/chematic-draw-signing.pfx" >> "$GITHUB_ENV"
+            else
+              rm -f "$RUNNER_TEMP/chematic-draw-signing.pfx"
+              echo "::warning::WINDOWS_CERTIFICATE_BASE64 is not valid base64; building an unsigned Windows installer"
+            fi
           fi
 
       - name: Verify release signing credentials
@@ -168,6 +174,9 @@ jobs:
           # Until Apple credentials are configured, publish the macOS zip as
           # explicitly unsigned. Credentials still take precedence when set.
           ALLOW_UNSIGNED_MACOS: 'true'
+          # Same for Windows until a valid code-signing certificate is stored
+          # (decided by kent, 2026-12-09).
+          ALLOW_UNSIGNED_WINDOWS: 'true'
         run: ./scripts/verify-signing-env.sh
 
       - name: Prepare macOS signing certificate
