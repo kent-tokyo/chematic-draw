@@ -122,7 +122,17 @@ export function Viewer3DPanel() {
     const sinY = Math.sin(angleY);
     const cosY = Math.cos(angleY);
     const center = { x: width / 2, y: height / 2 };
-    const scale = zoom * 60;
+
+    // Centre on the centroid and fit the model's bounding sphere into the
+    // viewport. A fixed 60 px/Å scale around the coordinate origin pushed
+    // anything larger than ~6 Å (e.g. cholesterol, ~17 Å long) off-canvas.
+    const atoms = displayCoords3d.atoms;
+    const n = Math.max(1, atoms.length);
+    const cx = atoms.reduce((sum, a) => sum + a.x, 0) / n;
+    const cy = atoms.reduce((sum, a) => sum + a.y, 0) / n;
+    const cz = atoms.reduce((sum, a) => sum + a.z, 0) / n;
+    const extent = atoms.reduce((max, a) => Math.max(max, Math.hypot(a.x - cx, a.y - cy, a.z - cz)), 0) + 1.0;
+    const scale = zoom * (Math.min(width, height) * 0.48) / Math.max(extent, 1.5);
 
     // Project atoms to 2D
     interface Proj {
@@ -130,11 +140,13 @@ export function Viewer3DPanel() {
       z: number;
       element: string;
       radius: number;
+      pos: [number, number, number];
     }
 
-    const projs: Proj[] = displayCoords3d.atoms.map((atom) => {
-      const [x, y, z] = rotate(atom.x, atom.y, atom.z, sinX, cosX, sinY, cosY);
-      const radius = vdwRadius(atom.element) * zoom * 16;
+    const projs: Proj[] = atoms.map((atom) => {
+      const [x, y, z] = rotate(atom.x - cx, atom.y - cy, atom.z - cz, sinX, cosX, sinY, cosY);
+      // Ball-and-stick: balls at ~25% of the van der Waals radius.
+      const radius = vdwRadius(atom.element) * 0.25 * scale;
       return {
         screen: {
           x: center.x + x * scale,
@@ -142,20 +154,23 @@ export function Viewer3DPanel() {
         },
         z,
         element: atom.element,
-        radius: Math.max(4, Math.min(30, radius)),
+        radius: Math.max(2, Math.min(40, radius)),
+        pos: [atom.x, atom.y, atom.z],
       };
     });
 
-    // Draw bonds
+    // Draw bonds between atoms within covalent distance (in Å, not screen
+    // px, so the bond set does not change with zoom).
     ctx.strokeStyle = '#999999';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = Math.max(1.5, 0.12 * scale);
+    ctx.lineCap = 'round';
     for (let i = 0; i < projs.length; i++) {
       for (let j = i + 1; j < projs.length; j++) {
-        // Simple distance-based bond heuristic
-        const dx = projs[i].screen.x - projs[j].screen.x;
-        const dy = projs[i].screen.y - projs[j].screen.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 150 && dist > 5) {
+        const [xi, yi, zi] = projs[i].pos;
+        const [xj, yj, zj] = projs[j].pos;
+        const dist = Math.hypot(xi - xj, yi - yj, zi - zj);
+        const limit = (covalentRadius(projs[i].element) + covalentRadius(projs[j].element)) * 1.25;
+        if (dist > 0.4 && dist <= limit) {
           ctx.beginPath();
           ctx.moveTo(projs[i].screen.x, projs[i].screen.y);
           ctx.lineTo(projs[j].screen.x, projs[j].screen.y);
@@ -169,7 +184,7 @@ export function Viewer3DPanel() {
 
     // Draw atoms
     for (const proj of projs) {
-      const color = elementColor(proj.element, (proj.z + 5.0) / 10.0);
+      const color = elementColor(proj.element, (proj.z / extent + 1.0) / 2.0);
 
       // Shadow
       ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
@@ -184,7 +199,7 @@ export function Viewer3DPanel() {
       ctx.fill();
 
       // Label
-      if (proj.element !== 'C' && proj.radius > 8) {
+      if (proj.element !== 'C' && proj.element !== 'H' && proj.radius > 8) {
         ctx.fillStyle = '#ffffff';
         ctx.font = `bold ${Math.round(proj.radius * 0.7)}px sans-serif`;
         ctx.textAlign = 'center';
@@ -195,10 +210,10 @@ export function Viewer3DPanel() {
 
     // Instructions
     ctx.fillStyle = labelColor;
-    ctx.font = '11px sans-serif';
+    ctx.font = '26px sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText(isJapanese ? 'ドラッグで回転｜スクロールでズーム' : 'Drag to rotate  |  Scroll to zoom', 8, 8);
+    ctx.fillText(isJapanese ? 'ドラッグで回転｜スクロールでズーム' : 'Drag to rotate  |  Scroll to zoom', 16, 16);
   }, [displayCoords3d, viewerState, bgColor, labelColor, isJapanese]);
 
   // Download XYZ
@@ -223,7 +238,7 @@ export function Viewer3DPanel() {
           borderRadius: '4px',
           overflow: 'hidden',
           backgroundColor: bgColor,
-          height: '300px',
+          aspectRatio: '4 / 3',
         }}
       >
         <canvas
@@ -231,14 +246,14 @@ export function Viewer3DPanel() {
           data-testid="viewer-3d-canvas"
           role="img"
           aria-label={isJapanese ? '3D分子ビューア。ドラッグで回転、スクロールでズーム' : '3D molecule viewer. Drag to rotate, scroll to zoom'}
-          width={400}
-          height={300}
+          width={800}
+          height={600}
           onMouseDown={handleCanvasMouseDown}
           onMouseMove={handleCanvasMouseMove}
           onMouseUp={handleCanvasMouseUp}
           onMouseLeave={handleCanvasMouseUp}
           onWheel={handleCanvasWheel}
-          style={{ display: 'block', cursor: isDragging ? 'grabbing' : 'grab' }}
+          style={{ display: 'block', width: '100%', height: '100%', cursor: isDragging ? 'grabbing' : 'grab' }}
         />
       </div>
 
@@ -302,6 +317,14 @@ function rotate(x: number, y: number, z: number, sinX: number, cosX: number, sin
   const y2 = y * cosX - z1 * sinX;
   const z2 = y * sinX + z1 * cosX;
   return [x1, y2, z2];
+}
+
+function covalentRadius(elem: string): number {
+  const radii: { [key: string]: number } = {
+    H: 0.31, C: 0.76, N: 0.71, O: 0.66, F: 0.57, P: 1.07, S: 1.05,
+    Cl: 1.02, Br: 1.2, I: 1.39, B: 0.84, Si: 1.11,
+  };
+  return radii[elem] || 1.2;
 }
 
 function vdwRadius(elem: string): number {

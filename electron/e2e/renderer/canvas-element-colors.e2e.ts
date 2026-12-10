@@ -1,18 +1,17 @@
 import { test, expect } from '@playwright/test';
 import { waitForAppReady } from './helpers';
 
-// Regression test: every unselected atom rendered as a flat white circle
-// regardless of element (CanvasRenderer.ts's drawAtom used the same
-// `colors.atom` fill for all of them) — only the text label distinguished
-// C from N from O, hurting quick visual scanning of a structure the way
-// real CPK element coloring is meant to help with.
+// Regression test: every atom label used to be drawn in one colour (first
+// black on white discs, which also read poorly on the dark canvas), so only
+// the glyph distinguished C from N from O. Heteroatom labels are now drawn
+// in a theme-aware element colour directly on the canvas background.
 test.describe('Canvas element colors', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await waitForAppReady(page);
   });
 
-  test('a Nitrogen atom is filled with its CPK color, not plain white', async ({ page }) => {
+  test('an Oxygen label is drawn in its element color, not plain white or black', async ({ page }) => {
     const canvas = page.getByTestId('molecule-canvas');
     const box = await canvas.boundingBox();
     if (!box) throw new Error('canvas not visible');
@@ -33,31 +32,22 @@ test.describe('Canvas element colors', () => {
     await canvas.click({ position: posO });
     await expect(canvas).toHaveAttribute('aria-label', /2 atoms, 0 bonds/);
 
-    // Sample a small ring of points around the Oxygen atom's center rather
-    // than dead-center: the element label ("O") is drawn centered on that
-    // exact point, so a single center-pixel sample lands on black glyph
-    // pixels, not the surrounding fill color.
+    // Scan the label's whole glyph box: the "O" outline is a thin ring, so
+    // a fixed handful of points can miss it.
     const pixels = await page.evaluate(({ x, y }) => {
       const el = document.querySelector('[data-testid="molecule-canvas"]') as HTMLCanvasElement;
       const ctx = el.getContext('2d')!;
-      const offsets = [
-        [6, 0], [-6, 0], [0, 6], [0, -6],
-        [4, 4], [-4, 4], [4, -4], [-4, -4],
-      ];
-      return offsets.map(([dx, dy]) => {
-        const { data } = ctx.getImageData(x + dx, y + dy, 1, 1);
-        return { r: data[0], g: data[1], b: data[2] };
-      });
+      const ratio = el.width / el.getBoundingClientRect().width;
+      const { data } = ctx.getImageData(Math.round((x - 9) * ratio), Math.round((y - 9) * ratio), Math.round(18 * ratio), Math.round(18 * ratio));
+      const out: Array<{ r: number; g: number; b: number }> = [];
+      for (let i = 0; i < data.length; i += 4) out.push({ r: data[i], g: data[i + 1], b: data[i + 2] });
+      return out;
     }, posO);
 
-    // Oxygen's assigned CPK color is #f28b82 (242, 139, 130) — a
-    // distinctly red-tinted fill, clearly different from plain white
-    // (255, 255, 255, where all three channels are equal) or the old flat
-    // atom fill. Require at least one sampled point where red is clearly
-    // the dominant channel over both green and blue, instead of asserting
-    // an exact RGB triple at one exact pixel.
+    // Oxygen's dark-theme label colour is #ff8a80: require glyph pixels
+    // where red clearly dominates green and blue.
     const hasRedDominantPixel = pixels.some(
-      (p) => p.r > p.g + 30 && p.r > p.b + 30 && p.r < 253
+      (p) => p.r > p.g + 30 && p.r > p.b + 30
     );
     expect(hasRedDominantPixel).toBe(true);
   });

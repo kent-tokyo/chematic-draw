@@ -4,6 +4,7 @@ import { svgToPngBase64 } from '../lib/svgToPng';
 import { runAnalysisInWorker } from '../lib/analysisWorkerClient';
 import { confirmLossAwareExport } from './useDocumentFileActions';
 import { getElectronApi } from '../electronApi';
+import { useUIStore } from '../store/uiStore';
 
 interface UseDocumentExportActionsOptions {
   molecule: MoleculeDto;
@@ -29,7 +30,7 @@ export function useDocumentExportActions({ molecule, filePath, setStatus, onExpo
     if (!result || result.canceled || !result.filePath) return;
     try {
       const svg = await runAnalysisInWorker('svg', molecule) as string;
-      const base64 = await svgToPngBase64(svg);
+      const base64 = await svgToPngBase64(svg, useUIStore.getState().pngDpi);
       const writeResult = await api.fileWriteBinary(result.filePath, base64);
       setStatus(writeResult.success ? `Exported: ${result.filePath}` : `Export failed: ${writeResult.error}`);
     } catch (error) {

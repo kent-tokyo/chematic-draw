@@ -6,6 +6,7 @@ import { runAnalysisInWorker } from '../lib/analysisWorkerClient';
 import * as wasmBridge from '../wasm/wasmBridge';
 import { browserDocumentHost } from '../lib/documentHost';
 import { svgToPngBase64 } from '../lib/svgToPng';
+import { useUIStore } from '../store/uiStore';
 
 const MAX_RECOVERY_TEXT_LENGTH = 10_000_000;
 
@@ -142,7 +143,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       if (format === 'svg') {
         browserDocumentHost.download('chematic-structure.svg', wasmBridge.toSvg(molecule), 'image/svg+xml;charset=utf-8');
       } else if (format === 'png') {
-        const png = await svgToPngBase64(wasmBridge.toSvg(molecule));
+        const png = await svgToPngBase64(wasmBridge.toSvg(molecule), useUIStore.getState().pngDpi);
         browserDocumentHost.downloadBase64('chematic-structure.png', png, 'image/png');
       } else {
         const content = await runAnalysisInWorker(format === 'mol' ? 'mol-v2000' : 'canonical-smiles', molecule) as string;
@@ -166,7 +167,11 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       onDrop={(event) => { event.preventDefault(); const file = event.dataTransfer.files[0]; if (file) void openFile(file); }}
       style={{ display: 'flex', gap: '4px', alignItems: 'center' }}
     >
-      <input ref={inputRef} type="file" accept=".json,.schematic.json,.mol,.sdf,.smi,.smiles,.cdxml,text/*" onChange={handleOpen} hidden />
+      {/* No `accept` filter: macOS pickers map extensions to system file
+          types, and .mol/.sdf/.cdxml have no registered type there, so the
+          filter greyed those files out. Unsupported content is reported by
+          openFile instead. */}
+      <input ref={inputRef} type="file" data-testid="browser-open-input" onChange={handleOpen} hidden />
       <button type="button" data-testid="browser-new" onClick={handleNew} style={buttonStyle}>{ja ? '新規' : 'New'}</button>
       <button type="button" data-testid="browser-open" onClick={() => inputRef.current?.click()} style={buttonStyle}>{ja ? '開く' : 'Open'}</button>
       <button type="button" data-testid="browser-save" onClick={handleSave} style={buttonStyle}>{ja ? '保存' : 'Save'}{isDirty ? ' *' : ''}</button>

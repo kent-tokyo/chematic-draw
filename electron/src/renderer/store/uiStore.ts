@@ -34,6 +34,8 @@ interface UIStoreState extends UIState {
   // Batch results history
   batchResults: BatchResultSummary[];
   shortcutBindings: ShortcutBindings;
+  /** Resolution of PNG exports (pixels per inch, written to the PNG pHYs chunk). */
+  pngDpi: PngDpi;
 
   // Actions
   setTheme: (theme: 'dark' | 'light') => void;
@@ -69,6 +71,21 @@ interface UIStoreState extends UIState {
   ) => void;
   setShortcutBindings: (bindings: ShortcutBindings) => void;
   resetShortcutBindings: () => void;
+  setPngDpi: (dpi: PngDpi) => void;
+}
+
+export const PNG_DPI_OPTIONS = [96, 150, 300, 600] as const;
+export type PngDpi = typeof PNG_DPI_OPTIONS[number];
+const PNG_DPI_STORAGE_KEY = 'chematic-draw/png-dpi-v1';
+
+function loadPngDpi(): PngDpi {
+  try {
+    const saved = Number(globalThis.localStorage?.getItem(PNG_DPI_STORAGE_KEY));
+    if ((PNG_DPI_OPTIONS as readonly number[]).includes(saved)) return saved as PngDpi;
+  } catch {
+    // Storage may be unavailable (privacy mode, tests); fall back to the default.
+  }
+  return 300;
 }
 
 export const useUIStore = create<UIStoreState>((set) => ({
@@ -97,6 +114,16 @@ export const useUIStore = create<UIStoreState>((set) => ({
   showMigrationModal: false,
   batchResults: [],
   shortcutBindings: { ...DEFAULT_SHORTCUT_BINDINGS },
+  pngDpi: loadPngDpi(),
+
+  setPngDpi: (pngDpi) => {
+    try {
+      globalThis.localStorage?.setItem(PNG_DPI_STORAGE_KEY, String(pngDpi));
+    } catch {
+      // Persisting is best effort.
+    }
+    set({ pngDpi });
+  },
 
   setTheme: (theme) => set({ theme }),
 
