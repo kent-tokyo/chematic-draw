@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from '../common/Modal';
-import { useUIStore, AppLanguage } from '../../store/uiStore';
+import { useUIStore, AppLanguage, PNG_DPI_OPTIONS, PngDpi } from '../../store/uiStore';
 
 const copy: Record<AppLanguage, { title: string; language: string; hint: string; close: string; options: Record<AppLanguage, string> }> = {
   en: { title: 'Settings', language: 'Interface language', hint: 'Changes apply immediately and are saved for the next launch.', close: 'Close', options: { en: 'English', ja: '日本語', zh: '简体中文' } },
@@ -17,6 +17,8 @@ export function SettingsModal() {
   const setWorkspaceProfile = useUIStore((s) => s.setWorkspaceProfile);
   const resetWorkspace = useUIStore((s) => s.resetWorkspace);
   const hideModal = useUIStore((s) => s.hideModal);
+  const pngDpi = useUIStore((s) => s.pngDpi);
+  const setPngDpi = useUIStore((s) => s.setPngDpi);
   const t = copy[language];
 
   return (
@@ -69,6 +71,18 @@ export function SettingsModal() {
         >
           {language === 'ja' ? 'ワークスペースを初期配置に戻す' : language === 'zh' ? '重置工作区' : 'Reset Workspace'}
         </button>
+        <label htmlFor="png-dpi" style={{ marginTop: '10px', fontWeight: 600, fontSize: '13px' }}>
+          {language === 'ja' ? 'PNG 書き出し解像度' : language === 'zh' ? 'PNG 导出分辨率' : 'PNG export resolution'}
+        </label>
+        <select
+          id="png-dpi"
+          data-testid="png-dpi"
+          value={pngDpi}
+          onChange={(event) => setPngDpi(Number(event.target.value) as PngDpi)}
+          style={{ padding: '8px', borderRadius: '4px', fontSize: '13px' }}
+        >
+          {PNG_DPI_OPTIONS.map((dpi) => <option key={dpi} value={dpi}>{dpi} dpi{dpi === 300 ? (language === 'ja' ? '（論文向け）' : ' (print)') : ''}</option>)}
+        </select>
       </div>
     </Modal>
   );

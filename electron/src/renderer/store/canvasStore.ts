@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { Tool, CanvasState, MoleculeDto } from './types';
+import { atomLabelHalfExtents } from '../lib/atomLabel';
 
 interface CanvasStoreState extends CanvasState {
   // Additional state
@@ -93,12 +94,20 @@ export const useCanvasStore = create<CanvasStoreState>((set, get) => ({
   fitView: (molecule, padding = 40) => {
     const state = get();
     if (molecule.atoms.length === 0 || state.canvasSize.width <= 0 || state.canvasSize.height <= 0) return;
-    const xs = molecule.atoms.map((atom) => atom.x);
-    const ys = molecule.atoms.map((atom) => atom.y);
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
+    // Bounds include each atom's drawn label (labels scale with zoom, so
+    // they are world-sized): fitting bare atom centres let an edge label
+    // such as caffeine's N-CH3 hang off the canvas after Fit.
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const atom of molecule.atoms) {
+      const half = atomLabelHalfExtents(atom);
+      minX = Math.min(minX, atom.x - half.x);
+      maxX = Math.max(maxX, atom.x + half.x);
+      minY = Math.min(minY, atom.y - half.y);
+      maxY = Math.max(maxY, atom.y + half.y);
+    }
     const worldWidth = Math.max(maxX - minX, 80);
     const worldHeight = Math.max(maxY - minY, 80);
     const availableWidth = Math.max(1, state.canvasSize.width - padding * 2);
