@@ -499,7 +499,11 @@ pub fn get_properties(mol_json: &JsValue) -> Result<JsValue, JsValue> {
 pub fn iupac_name(mol_json: &JsValue) -> Result<String, JsValue> {
     let mol: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
-    let chem_mol = dto_to_chem(&mol)?;
+    let mut chem_mol = dto_to_chem(&mol)?;
+    // MOL/CDXML/drawn rings arrive as Kekulé structures; iupac::name only
+    // recognises aromatic rings, so without this benzene, pyridine and every
+    // substituted arene came back unnamed (kent-tokyo/chematic#1907).
+    chematic::perception::aromatize(&mut chem_mol);
     match chematic::iupac::name(&chem_mol) {
         Ok(name) => Ok(name),
         Err(_) => Ok(String::new()),
