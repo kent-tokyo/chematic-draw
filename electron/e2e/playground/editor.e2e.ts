@@ -51,6 +51,11 @@ test('built Playground provides the drawing workspace and browser document actio
   const molDownloadPromise = page.waitForEvent('download');
   await page.getByTestId('browser-export-mol').click();
   expect((await molDownloadPromise).suggestedFilename()).toBe('chematic-structure.mol');
+  const pdfDownloadPromise = page.waitForEvent('download');
+  await page.getByTestId('browser-export-pdf').click();
+  const pdfDownload = await pdfDownloadPromise;
+  expect(pdfDownload.suggestedFilename()).toBe('chematic-structure.pdf');
+  expect((await readFile((await pdfDownload.path())!)).subarray(0, 8).toString('latin1')).toBe('%PDF-1.4');
   await page.getByTestId('browser-copy-smiles').click();
   await expect(page.getByRole('status')).toContainText(/SMILES copied|SMILESをコピーしました/, { timeout: 8000 });
   await page.waitForTimeout(2200);

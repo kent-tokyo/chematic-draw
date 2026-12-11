@@ -6,6 +6,7 @@ import { runAnalysisInWorker } from '../lib/analysisWorkerClient';
 import * as wasmBridge from '../wasm/wasmBridge';
 import { browserDocumentHost } from '../lib/documentHost';
 import { svgToPngBase64 } from '../lib/svgToPng';
+import { svgToPdfBase64 } from '../lib/svgToPdf';
 import { useUIStore } from '../store/uiStore';
 
 const MAX_RECOVERY_TEXT_LENGTH = 10_000_000;
@@ -138,10 +139,12 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     }
   };
 
-  const handleExport = async (format: 'mol' | 'smiles' | 'svg' | 'png') => {
+  const handleExport = async (format: 'mol' | 'smiles' | 'svg' | 'png' | 'pdf') => {
     try {
       if (format === 'svg') {
         browserDocumentHost.download('chematic-structure.svg', wasmBridge.toSvg(molecule), 'image/svg+xml;charset=utf-8');
+      } else if (format === 'pdf') {
+        browserDocumentHost.downloadBase64('chematic-structure.pdf', svgToPdfBase64(wasmBridge.toSvg(molecule)), 'application/pdf');
       } else if (format === 'png') {
         const png = await svgToPngBase64(wasmBridge.toSvg(molecule), useUIStore.getState().pngDpi);
         browserDocumentHost.downloadBase64('chematic-structure.png', png, 'image/png');
@@ -180,6 +183,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       <button type="button" data-testid="browser-export-smiles" onClick={() => void handleExport('smiles')} style={buttonStyle}>SMILES</button>
       <button type="button" data-testid="browser-export-svg" onClick={() => void handleExport('svg')} style={buttonStyle}>SVG</button>
       <button type="button" data-testid="browser-export-png" onClick={() => void handleExport('png')} style={buttonStyle}>PNG</button>
+      <button type="button" data-testid="browser-export-pdf" onClick={() => void handleExport('pdf')} style={buttonStyle}>PDF</button>
       <button type="button" data-testid="browser-copy-smiles" onClick={handleCopy} style={buttonStyle}>{ja ? 'SMILESコピー' : 'Copy SMILES'}</button>
       </div></details>
     </div>
