@@ -67,4 +67,4 @@ known loss and asks whether to continue. Important non-lossless cases are:
 ## See also
 
 - [API Reference](API.md) — operation groups and source pointers
-- `electron/src/__tests__/parseAnyContract.test.ts` — round-trip regressions
+- `web/src/__tests__/parseAnyContract.test.ts` — round-trip regressions

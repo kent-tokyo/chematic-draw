@@ -36,20 +36,21 @@ npm run test:e2e
 The browser suite checks the built application in Chromium, Firefox and
 WebKit. It also exercises touch workflows using iPhone and Pixel emulation.
 
-## Existing unit tests
+## Unit tests
 
-The migrated editor's Jest suite currently remains in `electron/`. Install
-dependencies in both `web/` and `electron/`, then run:
+Build the Node-target WASM and run the browser application's Jest suite:
 
 ```bash
-cd electron
+cd web
 npm run build:wasm:test
 npm run typecheck
 npm run test:coverage -- --runInBand
+npm run test:perf -- --runInBand
 ```
 
 The Node-target WASM is generated under `web/src/renderer/wasm/pkg-node/` for
-these tests. See [CI/CD](CI_CD.md) for release checks.
+these tests. The remaining desktop-specific tests are retained in `electron/`
+for the legacy 1.x code. See [CI/CD](CI_CD.md) for release checks.
 
 ## Common failures
 
@@ -57,6 +58,6 @@ these tests. See [CI/CD](CI_CD.md) for release checks.
 - On Apple Silicon, if `wasm-pack` reports `Bad CPU type`, put the native Cargo
   binary first in `PATH` and rerun the build.
 - If a WASM import is missing, rerun `npm run build:wasm` in `web/`, or
-  `npm run build:wasm:test` in `electron/` for the Node-oriented tests.
+  `npm run build:wasm:test` in `web/` for the Node-oriented tests.
 
 See [Troubleshooting](TROUBLESHOOTING.md) for runtime diagnostics.

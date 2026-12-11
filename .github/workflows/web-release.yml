@@ -35,6 +35,8 @@ jobs:
         working-directory: web
       - run: npm run build:wasm
         working-directory: web
+      - run: npm run build:wasm:test
+        working-directory: web
       - run: npm run lint
         working-directory: web
       - run: npm run typecheck
@@ -42,6 +44,10 @@ jobs:
       - run: npm audit --omit=dev --audit-level=moderate
         working-directory: web
       - run: npm run build
+        working-directory: web
+      - run: npm run test:coverage -- --runInBand
+        working-directory: web
+      - run: npm run test:perf -- --runInBand
         working-directory: web
       - run: npm run test:e2e
         working-directory: web

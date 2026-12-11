@@ -42,7 +42,7 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: electron/package-lock.json
+          cache-dependency-path: web/package-lock.json
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -58,28 +58,18 @@ jobs:
         run: cargo install wasm-pack --version 0.13.1 --locked
 
       - name: Build WASM
-        working-directory: electron
+        working-directory: web
         run: npm run build:wasm
 
       - name: Install dependencies
-        working-directory: electron
-        run: |
-          npm ci
-          npm --prefix ../web ci
+        working-directory: web
+        run: npm ci
 
       - name: Lint
-        working-directory: electron
-        run: npm run lint
-
-      - name: Lint browser application
         working-directory: web
         run: npm run lint
 
       - name: TypeScript Check
-        working-directory: electron
-        run: npm run typecheck
-
-      - name: Type-check browser application
         working-directory: web
         run: npm run typecheck
 
@@ -95,7 +85,7 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: electron/package-lock.json
+          cache-dependency-path: web/package-lock.json
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -111,27 +101,25 @@ jobs:
         run: cargo install wasm-pack --version 0.13.1 --locked
 
       - name: Build WASM
-        working-directory: electron
+        working-directory: web
         run: npm run build:wasm
 
       - name: Install JavaScript dependencies
-        working-directory: electron
-        run: |
-          npm ci
-          npm --prefix ../web ci
+        working-directory: web
+        run: npm ci
 
       - name: Build WASM (nodejs target, for real-WASM contract tests)
-        working-directory: electron
+        working-directory: web
         run: npm run build:wasm:test
 
       - name: Run Unit Tests
-        working-directory: electron
+        working-directory: web
         run: npm run test:coverage
 
       - name: Upload Coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
-          files: electron/coverage/lcov.info
+          files: web/coverage/lcov.info
           flags: unittests
           name: codecov-umbrella
 
@@ -202,7 +190,7 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: electron/package-lock.json
+          cache-dependency-path: web/package-lock.json
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -218,17 +206,15 @@ jobs:
         run: cargo install wasm-pack --version 0.13.1 --locked
 
       - name: Install JavaScript dependencies
-        working-directory: electron
-        run: |
-          npm ci
-          npm --prefix ../web ci
+        working-directory: web
+        run: npm ci
 
       - name: Build WASM (nodejs target, for real-WASM performance benchmarks)
-        working-directory: electron
+        working-directory: web
         run: npm run build:wasm:test
 
       - name: Run Performance Benchmarks (real WASM smoke gate + non-blocking report)
-        working-directory: electron
+        working-directory: web
         run: npm run test:perf
 
       - name: Upload Performance Report
@@ -236,7 +222,7 @@ jobs:
         if: always()
         with:
           name: perf-report
-          path: electron/perf-report.json
+          path: web/perf-report.json
           if-no-files-found: warn
           retention-days: 90
 

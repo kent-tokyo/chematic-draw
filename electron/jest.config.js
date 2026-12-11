@@ -4,7 +4,7 @@ module.exports = {
   rootDir: '..',
   preset: '<rootDir>/electron/node_modules/ts-jest',
   testEnvironment: '<rootDir>/electron/node_modules/jest-environment-jsdom',
-  roots: ['<rootDir>/electron/src', '<rootDir>/web/src/renderer'],
+  roots: ['<rootDir>/electron/src', '<rootDir>/web/src/renderer', '<rootDir>/web/src/__tests__'],
   testMatch: ['**/__tests__/**/*.ts?(x)', '**/?(*.)+(spec|test).ts?(x)'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
   moduleNameMapper: {

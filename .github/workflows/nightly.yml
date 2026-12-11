@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: electron/package-lock.json
+          cache-dependency-path: web/package-lock.json
 
       - name: Check workflow and version invariants
         working-directory: electron
@@ -44,21 +44,19 @@ jobs:
         run: npm run build:wasm
 
       - name: Install dependencies
-        working-directory: electron
-        run: |
-          npm ci
-          npm --prefix ../web ci
+        working-directory: web
+        run: npm ci
 
       - name: Build WASM (nodejs target, for real-WASM contract tests)
-        working-directory: electron
+        working-directory: web
         run: npm run build:wasm:test
 
       - name: Run all tests
-        working-directory: electron
+        working-directory: web
         run: npm test
 
       - name: Performance benchmarks
-        working-directory: electron
+        working-directory: web
         run: npm run test:perf
 
       - name: Build browser application

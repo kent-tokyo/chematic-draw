@@ -65,5 +65,5 @@ builds must tolerate its absence. The `@chematic/web` viewer/editor/worker
 package offers a separate dependency-free embedding surface; it does not parse
 chemistry, access files, or perform network requests.
 
-For examples, use focused tests under `electron/src/__tests__/` rather than
+For examples, use focused tests under `web/src/__tests__/` rather than
 copying a stale API table.
