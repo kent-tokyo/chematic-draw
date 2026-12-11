@@ -15,7 +15,7 @@ export function useElectronSuggestions() {
   // unfiltered result so arrow edits can update visibility without rerunning
   // inference for an unchanged molecule.
   const baseSuggestionsRef = useRef<ReturnType<typeof suggestArrowPairs>>([]);
-  const debounceTimer = useRef<NodeJS.Timeout | null>(null);
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const filterExistingArrows = useCallback(
     (suggestions: ReturnType<typeof suggestArrowPairs>, arrows: typeof mechanismArrows) =>

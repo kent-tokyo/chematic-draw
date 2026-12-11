@@ -78,12 +78,16 @@ for (const path of workflowPaths) {
 
 const nightly = read('.github/workflows/nightly.yml');
 requireCondition(
-  nightly.includes('npm audit --omit=dev --audit-level=moderate'),
-  'Nightly must block on runtime dependency advisories.',
+  /working-directory:\s*web\s*\n\s*run:\s*npm audit --omit=dev --audit-level=moderate/.test(nightly),
+  'Nightly must block on browser runtime dependency advisories.',
 );
 requireCondition(
-  /continue-on-error:\s*true[\s\S]{0,160}npm audit --audit-level=moderate/.test(nightly),
+  /working-directory:\s*web\s*\n\s*continue-on-error:\s*true\s*\n\s*run:\s*npm audit --audit-level=moderate/.test(nightly),
   'Nightly must report the full development audit without failing on known build-tool advisories.',
+);
+requireCondition(
+  /working-directory:\s*web\s*\n\s*run:\s*\|\s*\n\s*npm run lint\s*\n\s*npm run typecheck\s*\n\s*npm run build/.test(nightly),
+  'Nightly must lint, type-check, and build the browser application.',
 );
 
 const buildWorkflow = read('.github/workflows/build.yml');

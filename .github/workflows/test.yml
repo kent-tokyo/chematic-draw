@@ -79,6 +79,10 @@ jobs:
         working-directory: electron
         run: npm run typecheck
 
+      - name: Type-check browser application
+        working-directory: web
+        run: npm run typecheck
+
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest

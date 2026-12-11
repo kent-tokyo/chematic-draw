@@ -37,6 +37,10 @@ jobs:
         working-directory: web
       - run: npm run lint
         working-directory: web
+      - run: npm run typecheck
+        working-directory: web
+      - run: npm audit --omit=dev --audit-level=moderate
+        working-directory: web
       - run: npm run build
         working-directory: web
       - run: npm run test:e2e

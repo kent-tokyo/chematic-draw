@@ -7,7 +7,8 @@
     "build:wasm": "cd .. && wasm-pack build crates/chem-wasm --target web --release --out-dir ../../web/src/wasm/pkg --out-name chem_wasm",
     "build": "vite build",
     "test:e2e": "playwright test",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "react": "19.3.0",

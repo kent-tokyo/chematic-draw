@@ -28,6 +28,7 @@ written to `web/dist/`. Rebuild WASM after changes to `crates/chem-wasm`.
 cd web
 npx playwright install chromium firefox webkit
 npm run lint
+npm run typecheck
 npm run build
 npm run test:e2e
 ```

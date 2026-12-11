@@ -39,9 +39,9 @@ jobs:
       - name: Install wasm-pack
         run: cargo install wasm-pack --version 0.13.1 --locked
 
-      - name: Build WASM
-        working-directory: electron
-        run: npm run build:wasm:release
+      - name: Build browser WASM
+        working-directory: web
+        run: npm run build:wasm
 
       - name: Install dependencies
         working-directory: electron
@@ -61,9 +61,12 @@ jobs:
         working-directory: electron
         run: npm run test:perf
 
-      - name: Build application
-        working-directory: electron
-        run: npm run package
+      - name: Build browser application
+        working-directory: web
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run build
 
   security-audit:
     name: Security Audit
@@ -76,16 +79,14 @@ jobs:
         with:
           node-version: '24'
 
-      # The packaged application has no production dependency advisories.
-      # Forge, Electron and the other build/test tools are devDependencies;
-      # their current transitive advisories must remain visible, but should
-      # not block the runtime security gate or force a major Forge downgrade.
+      # Audit the dependencies shipped in the browser application. The full
+      # audit is reported separately because it also includes build tools.
       - name: Run npm audit (runtime dependencies)
-        working-directory: electron
+        working-directory: web
         run: npm audit --omit=dev --audit-level=moderate
 
       - name: Report npm audit (development dependencies)
-        working-directory: electron
+        working-directory: web
         continue-on-error: true
         run: npm audit --audit-level=moderate
 
@@ -116,7 +117,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Check npm outdated
-        working-directory: electron
+        working-directory: web
         run: npm outdated || true # npm outdated exits 1 whenever anything is outdated - informational, not a failure
 
       - name: Setup Rust
@@ -147,13 +148,11 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: electron/package-lock.json
+          cache-dependency-path: web/package-lock.json
 
       - name: Install dependencies
-        working-directory: electron
-        run: |
-          npm ci
-          npm --prefix ../web ci
+        working-directory: web
+        run: npm ci
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -174,7 +173,7 @@ jobs:
         run: cargo license --json > rust-licenses.json
 
       - name: npm license report
-        working-directory: electron
+        working-directory: web
         run: npx --yes license-checker --json > ../npm-licenses.json
 
       - uses: actions/upload-artifact@v7
