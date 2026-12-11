@@ -1,13 +1,13 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { Viewer3DPanel } from '../renderer/components/sidebar/Viewer3DPanel';
-import * as wasmBridge from '../renderer/wasm/wasmBridge';
-import * as moleculeStore from '../renderer/store/moleculeStore';
-import * as uiStore from '../renderer/store/uiStore';
+import { Viewer3DPanel } from '../../../web/src/renderer/components/sidebar/Viewer3DPanel';
+import * as wasmBridge from '../../../web/src/renderer/wasm/wasmBridge';
+import * as moleculeStore from '../../../web/src/renderer/store/moleculeStore';
+import * as uiStore from '../../../web/src/renderer/store/uiStore';
 
-jest.mock('../renderer/wasm/wasmBridge');
-jest.mock('../renderer/store/moleculeStore');
-jest.mock('../renderer/store/uiStore');
+jest.mock('../../../web/src/renderer/wasm/wasmBridge');
+jest.mock('../../../web/src/renderer/store/moleculeStore');
+jest.mock('../../../web/src/renderer/store/uiStore');
 
 // A single stable molecule object, reused (not recreated) across every
 // mocked useMoleculeStore call: the panel's molecule-change-clears-3D-state

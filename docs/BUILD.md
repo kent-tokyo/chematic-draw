@@ -27,7 +27,7 @@ npm start          # Vite + Electron with reload
 ```
 
 `npm run build:wasm` writes the browser module to
-`electron/src/renderer/wasm/pkg/`; use it instead of a raw `wasm-pack build`.
+`web/src/wasm/pkg/`; use it instead of a raw `wasm-pack build`.
 
 ## Verification
 
@@ -41,8 +41,11 @@ npm run package
 npm run test:e2e:electron        # packaged app; run package first
 ```
 
-Use `npm run verify:ci` for workflow-facing changes and
-`npm run test:e2e:playground` when changing the Playground. Use focused Jest
+Use `npm run verify:ci` for workflow-facing changes. The browser tests run from
+`web` with `npm ci`, `npx playwright install chromium firefox webkit`,
+`npm run build`, and `npm run test:e2e`. The Electron directory's
+`npm run test:e2e:playground` delegates to the same Web build and tests after
+the Web dependencies are installed. Use focused Jest
 paths while iterating. Rebuild WASM after Rust changes and package again before
 Electron smoke tests so the suite does not use a stale bundle.
 

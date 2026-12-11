@@ -23,13 +23,15 @@ import { useDocumentFileActions } from './renderer/hooks/useDocumentFileActions'
 import { useDocumentExportActions } from './renderer/hooks/useDocumentExportActions';
 import { getElectronApi } from './renderer/electronApi';
 import { alignSelectedAtoms, distributeSelectedAtoms, flipSelectedAtoms, rotateSelectedAtoms } from './renderer/lib/selectionTransforms';
-import { BrowserDocumentToolbar } from './renderer/components/BrowserDocumentToolbar';
+import { BrowserDocumentToolbar } from './components/BrowserDocumentToolbar';
+import { BrowserViewer } from './components/BrowserViewer';
 import { MigrationGuideModal } from './renderer/components/modals/MigrationGuideModal';
 import { GeneralToolbar, MainToolsPalette, mainTools } from './renderer/components/WorkspaceChrome';
 import { TemplateDrawer } from './renderer/components/TemplateDrawer';
 import { displayShortcut } from './renderer/lib/shortcuts';
 
 export function App() {
+  const [showBrowserViewer, setShowBrowserViewer] = useState(() => Boolean(window.__CHEMATIC_PLAYGROUND__) && !new URLSearchParams(window.location.search).has('editor'));
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 680px)').matches);
   const [narrowSidebarOpen, setNarrowSidebarOpen] = useState(false);
   useEffect(() => {
@@ -415,7 +417,7 @@ export function App() {
         bondCount={molecule.bonds.length}
         zoom={zoom}
         primaryModifier={primaryModifier}
-        documentActions={isBrowserHost ? (
+        documentActions={isBrowserHost && initialDocumentLoaded ? (
           <BrowserDocumentToolbar
             molecule={molecule}
             language={language}
@@ -529,6 +531,16 @@ export function App() {
           {displayShortcut(shortcutBindings.undo)}: {language === 'ja' ? '元に戻す' : 'Undo'} • {displayShortcut(shortcutBindings.redo)}: {language === 'ja' ? 'やり直す' : 'Redo'} • {displayShortcut(shortcutBindings.delete)}: {language === 'ja' ? '削除' : 'Delete'}
         </span>
       </div>}
+      {isBrowserHost && showBrowserViewer && <BrowserViewer
+        ready={wasmLoaded && initialDocumentLoaded}
+        language={language}
+        onLanguageChange={setLanguage}
+        onEdit={(loaded) => {
+          if (loaded && !window.confirm(language === 'ja' ? 'エディタで開いている構造を置き換えますか？' : 'Replace the structure currently open in the editor?')) return;
+          if (loaded) handleBrowserMoleculeLoaded(loaded);
+          setShowBrowserViewer(false);
+        }}
+      />}
     </div>
   );
 }

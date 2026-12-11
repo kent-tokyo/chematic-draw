@@ -1,5 +1,5 @@
-import { editMarkush, editNucleicAcid, editPolymer, expandPolymer, selectMarkushSubstituent, validateMarkushExpansion } from '../renderer/lib/specialChemistry';
-import { QueryDocument } from '../renderer/lib/queryDocument';
+import { editMarkush, editNucleicAcid, editPolymer, expandPolymer, selectMarkushSubstituent, validateMarkushExpansion } from '../../../web/src/renderer/lib/specialChemistry';
+import { QueryDocument } from '../../../web/src/renderer/lib/queryDocument';
 
 const document: QueryDocument = {
   schema: 'chematic-draw/query-document', schema_version: 1,

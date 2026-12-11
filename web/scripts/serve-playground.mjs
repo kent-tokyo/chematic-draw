@@ -3,7 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(fileURLToPath(new URL('../site', import.meta.url)));
+const root = process.env.PLAYGROUND_DIR
+  ? resolve(process.env.PLAYGROUND_DIR)
+  : resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 const port = Number(process.env.PLAYGROUND_PORT ?? 4174);
 const contentTypes = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
 

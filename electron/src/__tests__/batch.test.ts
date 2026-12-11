@@ -1,7 +1,7 @@
-import { processBatch, retryFailedBatchItems, validateBatchTask } from '../renderer/lib/batch';
-import * as wasmBridge from '../renderer/wasm/wasmBridge';
+import { processBatch, retryFailedBatchItems, validateBatchTask } from '../../../web/src/renderer/lib/batch';
+import * as wasmBridge from '../../../web/src/renderer/wasm/wasmBridge';
 
-jest.mock('../renderer/wasm/wasmBridge');
+jest.mock('../../../web/src/renderer/wasm/wasmBridge');
 
 const molecule = (id: number) => ({
   atoms: [{ id, element: 'C', x: 0, y: 0, charge: 0, atom_map: 0 }],

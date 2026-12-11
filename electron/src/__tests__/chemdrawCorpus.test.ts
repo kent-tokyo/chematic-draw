@@ -17,8 +17,8 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import { exportCdxml } from '../renderer/lib/cdxmlExport';
-import type { MoleculeDto } from '../renderer/store/types';
+import { exportCdxml } from '../../../web/src/renderer/lib/cdxmlExport';
+import type { MoleculeDto } from '../../../web/src/renderer/store/types';
 
 interface CorpusResult {
   status: 'ok' | 'empty' | 'error';
@@ -82,7 +82,7 @@ describe('ChemDraw CDXML corpus', () => {
 
   beforeAll(() => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    wasm = require('../renderer/wasm/pkg-node/chem_wasm');
+    wasm = require('../../../web/src/renderer/wasm/pkg-node/chem_wasm');
     results = evaluateCorpus();
     if (process.env.UPDATE_CHEMDRAW_BASELINE === '1') {
       fs.writeFileSync(BASELINE_PATH, `${JSON.stringify({ summary: summarize(results), files: results }, null, 2)}\n`);

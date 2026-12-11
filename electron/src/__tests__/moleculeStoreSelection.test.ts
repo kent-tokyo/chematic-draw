@@ -2,8 +2,8 @@
 // getState/addAtom/selectAll) so component tests can render without a real
 // store — opt back into the real implementation, since this test exercises
 // the store's own logic, not a component that merely reads from it.
-jest.unmock('../renderer/store/moleculeStore');
-import { useMoleculeStore } from '../renderer/store/moleculeStore';
+jest.unmock('../../../web/src/renderer/store/moleculeStore');
+import { useMoleculeStore } from '../../../web/src/renderer/store/moleculeStore';
 
 // Regression test for Ctrl+A: useKeyboard.ts used to preventDefault() and
 // then do nothing (`// TODO: selectAll()`), so it silently swallowed the

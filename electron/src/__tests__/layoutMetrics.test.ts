@@ -1,6 +1,6 @@
-import { calculateSchemeLayout } from '../renderer/lib/schemeLayout';
-import { estimatePublicationTextBox, measureSchemeLayout, repairPublicationLayout } from '../renderer/lib/layoutMetrics';
-import { ReactionSchemeContext } from '../renderer/store/types';
+import { calculateSchemeLayout } from '../../../web/src/renderer/lib/schemeLayout';
+import { estimatePublicationTextBox, measureSchemeLayout, repairPublicationLayout } from '../../../web/src/renderer/lib/layoutMetrics';
+import { ReactionSchemeContext } from '../../../web/src/renderer/store/types';
 
 const scheme: ReactionSchemeContext = { id: 'golden', title: 'Golden', currentStepIndex: 0, viewMode: 'scheme', steps: [
   { id: 's1', reactants: [], products: [], arrows: [], mechanismType: 'sn2' },

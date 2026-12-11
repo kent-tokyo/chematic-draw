@@ -63,7 +63,9 @@ jobs:
 
       - name: Install dependencies
         working-directory: electron
-        run: npm ci
+        run: |
+          npm ci
+          npm --prefix ../web ci
 
       - name: Lint
         working-directory: electron
@@ -106,7 +108,9 @@ jobs:
 
       - name: Install JavaScript dependencies
         working-directory: electron
-        run: npm ci
+        run: |
+          npm ci
+          npm --prefix ../web ci
 
       - name: Build WASM (nodejs target, for real-WASM contract tests)
         working-directory: electron
@@ -156,7 +160,9 @@ jobs:
 
       - name: Install JavaScript dependencies
         working-directory: electron
-        run: npm ci
+        run: |
+          npm ci
+          npm --prefix ../web ci
 
       - name: Install Playwright browsers
         working-directory: electron
@@ -207,7 +213,9 @@ jobs:
 
       - name: Install JavaScript dependencies
         working-directory: electron
-        run: npm ci
+        run: |
+          npm ci
+          npm --prefix ../web ci
 
       - name: Package the app
         working-directory: electron
@@ -249,7 +257,9 @@ jobs:
 
       - name: Install JavaScript dependencies
         working-directory: electron
-        run: npm ci
+        run: |
+          npm ci
+          npm --prefix ../web ci
 
       - name: Build WASM (nodejs target, for real-WASM performance benchmarks)
         working-directory: electron

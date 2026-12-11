@@ -1,4 +1,4 @@
-import { formatCoordsAsXyz } from '../renderer/lib/xyzExport';
+import { formatCoordsAsXyz } from '../../../web/src/renderer/lib/xyzExport';
 
 describe('XYZ export formatter', () => {
   it('serializes finite coordinates deterministically', () => {

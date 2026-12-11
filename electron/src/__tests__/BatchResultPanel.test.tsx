@@ -1,9 +1,9 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { BatchResultPanel } from '../renderer/components/sidebar/BatchResultPanel';
-import type { BatchResultSummary } from '../renderer/store/uiStore';
+import { BatchResultPanel } from '../../../web/src/renderer/components/sidebar/BatchResultPanel';
+import type { BatchResultSummary } from '../../../web/src/renderer/store/uiStore';
 
-jest.mock('../renderer/store/uiStore', () => ({
+jest.mock('../../../web/src/renderer/store/uiStore', () => ({
   useUIStore: (selector: (state: { theme: 'dark' }) => unknown) => selector({ theme: 'dark' }),
 }));
 

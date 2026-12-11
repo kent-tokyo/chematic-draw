@@ -13,6 +13,7 @@ env:
 jobs:
   release-gate:
     name: Release Candidate Gate
+    if: github.ref_type != 'tag' || startsWith(github.ref, 'refs/tags/v1.')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -52,7 +53,9 @@ jobs:
       - name: Install JavaScript dependencies for tagged release
         if: startsWith(github.ref, 'refs/tags/v')
         working-directory: electron
-        run: npm ci
+        run: |
+          npm ci
+          npm --prefix ../web ci
 
       - name: Build browser and test WASM for tagged release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -63,8 +66,8 @@ jobs:
 
       - name: Install Playwright browser for tagged release
         if: startsWith(github.ref, 'refs/tags/v')
-        working-directory: electron
-        run: npx playwright install --with-deps chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Run candidate checks for tagged release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -97,6 +100,7 @@ jobs:
   build:
     name: Build
     needs: release-gate
+    if: startsWith(github.ref, 'refs/tags/v1.')
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -137,7 +141,9 @@ jobs:
 
       - name: Install dependencies
         working-directory: electron
-        run: npm ci
+        run: |
+          npm ci
+          npm --prefix ../web ci
 
       - name: Prepare Windows signing certificate
         if: runner.os == 'Windows'
@@ -275,7 +281,7 @@ jobs:
     name: Create Release
     runs-on: ubuntu-latest
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v1.')
     permissions:
       contents: write
 

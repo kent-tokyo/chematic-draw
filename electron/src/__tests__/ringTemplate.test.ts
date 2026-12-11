@@ -1,4 +1,4 @@
-import { insertCarbonRing } from '../renderer/lib/ringTemplate';
+import { insertCarbonRing } from '../../../web/src/renderer/lib/ringTemplate';
 
 describe('ring template', () => {
   it('inserts a closed six-membered carbon ring without changing the source', () => {

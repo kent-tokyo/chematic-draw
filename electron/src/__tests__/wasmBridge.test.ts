@@ -1,7 +1,7 @@
-import * as wasmBridge from '../renderer/wasm/wasmBridge';
-import * as wasmModule from '../renderer/wasm/pkg';
+import * as wasmBridge from '../../../web/src/renderer/wasm/wasmBridge';
+import * as wasmModule from '../../../web/src/wasm/pkg';
 
-jest.mock('../renderer/wasm/pkg');
+jest.mock('../../../web/src/wasm/pkg');
 
 describe('wasmBridge', () => {
   const mockMolecule = {

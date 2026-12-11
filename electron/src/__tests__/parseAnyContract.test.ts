@@ -31,7 +31,7 @@ let formatFixtures: Record<string, string>;
 
 beforeAll(() => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  wasm = require('../renderer/wasm/pkg-node/chem_wasm');
+  wasm = require('../../../web/src/renderer/wasm/pkg-node/chem_wasm');
 
   // Item 6: one rich fixture per format (carbon skeleton, aromatic ring,
   // halogen, heteroatom, formal charge) — generated from a single

@@ -40,6 +40,7 @@ const workflowPaths = [
   '.github/workflows/build.yml',
   '.github/workflows/nightly.yml',
   '.github/workflows/playground-pages.yml',
+  '.github/workflows/web-release.yml',
 ];
 for (const path of workflowPaths) {
   const workflow = read(path);
@@ -86,6 +87,17 @@ requireCondition(
 );
 
 const buildWorkflow = read('.github/workflows/build.yml');
+const browserReleaseWorkflow = read('.github/workflows/web-release.yml');
+requireCondition(
+  /build:\s*\n\s+name:\s*Build\s*\n\s+needs:\s*release-gate\s*\n\s+if:\s*startsWith\(github\.ref, 'refs\/tags\/v1\.'\)/.test(buildWorkflow),
+  'Desktop builds must run only for 1.x tags.',
+);
+requireCondition(
+  browserReleaseWorkflow.includes("!startsWith(github.ref, 'refs/tags/v1.')")
+    && browserReleaseWorkflow.includes('npm run test:e2e')
+    && browserReleaseWorkflow.includes('npm run build:wasm'),
+  'Browser releases after 1.x must build WASM and run browser tests.',
+);
 requireCondition(
   /release-gate:\s*[\s\S]*?name:\s*Release Candidate Gate/.test(buildWorkflow),
   'Build workflow must define a release candidate gate.',

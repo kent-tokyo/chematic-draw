@@ -1,4 +1,4 @@
-import { useCanvasStore } from '../renderer/store/canvasStore';
+import { useCanvasStore } from '../../../web/src/renderer/store/canvasStore';
 
 describe('canvas zoom', () => {
   beforeEach(() => {

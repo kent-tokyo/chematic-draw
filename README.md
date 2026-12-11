@@ -6,19 +6,20 @@
 [![Release](https://img.shields.io/github/v/release/kent-tokyo/chematic-draw?display_name=tag&sort=semver)](https://github.com/kent-tokyo/chematic-draw/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-documentation-2563eb)](docs/README.md)
 
-An open-source, offline-first chemical structure editor for Windows, macOS,
-and Linux. Draw molecules and reaction schemes, inspect local chemistry data,
-and export figures or structure files without an account or required cloud
-service. The desktop app uses Electron and React; chemistry runs locally in
-the Rust/WASM bridge at [`crates/chem-wasm`](crates/chem-wasm).
+The next major release will run in the browser. Desktop development and distribution will end with the 1.x series. Save your work as a session bundle or an appropriate structure or reaction file for migration.
+
+An open-source browser application for viewing, converting, and editing
+chemical structures. Enter SMILES or open a structure file, then export or
+continue editing. Chemistry runs locally through the Rust/WASM bridge at
+[`crates/chem-wasm`](crates/chem-wasm).
 
 chematic-draw is production-oriented for its documented workflows. It is a
 practical option for students, researchers, teachers, and developers who need
 everyday structure drawing, exchange, or review while keeping format and
 presentation limits explicit.
 
-Try the browser-only [Playground](https://kent-tokyo.github.io/chematic-draw/playground/),
-or download the desktop app from [GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases).
+Open the [browser application](https://kent-tokyo.github.io/chematic-draw/playground/).
+Desktop releases from the 1.x series remain available on [GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases).
 
 ## What you can do
 
@@ -50,6 +51,18 @@ before moving a production corpus.
 ![chematic-draw application](docs/images/chematic-draw-app.jpeg)
 
 ## Start developing
+
+To build the browser application, install Node.js 24+, Rust, the
+`wasm32-unknown-unknown` target, and `wasm-pack`, then run:
+
+```bash
+cd web
+npm ci
+npm run build:wasm
+npm run build
+```
+
+The output is in `web/dist`. The existing desktop development commands follow.
 
 ```bash
 git clone https://github.com/kent-tokyo/chematic-draw.git

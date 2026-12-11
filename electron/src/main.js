@@ -9,7 +9,7 @@ import { registerClipboardAutosaveIpcHandlers } from './lib/ipcClipboardAutosave
 import chemSpiderProviderModule from './lib/chemspiderProvider.cjs';
 import { svgPageSizeInches } from './lib/svgPageSize';
 import { isSafeSvgForPdf } from './lib/pdfExportContract';
-import { ENGINE_ID } from './engineMetadata';
+import { ENGINE_ID } from '../../web/src/engineMetadata';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {

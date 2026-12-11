@@ -1,9 +1,9 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ChatPanel } from '../renderer/components/sidebar/ChatPanel';
-import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
+import { ChatPanel } from '../../../web/src/renderer/components/sidebar/ChatPanel';
+import { runAnalysisInWorker } from '../../../web/src/renderer/lib/analysisWorkerClient';
 
-jest.mock('../renderer/lib/analysisWorkerClient', () => ({
+jest.mock('../../../web/src/renderer/lib/analysisWorkerClient', () => ({
   runAnalysisInWorker: jest.fn(),
 }));
 

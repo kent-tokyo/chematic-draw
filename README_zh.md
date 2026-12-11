@@ -4,10 +4,11 @@
 [![Release](https://img.shields.io/github/v/release/kent-tokyo/chematic-draw?display_name=tag&sort=semver)](https://github.com/kent-tokyo/chematic-draw/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-documentation-2563eb)](docs/README.md)
 
-面向 Windows、macOS 和 Linux 的开源、离线优先化学结构式编辑器。无需账号或强制云服务，
-即可绘制分子和反应方案、在本地查看化学信息，并导出图形或结构文件。桌面应用使用
-Electron 和 React；化学操作由 [`crates/chem-wasm`](crates/chem-wasm) 的 Rust/WASM
-桥接层执行。
+下一个主要版本将在浏览器中运行，桌面版的开发和发布将在 1.x 系列结束。请将工作保存为会话文件或适当的结构、反应文件，以便迁移。
+
+可在浏览器中查看、转换和编辑化学结构的开源应用。输入 SMILES 或打开结构文件后，
+即可导出或继续编辑。化学操作通过 [`crates/chem-wasm`](crates/chem-wasm) 的
+Rust/WASM 桥接层在本地执行。
 
 对于已文档化的工作流，这是面向生产使用的编辑器。它适合日常结构式绘制、文件交换和
 复核，也支持从 ChemDraw 等编辑器逐步迁移，同时明确保留格式和排版边界。

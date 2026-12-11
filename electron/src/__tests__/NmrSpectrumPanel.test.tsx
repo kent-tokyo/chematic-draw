@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { NmrSpectrumPanel } from '../renderer/components/sidebar/NmrSpectrumPanel';
+import { NmrSpectrumPanel } from '../../../web/src/renderer/components/sidebar/NmrSpectrumPanel';
 
 describe('NmrSpectrumPanel', () => {
   it('renders a validated experimental spectrum without inventing assignments', () => {

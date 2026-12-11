@@ -1,4 +1,4 @@
-import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, iupac_name, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_cml, to_mol_v2000, to_sdf, to_svg } from '../wasm/pkg/chem_wasm';
+import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, iupac_name, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_cml, to_mol_v2000, to_sdf, to_svg } from '../../../../web/src/wasm/pkg/chem_wasm';
 import { MoleculeDto } from '../store/types';
 import { parseSessionBundle, serializeSessionBundle } from '../lib/sessionBundle';
 
@@ -7,7 +7,7 @@ export interface AnalysisTask { id: string; operation: AnalysisOperation; molecu
 
 let ready: Promise<unknown> | null = null;
 function ensureReady(): Promise<unknown> {
-  ready ??= initWasm(new URL('../wasm/pkg/chem_wasm_bg.wasm', import.meta.url));
+  ready ??= initWasm(new URL('../../../../web/src/wasm/pkg/chem_wasm_bg.wasm', import.meta.url));
   return ready;
 }
 

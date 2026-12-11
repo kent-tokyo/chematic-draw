@@ -1,4 +1,4 @@
-import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
+import { runAnalysisInWorker } from '../../../web/src/renderer/lib/analysisWorkerClient';
 
 describe('analysis worker client', () => {
   afterEach(() => jest.restoreAllMocks());

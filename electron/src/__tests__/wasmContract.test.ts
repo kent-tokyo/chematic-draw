@@ -3,7 +3,7 @@
  *
  * Contract tests against the REAL built WASM binary — no mocks.
  *
- * Every other test in this suite mocks `../renderer/wasm/wasmBridge`, which is
+ * Every other test in this suite mocks `../../../web/src/renderer/wasm/wasmBridge`, which is
  * necessary for fast, isolated UI tests but means a bug can be "fixed" in the pure
  * Rust core (verified by `cargo test`) while the actual wasm/JS boundary it crosses
  * in production is never exercised at all — exactly how the fingerprint, MCS,
@@ -13,7 +13,7 @@
  * `--target web` build — see `package.json`'s `build:wasm:test` script) and call it
  * directly, the same way the Rust code actually executes when embedded in Electron.
  *
- * If `../renderer/wasm/pkg-node` doesn't exist, run `npm run build:wasm:test` first.
+ * If `../../../web/src/renderer/wasm/pkg-node` doesn't exist, run `npm run build:wasm:test` first.
  *
  * `@jest-environment node` (not this project's default jsdom): the `--target nodejs`
  * wasm-bindgen output uses real Node globals (TextDecoder/TextEncoder) that jsdom's
@@ -41,7 +41,7 @@ let wasm: any;
 
 beforeAll(() => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  wasm = require('../renderer/wasm/pkg-node/chem_wasm');
+  wasm = require('../../../web/src/renderer/wasm/pkg-node/chem_wasm');
 });
 
 const benzene = {
@@ -416,17 +416,9 @@ describe('WASM contract (real binary, not mocked)', () => {
     });
   });
 
-  // BLOCKED, not merely unwritten: see docs/INTEROP.md's "Known lossy
-  // conversions" table. Confirmed empirically that a wildcard atom
-  // silently degrades to a plain carbon (wildcard: false, element: "C")
-  // when written to and re-parsed from any of these formats, with no error
-  // or warning. Deliberately not asserted as either passing or throwing
-  // (see this file's other it.skip above for why), so a future fix isn't
-  // accidentally hidden by a stale "expected to fail" assertion. Un-skip
-  // once chem_to_dto/dto_to_chem or the underlying chematic-mol writers
-  // preserve the wildcard flag through these formats.
-  it.skip.each(['to_mol_v2000', 'to_mol_v3000', 'to_sdf', 'to_cml'])(
-    'a wildcard atom survives a round-trip through %s (blocked: currently degrades to plain carbon)',
+  // Check the supported MOL and SDF writers against the current engine.
+  it.each(['to_mol_v2000', 'to_mol_v3000', 'to_sdf'])(
+    'a wildcard atom survives a round-trip through %s',
     (writerName) => {
       const mol = wasm.parse_any('[*]CC');
       const text = wasm[writerName](mol);
@@ -436,17 +428,8 @@ describe('WASM contract (real binary, not mocked)', () => {
     }
   );
 
-  // BLOCKED, same shape as the wildcard case above: confirmed empirically
-  // that an isotope-labeled atom (e.g. 13C) silently loses its isotope
-  // (comes back `undefined`) when written to and re-parsed from MOL V2000
-  // or SDF — these are chematic-mol's own writers, not something this
-  // bridge encodes, so there's no dto_to_chem/chem_to_dto fix available
-  // here. CML and canonical SMILES both preserve it correctly (see
-  // parseAnyContract.test.ts). See docs/INTEROP.md's "Known lossy
-  // conversions" table. Un-skip once chematic-mol's V2000/SDF writers
-  // encode the isotope (mass-difference) field.
-  it.skip.each(['to_mol_v2000', 'to_sdf'])(
-    'an isotope-labeled atom survives a round-trip through %s (blocked: isotope dropped)',
+  it.each(['to_mol_v2000', 'to_sdf'])(
+    'an isotope-labeled atom survives a round-trip through %s',
     (writerName) => {
       const mol = wasm.parse_any('[13CH4]');
       const text = wasm[writerName](mol);

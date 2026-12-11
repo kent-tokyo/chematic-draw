@@ -1,7 +1,7 @@
-import { exportSchemeAsJSON, importSchemeFromJSON } from '../renderer/lib/schemeExport';
-import { validateReactionDocument } from '../renderer/lib/reactionDocumentGate';
-import { rxnSchemeV2000Losses } from '../renderer/lib/rxnExport';
-import { ReactionSchemeContext } from '../renderer/store/types';
+import { exportSchemeAsJSON, importSchemeFromJSON } from '../../../web/src/renderer/lib/schemeExport';
+import { validateReactionDocument } from '../../../web/src/renderer/lib/reactionDocumentGate';
+import { rxnSchemeV2000Losses } from '../../../web/src/renderer/lib/rxnExport';
+import { ReactionSchemeContext } from '../../../web/src/renderer/store/types';
 
 function corpus(steps: number): ReactionSchemeContext {
   return { id: `corpus-${steps}`, title: `Corpus ${steps}`, description: '', currentStepIndex: steps - 1, viewMode: 'scheme', steps: Array.from({ length: steps }, (_, index) => ({

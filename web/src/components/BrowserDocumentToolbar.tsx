@@ -1,0 +1,302 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { MoleculeDto } from '../renderer/store/types';
+import { parsePastedContent } from '../renderer/lib/clipboard';
+import { createSessionBundle, serializeSessionBundle, parseSessionBundle } from '../renderer/lib/sessionBundle';
+import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
+import * as wasmBridge from '../renderer/wasm/wasmBridge';
+import { browserDocumentHost } from '../lib/documentHost';
+import { confirmBrowserExport } from '../lib/confirmExport';
+import { svgToPngBase64 } from '../renderer/lib/svgToPng';
+import { exportSchemeAsJSON, importSchemeFromJSON } from '../renderer/lib/schemeExport';
+import { useReactionSchemeStore } from '../renderer/store/reactionSchemeStore';
+import type { ReactionSchemeContext } from '../renderer/store/types';
+
+const MAX_RECOVERY_TEXT_LENGTH = 10_000_000;
+
+interface BrowserDocumentToolbarProps {
+  molecule: MoleculeDto;
+  language: string;
+  onMoleculeLoaded: (molecule: MoleculeDto, fileName?: string) => void;
+  onNew: () => void;
+  onStatus: (message: string) => void;
+}
+
+function moleculeFingerprint(molecule: MoleculeDto): string {
+  return JSON.stringify({
+    ...molecule,
+    atoms: molecule.atoms.map(({ selected: _selected, ...atom }) => atom),
+    bonds: molecule.bonds.map(({ selected: _selected, ...bond }) => bond),
+  });
+}
+
+function documentFingerprint(molecule: MoleculeDto, scheme: ReactionSchemeContext | null): string {
+  const authoredScheme = scheme && (scheme.title || scheme.description || scheme.steps.length > 0) ? scheme : null;
+  return JSON.stringify([moleculeFingerprint(molecule), authoredScheme]);
+}
+
+function serializeBrowserSession(molecule: MoleculeDto, scheme: ReactionSchemeContext | null): string {
+  const bundle = {
+    schema: 'chematic-draw/browser-session',
+    schema_version: 1,
+    session: JSON.parse(serializeSessionBundle(molecule, null)),
+    reaction_document: scheme ? JSON.parse(exportSchemeAsJSON(scheme, null, null, null)) : null,
+  };
+  const text = `${JSON.stringify(bundle, null, 2)}\n`;
+  parseBrowserSession(text);
+  return text;
+}
+
+function parseBrowserSession(text: string): { molecule: MoleculeDto; scheme: ReactionSchemeContext | null; desktopRecovery: boolean } {
+  if (text.length > MAX_RECOVERY_TEXT_LENGTH) throw new Error('Session bundle is too large.');
+  const bundle = JSON.parse(text);
+  if (bundle && typeof bundle === 'object' && !Array.isArray(bundle) && bundle.schema === undefined && bundle.molecule !== undefined) {
+    if (bundle.filePath !== undefined && bundle.filePath !== null && (typeof bundle.filePath !== 'string' || bundle.filePath.length > 4096)) {
+      throw new Error('Invalid desktop recovery file path.');
+    }
+    return { molecule: createSessionBundle(bundle.molecule, null).document.molecule, scheme: null, desktopRecovery: true };
+  }
+  if (bundle?.schema !== 'chematic-draw/browser-session') {
+    return { molecule: parseSessionBundle(text).document.molecule, scheme: null, desktopRecovery: false };
+  }
+  if (bundle.schema_version !== 1) throw new Error('Unsupported browser session version.');
+  const molecule = parseSessionBundle(JSON.stringify(bundle.session)).document.molecule;
+  if (bundle.reaction_document === null) return { molecule, scheme: null, desktopRecovery: false };
+  const scheme = importSchemeFromJSON(JSON.stringify(bundle.reaction_document));
+  if (!scheme) throw new Error('Invalid reaction document in session bundle.');
+  return { molecule, scheme, desktopRecovery: false };
+}
+
+export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, onNew, onStatus }: BrowserDocumentToolbarProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const smilesMenuRef = useRef<HTMLDetailsElement>(null);
+  const [smilesInput, setSmilesInput] = useState('');
+  const [loadingSmiles, setLoadingSmiles] = useState(false);
+  const scheme = useReactionSchemeStore((state) => state.scheme);
+  const loadScheme = useReactionSchemeStore((state) => state.loadScheme);
+  const clearScheme = useReactionSchemeStore((state) => state.clearScheme);
+  const fingerprint = documentFingerprint(molecule, scheme);
+  const currentFingerprint = useRef(fingerprint);
+  const initialFingerprint = useRef(fingerprint);
+  useEffect(() => { currentFingerprint.current = fingerprint; }, [fingerprint]);
+  const [savedFingerprint, setSavedFingerprint] = useState(() => fingerprint);
+  const [recoveryReady, setRecoveryReady] = useState(false);
+  const isDirty = savedFingerprint !== fingerprint;
+  const ja = language === 'ja';
+  const [compactToolbar, setCompactToolbar] = useState(() => window.matchMedia('(max-width: 900px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 900px)');
+    const update = () => setCompactToolbar(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    const warnBeforeLeave = (event: BeforeUnloadEvent) => {
+      if (!isDirty) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnBeforeLeave);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeave);
+  }, [isDirty]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const raw = await browserDocumentHost.readRecovery();
+        if (raw) {
+          const recovered = parseBrowserSession(raw);
+          if (!cancelled) {
+            const shouldRestore = window.confirm(ja ? '前回の編集を復元しますか？' : 'Restore the previous browser session?');
+            if (shouldRestore) {
+              if (currentFingerprint.current !== initialFingerprint.current && !window.confirm(ja
+                ? '現在の変更を破棄して復元しますか？'
+                : 'Discard current changes and restore the previous session?')) return;
+              onMoleculeLoaded(recovered.molecule, 'browser-recovery.schematic.json');
+              if (recovered.scheme) loadScheme(recovered.scheme); else clearScheme();
+              onStatus(ja ? '前回のセッションを復元しました' : 'Previous session restored');
+            } else {
+              await browserDocumentHost.clearRecovery();
+              onStatus(ja ? '復旧データを破棄しました' : 'Recovery discarded');
+            }
+          }
+        }
+        if (!cancelled) setRecoveryReady(true);
+      } catch {
+        if (!cancelled) onStatus(ja ? '復旧データを読み込めませんでした' : 'Could not read recovery data');
+      }
+    })();
+    return () => { cancelled = true; };
+    // Restore exactly once when the browser host mounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!recoveryReady) return;
+    if (!isDirty) {
+      void browserDocumentHost.clearRecovery();
+      return;
+    }
+    const timeout = window.setTimeout(() => {
+      try {
+        const snapshot = serializeBrowserSession(molecule, scheme);
+        if (snapshot.length <= MAX_RECOVERY_TEXT_LENGTH) browserDocumentHost.writeRecovery(snapshot);
+      } catch {
+        // Recovery is best effort; normal editing must continue if storage is full or blocked.
+      }
+    }, 2000);
+    return () => window.clearTimeout(timeout);
+  }, [molecule, scheme, recoveryReady, isDirty]);
+
+  const guardUnsaved = () => !isDirty || window.confirm(ja ? '未保存の変更を破棄しますか？' : 'Discard unsaved changes?');
+
+  const handleNew = () => {
+    if (!guardUnsaved()) return;
+    onNew();
+    clearScheme();
+    setSavedFingerprint(documentFingerprint({ atoms: [], bonds: [] }, null));
+    void browserDocumentHost.clearRecovery();
+    onStatus(ja ? '新しい分子' : 'New molecule');
+  };
+
+  const handleSave = () => {
+    try {
+      const fileName = `chematic-${new Date().toISOString().slice(0, 10)}.schematic.json`;
+      browserDocumentHost.download(fileName, serializeBrowserSession(molecule, scheme), 'application/json;charset=utf-8');
+      setSavedFingerprint(fingerprint);
+      void browserDocumentHost.clearRecovery();
+      onStatus(ja ? 'セッションをダウンロードしました' : 'Session downloaded');
+    } catch (error) {
+      onStatus(`${ja ? '保存に失敗しました' : 'Save failed'}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
+  const openFile = async (file: File) => {
+    if (!file || !guardUnsaved()) return;
+    try {
+      let content = await file.text();
+      let recordDescription = '';
+      if (file.name.toLowerCase().endsWith('.sdf')) {
+        const records = content.split(/^[ \t]*\$\$\$\$[ \t]*\r?(?:\n|$)/m).filter((record) => record.trim());
+        if (records.length > 1) {
+          const answer = window.prompt(
+            ja ? `${records.length}件の分子があります。開く番号を入力してください。` : `This file contains ${records.length} molecules. Enter the number to open.`,
+            '1',
+          );
+          if (answer === null) return;
+          const index = Number(answer);
+          if (!/^\d+$/.test(answer.trim()) || index < 1 || index > records.length) {
+            throw new Error(ja ? '分子の番号が範囲外です' : 'Invalid molecule number');
+          }
+          content = records[index - 1];
+          recordDescription = ja ? `（${records.length}件中${index}件目）` : ` (record ${index} of ${records.length})`;
+        }
+        if (/^>\s*<[^>]+>/m.test(content) && !window.confirm(ja
+          ? 'SDFの属性データは編集画面に取り込まれません。分子を開きますか？'
+          : 'SDF properties are not imported into the editor. Open the molecule?')) return;
+      }
+      const session = file.name.toLowerCase().endsWith('.json') ? parseBrowserSession(content) : null;
+      const loaded = session ? session.molecule : await parsePastedContent(content);
+      onMoleculeLoaded(loaded, file.name);
+      if (session) {
+        if (session.scheme) loadScheme(session.scheme); else clearScheme();
+      }
+      const savedScheme = session ? session.scheme : JSON.parse(savedFingerprint)[1];
+      setSavedFingerprint(session?.desktopRecovery ? '' : documentFingerprint(loaded, savedScheme));
+      if (session?.desktopRecovery) {
+        onStatus(ja ? 'デスクトップ版の復旧データを開きました。セッションを保存してください。' : 'Opened desktop recovery data. Save a session to keep it.');
+      } else {
+        onStatus(ja ? `${file.name}${recordDescription} を開きました` : `Opened ${file.name}${recordDescription}`);
+      }
+    } catch (error) {
+      onStatus(`${ja ? '読込に失敗しました' : 'Open failed'}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
+  const handleOpen = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) await openFile(file);
+  };
+
+  const handleSmiles = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const text = smilesInput.trim();
+    if (!text || loadingSmiles || !guardUnsaved()) return;
+    setLoadingSmiles(true);
+    try {
+      const loaded = await parsePastedContent(text);
+      onMoleculeLoaded(loaded);
+      if (smilesMenuRef.current) smilesMenuRef.current.open = false;
+      onStatus(ja ? 'SMILESを読み込みました' : 'SMILES loaded');
+    } catch (error) {
+      onStatus(`${ja ? '読込に失敗しました' : 'Open failed'}: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setLoadingSmiles(false);
+    }
+  };
+
+  const handleCopy = async () => {
+    if (!confirmBrowserExport(molecule, 'smiles', language)) return;
+    try {
+      const smiles = await runAnalysisInWorker('canonical-smiles', molecule) as string;
+      await browserDocumentHost.writeClipboard(smiles);
+      onStatus(ja ? 'SMILESをコピーしました' : 'SMILES copied');
+    } catch (error) {
+      onStatus(`${ja ? 'コピーに失敗しました' : 'Copy failed'}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
+  const handleExport = async (format: 'mol' | 'smiles' | 'svg' | 'png') => {
+    if (!confirmBrowserExport(molecule, format, language)) return;
+    try {
+      if (format === 'svg') {
+        browserDocumentHost.download('chematic-structure.svg', wasmBridge.toSvg(molecule), 'image/svg+xml;charset=utf-8');
+      } else if (format === 'png') {
+        const png = await svgToPngBase64(wasmBridge.toSvg(molecule));
+        browserDocumentHost.downloadBase64('chematic-structure.png', png, 'image/png');
+      } else {
+        const content = await runAnalysisInWorker(format === 'mol' ? 'mol-v2000' : 'canonical-smiles', molecule) as string;
+        browserDocumentHost.download(`chematic-structure.${format === 'mol' ? 'mol' : 'smi'}`, content, 'text/plain;charset=utf-8');
+      }
+      onStatus(ja ? '書き出しました' : 'Exported');
+    } catch (error) {
+      onStatus(`${ja ? '書き出しに失敗しました' : 'Export failed'}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
+  const buttonStyle: React.CSSProperties = {
+    padding: '5px 8px', background: 'transparent', color: 'inherit',
+    border: '1px solid currentColor', borderRadius: '4px', cursor: 'pointer', fontSize: '11px',
+  };
+  return (
+    <div
+      role="group"
+      aria-label={ja ? 'ブラウザ文書操作' : 'Browser document actions'}
+      onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; }}
+      onDrop={(event) => { event.preventDefault(); const file = event.dataTransfer.files[0]; if (file) void openFile(file); }}
+      style={{ display: 'flex', gap: '4px', alignItems: 'center' }}
+    >
+      <input ref={inputRef} type="file" accept=".json,.schematic.json,.mol,.sdf,.smi,.smiles,.cdxml,text/*" onChange={handleOpen} hidden />
+      <button type="button" data-testid="browser-new" onClick={handleNew} style={buttonStyle}>{ja ? '新規' : 'New'}</button>
+      <button type="button" data-testid="browser-open" onClick={() => inputRef.current?.click()} style={buttonStyle}>{ja ? '開く' : 'Open'}</button>
+      <button type="button" data-testid="browser-save" onClick={handleSave} style={buttonStyle}>{ja ? '保存' : 'Save'}{isDirty ? ' *' : ''}</button>
+      <details ref={smilesMenuRef} className="browser-smiles-menu">
+        <summary>SMILES</summary>
+        <form onSubmit={(event) => void handleSmiles(event)}>
+          <label htmlFor="browser-smiles-input">{ja ? 'SMILESを入力' : 'Enter SMILES'}</label>
+          <input id="browser-smiles-input" value={smilesInput} onChange={(event) => setSmilesInput(event.target.value)} autoComplete="off" spellCheck={false} />
+          <button type="submit" disabled={loadingSmiles || !smilesInput.trim()}>{ja ? '表示' : 'Show structure'}</button>
+        </form>
+      </details>
+      <details className="browser-export-menu" open={!compactToolbar}><summary>{ja ? "書き出し" : "Export"}</summary><div className="browser-export-content">
+      <button type="button" data-testid="browser-export-mol" onClick={() => void handleExport('mol')} style={buttonStyle}>{ja ? 'MOL' : 'MOL'}</button>
+      <button type="button" data-testid="browser-export-smiles" onClick={() => void handleExport('smiles')} style={buttonStyle}>SMILES</button>
+      <button type="button" data-testid="browser-export-svg" onClick={() => void handleExport('svg')} style={buttonStyle}>SVG</button>
+      <button type="button" data-testid="browser-export-png" onClick={() => void handleExport('png')} style={buttonStyle}>PNG</button>
+      <button type="button" data-testid="browser-copy-smiles" onClick={handleCopy} style={buttonStyle}>{ja ? 'SMILESコピー' : 'Copy SMILES'}</button>
+      </div></details>
+    </div>
+  );
+}

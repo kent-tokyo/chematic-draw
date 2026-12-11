@@ -31,7 +31,7 @@ import {
   MCS_SIMILAR_PAIR,
   MCS_DISSIMILAR_PAIR,
   NamedFixture,
-} from '../renderer/wasm/__fixtures__/benchmarkMolecules';
+} from '../../../web/src/renderer/wasm/__fixtures__/benchmarkMolecules';
 
 // See wasmContract.test.ts for why this require is deferred to beforeAll
 // (eager load-time require of the ~1.4MB wasm binary was observed to
@@ -40,7 +40,7 @@ let wasm: any;
 
 beforeAll(() => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  wasm = require('../renderer/wasm/pkg-node/chem_wasm');
+  wasm = require('../../../web/src/renderer/wasm/pkg-node/chem_wasm');
 });
 
 const WARMUP_ITERATIONS = 3;
@@ -111,7 +111,7 @@ function measure<T>(
 }
 
 afterAll(() => {
-  const wasmPath = path.join(__dirname, '../renderer/wasm/pkg-node/chem_wasm_bg.wasm');
+  const wasmPath = path.join(__dirname, '../../../web/src/renderer/wasm/pkg-node/chem_wasm_bg.wasm');
   const wasmBinarySize = fs.existsSync(wasmPath) ? fs.statSync(wasmPath).size : null;
 
   const payload = {

@@ -1,4 +1,4 @@
-import { DEFAULT_SHORTCUT_BINDINGS, displayShortcut, isEditableTarget, matchesShortcut, normalizeShortcut, validateShortcutBindings } from '../renderer/lib/shortcuts';
+import { DEFAULT_SHORTCUT_BINDINGS, displayShortcut, isEditableTarget, matchesShortcut, normalizeShortcut, validateShortcutBindings } from '../../../web/src/renderer/lib/shortcuts';
 
 describe('shortcut configuration', () => {
   test('recognizes every native editable target', () => {

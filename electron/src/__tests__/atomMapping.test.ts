@@ -1,4 +1,4 @@
-import { findCrossStepAtomId, mappingSimilarity } from '../renderer/lib/atomMapping';
+import { findCrossStepAtomId, mappingSimilarity } from '../../../web/src/renderer/lib/atomMapping';
 
 const molecule = { atoms: [], bonds: [] };
 

@@ -1,4 +1,4 @@
-import { moleculeStructureKey } from '../renderer/lib/moleculeKey';
+import { moleculeStructureKey } from '../../../web/src/renderer/lib/moleculeKey';
 
 const molecule = {
   atoms: [{ id: 1, element: 'C', x: 10, y: 20, charge: 0, atom_map: 7, hydrogen_count: 3, wildcard: false, selected: false }],

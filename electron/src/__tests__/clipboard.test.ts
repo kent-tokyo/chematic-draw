@@ -1,4 +1,4 @@
-import { moleculeForClipboard, duplicateMoleculeSelection } from '../renderer/lib/clipboard';
+import { moleculeForClipboard, duplicateMoleculeSelection } from '../../../web/src/renderer/lib/clipboard';
 
 describe('moleculeForClipboard', () => {
   const molecule = {

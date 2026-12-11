@@ -1,4 +1,4 @@
-import { parseBrukerPeakList } from '../renderer/lib/nmrBrukerPeakList';
+import { parseBrukerPeakList } from '../../../web/src/renderer/lib/nmrBrukerPeakList';
 
 describe('Bruker 1D peak-list import', () => {
   it('normalizes an explicitly identified peak list with provenance', () => {

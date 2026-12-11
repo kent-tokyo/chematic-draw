@@ -1,5 +1,5 @@
-import { useReactionSchemeStore } from '../renderer/store/reactionSchemeStore';
-import { MechanismStep } from '../renderer/store/types';
+import { useReactionSchemeStore } from '../../../web/src/renderer/store/reactionSchemeStore';
+import { MechanismStep } from '../../../web/src/renderer/store/types';
 
 // Regression test for the dual reaction-scheme bug (see internal_docs/ROADMAP.md,
 // v0.3 "document model" notes): ReactionPanel used to write steps into

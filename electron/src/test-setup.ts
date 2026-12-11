@@ -49,11 +49,11 @@ if (typeof HTMLCanvasElement !== 'undefined') {
 // suites that never import wasmBridge and run in jobs (e.g. CI's
 // Performance job) that only build the nodejs-target pkg-node/ output, not
 // this web-target pkg/ — without `virtual: true`, jest.mock still tries to
-// resolve './renderer/wasm/pkg' on disk to register the mock (even though
+// resolve the web WASM package on disk to register the mock (even though
 // it's never required by those files) and fails outright if pkg/ doesn't
 // exist, per https://jestjs.io/docs/jest-object#jestmockmodulename-factory-options.
 jest.mock(
-  './renderer/wasm/pkg',
+  '../../web/src/wasm/pkg',
   () => ({
     parse_any: jest.fn(),
     to_smiles: jest.fn(),
@@ -73,7 +73,7 @@ jest.mock(
 );
 
 // Mock Zustand stores
-jest.mock('./renderer/store/moleculeStore', () => ({
+jest.mock('../../web/src/renderer/store/moleculeStore', () => ({
   useMoleculeStore: jest.fn((selector) => {
     const mockState = {
       molecule: {
@@ -89,7 +89,7 @@ jest.mock('./renderer/store/moleculeStore', () => ({
   }),
 }));
 
-jest.mock('./renderer/store/uiStore', () => ({
+jest.mock('../../web/src/renderer/store/uiStore', () => ({
   useUIStore: jest.fn((selector) => {
     const mockState = {
       theme: 'dark',

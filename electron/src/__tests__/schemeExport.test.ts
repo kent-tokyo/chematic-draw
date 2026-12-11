@@ -6,8 +6,8 @@ import {
   REACTION_DOCUMENT_VERSION,
   MAX_REACTION_DOCUMENT_STEPS,
   MAX_REACTION_DOCUMENT_TEXT_LENGTH,
-} from '../renderer/lib/schemeExport';
-import { ReactionSchemeContext } from '../renderer/store/types';
+} from '../../../web/src/renderer/lib/schemeExport';
+import { ReactionSchemeContext } from '../../../web/src/renderer/store/types';
 
 const scheme: ReactionSchemeContext = {
   id: 'scheme-1',

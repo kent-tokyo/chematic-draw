@@ -1,5 +1,5 @@
-import { createSessionBundle, parseSessionBundle, serializeSessionBundle, MAX_SESSION_BUNDLE_TEXT_LENGTH, MAX_SESSION_SOURCE_PATH_LENGTH, SESSION_BUNDLE_SCHEMA, SESSION_BUNDLE_VERSION } from '../renderer/lib/sessionBundle';
-import { MoleculeDto } from '../renderer/store/types';
+import { createSessionBundle, parseSessionBundle, serializeSessionBundle, MAX_SESSION_BUNDLE_TEXT_LENGTH, MAX_SESSION_SOURCE_PATH_LENGTH, SESSION_BUNDLE_SCHEMA, SESSION_BUNDLE_VERSION } from '../../../web/src/renderer/lib/sessionBundle';
+import { MoleculeDto } from '../../../web/src/renderer/store/types';
 
 const molecule: MoleculeDto = {
   atoms: [

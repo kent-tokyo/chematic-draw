@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import ReactDOM from 'react-dom/client';
-import './index.css';
-import * as wasm from './renderer/wasm/wasmBridge';
+import '../../web/src/index.css';
+import * as wasm from '../../web/src/renderer/wasm/wasmBridge';
 import type { AppLanguage, Molecule as MoleculeDto } from '../../packages/chematic-contract/src/index';
 
 type Copy = { title: string; intro: string; input: string; parse: string; sample: string; exportSmiles: string; exportSvg: string; atoms: string; bonds: string; ready: string; loading: string; error: string; language: string; preview: string; footer: string; openSource: string; sampleNames: Record<string, string> };

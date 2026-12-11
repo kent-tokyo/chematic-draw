@@ -1,4 +1,4 @@
-import { captureRichCdxmlSession, cdxmlSessionLossWarnings, serializeCdxmlForPath } from '../renderer/lib/cdxmlWorkflow';
+import { captureRichCdxmlSession, cdxmlSessionLossWarnings, serializeCdxmlForPath } from '../../../web/src/renderer/lib/cdxmlWorkflow';
 
 const molecule = (element = 'C') => ({
   atoms: [{ id: 1, element, x: 0, y: 0, charge: 0, atom_map: 0 }],

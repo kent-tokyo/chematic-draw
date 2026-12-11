@@ -1,10 +1,10 @@
-import * as wasmBridge from '../renderer/wasm/wasmBridge';
+import * as wasmBridge from '../../../web/src/renderer/wasm/wasmBridge';
 import {
   clearAnalysisCache,
   getExtendedPropertiesCached,
   getIdentifiersCached,
   getPropertiesCached,
-} from '../renderer/lib/analysisCache';
+} from '../../../web/src/renderer/lib/analysisCache';
 
 const molecule = {
   atoms: [{ id: 1, element: 'C', x: 0, y: 0, charge: 0, atom_map: 0 }],

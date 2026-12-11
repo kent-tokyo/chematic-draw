@@ -24,12 +24,12 @@ describe('WASM init state machine', () => {
     // instead wraps the *whole* mock object as `.default` (since it treats
     // the object like a legacy CJS module with no real default export),
     // which silently breaks `wasmModule.default` in wasmBridge.ts.
-    jest.doMock('../renderer/wasm/pkg', () => ({
+    jest.doMock('../../../web/src/wasm/pkg', () => ({
       __esModule: true,
       default: jest.fn(defaultImpl),
     }));
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require('../renderer/wasm/wasmBridge') as typeof import('../renderer/wasm/wasmBridge');
+    return require('../../../web/src/renderer/wasm/wasmBridge') as typeof import('../../../web/src/renderer/wasm/wasmBridge');
   }
 
   function deferred<T = void>() {

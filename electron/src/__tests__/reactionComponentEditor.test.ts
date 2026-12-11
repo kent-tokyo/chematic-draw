@@ -1,4 +1,4 @@
-import { parseComponentIds, parseReactionCoefficients } from '../renderer/lib/reactionComponentEditor';
+import { parseComponentIds, parseReactionCoefficients } from '../../../web/src/renderer/lib/reactionComponentEditor';
 
 describe('parseComponentIds', () => {
   it('accepts the exact number of unique trimmed identifiers', () => {

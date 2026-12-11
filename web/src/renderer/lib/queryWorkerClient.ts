@@ -1,5 +1,6 @@
 import { MoleculeDto } from '../store/types';
 import { QueryDocument } from './queryDocument';
+import queryWorkerUrl from './queryWorkerUrl';
 export type { QueryWorkerResult } from '../../../../packages/chematic-contract/src/index';
 import type { QueryWorkerResult } from '../../../../packages/chematic-contract/src/index';
 
@@ -18,10 +19,7 @@ export function runSmartsSearchInWorker(pattern: string, molecule: MoleculeDto, 
 
 function runQueryTask(task: { query?: QueryDocument; pattern?: string; molecule: MoleculeDto }, signal?: AbortSignal): Promise<QueryWorkerResult> {
   return new Promise((resolve, reject) => {
-    // Resolve against the document URL so this module remains consumable by
-    // Jest/CommonJS as well as Vite's browser bundle (import.meta is not
-    // available in the unit-test transform used by this project).
-    const workerUrl = new URL('/src/renderer/workers/queryWorker.ts', document.baseURI);
+    const workerUrl = new URL(queryWorkerUrl, document.baseURI);
     const worker = new Worker(workerUrl, { type: 'module' });
     const id = `query-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     let settled = false;

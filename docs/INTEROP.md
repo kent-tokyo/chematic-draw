@@ -10,7 +10,7 @@ change.
 | SMILES | ✅ | ✅ (`toSmiles`, `toCanonicalSmiles`) | ✅ | Canonical form is deterministic. |
 | MOL V2000 | ✅ | ✅ | ✅ | Use V3000 for more than 999 atoms/bonds. |
 | MOL V3000 | ✅ | ✅ | ✅ | |
-| SDF | ✅ | ✅ | ✅ | `parseMolecule` and `parseAny` read the first record only. |
+| SDF | ✅ | ✅ | ✅ | `parseMolecule` and `parseAny` read the first record only. The browser file picker lets users choose one record and warns before discarding its properties. |
 | CML | ✅ | ✅ | ✅ | |
 | CDXML | ✅ supported subset | ✅ supported subset | ✅ single-fragment corpus; 56 of 75 ChemDraw-saved files round-trip ([corpus](COMPARISON.md#measured-opening-chemdraw-files)) | Pages, text, arrows, basic graphics, documented transforms, and molecule data are covered. Advanced presentation semantics are not. |
 | RXN | ✅ V2000, one step | ✅ V2000, one step | ✅ | Use reaction JSON v2 for agents, coefficients, or multiple steps. |
@@ -19,6 +19,12 @@ change.
 | JSON session bundle | ✅ | ✅ | ✅ | Local review bundle, not general chemical interchange. |
 | JSON reaction document | ✅ v2; v1 migration | ✅ v2 | ✅ | Unknown future schemas are rejected. |
 | SVG | ❌ | ✅ (`to_svg`) | N/A | Rendering target, not chemical interchange. |
+
+Browser session downloads use a separate `chematic-draw/browser-session` envelope
+that contains the molecule session and the current reaction document. The browser
+also reads the earlier molecule-only session bundles. Desktop 1.x does not read
+the browser envelope; export the molecule and reaction document separately when
+moving work back to 1.x.
 
 ## External providers
 
@@ -50,10 +56,11 @@ known loss and asks whether to continue. Important non-lossless cases are:
 - **CDXML:** advanced presentation attributes are not synthesized.
 - **3D conformers:** exporting through SMILES drops them; the session model
   does not retain the viewer conformer to infer a warning later.
-- **Wildcards:** `[*]` round-trips through SMILES but degrades to carbon in
-  MOL, SDF, CML, and supported CDXML output.
-- **Isotopes:** canonical SMILES and CML preserve them; MOL V2000 and SDF do
-  not currently preserve the mass-difference field.
+- **Wildcards:** `[*]CC` round-trips through MOL V2000, V3000 and SDF in the
+  current test corpus. CML turns its wildcard into carbon.
+- **Isotopes:** `[13CH4]` round-trips through MOL V2000 and SDF in the
+  current test corpus. The browser checks the current molecule before suppressing
+  an isotope or wildcard loss warning for MOL export.
 - **Depiction labels:** display labels are regenerated cosmetics, not file
   data, and therefore are never serialized.
 

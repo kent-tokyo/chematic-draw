@@ -1,5 +1,5 @@
-import { exportCdxmlDocument } from '../renderer/lib/cdxmlExport';
-import { parseCdxmlDocument } from '../renderer/lib/cdxmlDocumentParser';
+import { exportCdxmlDocument } from '../../../web/src/renderer/lib/cdxmlExport';
+import { parseCdxmlDocument } from '../../../web/src/renderer/lib/cdxmlDocumentParser';
 
 describe('CDXML document page round-trip', () => {
   it('keeps all molecule fragments on a page', () => {

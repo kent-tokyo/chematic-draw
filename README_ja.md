@@ -4,11 +4,11 @@
 [![Release](https://img.shields.io/github/v/release/kent-tokyo/chematic-draw?display_name=tag&sort=semver)](https://github.com/kent-tokyo/chematic-draw/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-documentation-2563eb)](docs/README.md)
 
-Windows・macOS・Linux向けの、オープンソースかつオフラインファーストの
-化学構造式エディタです。分子・反応スキームを描き、ローカルで化学情報を確認し、
-図や構造ファイルとして出力できます。アカウントや必須クラウドサービスは不要です。
-デスクトップアプリはElectronとReact、化学処理は
-[`crates/chem-wasm`](crates/chem-wasm)のRust/WASMブリッジで動作します。
+次期メジャーバージョンはブラウザ版となり、デスクトップ版の開発・配布は1.xで終了します。移行に備え、作業内容をセッションファイルや対応する構造・反応ファイルとして保存してください。
+
+ブラウザで化学構造式を表示・変換・編集できるオープンソースのアプリです。
+SMILESを入力するか構造ファイルを開き、そのまま書き出しや編集に進めます。
+化学処理は[`crates/chem-wasm`](crates/chem-wasm)のRust/WASMブリッジを使い、端末内で実行します。
 
 対応範囲を明示したワークフローでは、実務的に利用できるプロダクトです。日常的な
 構造式作図、ファイル交換、確認作業を、ChemDrawなどから無理なく移行できます。

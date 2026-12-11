@@ -1,5 +1,5 @@
-jest.unmock('../renderer/store/moleculeStore');
-import { useMoleculeStore } from '../renderer/store/moleculeStore';
+jest.unmock('../../../web/src/renderer/store/moleculeStore');
+import { useMoleculeStore } from '../../../web/src/renderer/store/moleculeStore';
 
 describe('drawing annotations', () => {
   beforeEach(() => useMoleculeStore.getState().clear());

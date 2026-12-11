@@ -1,6 +1,6 @@
-import { searchDatabase } from '../renderer/lib/advancedFeatures';
+import { searchDatabase } from '../../../web/src/renderer/lib/advancedFeatures';
 
-jest.mock('../renderer/lib/analysisWorkerClient', () => ({
+jest.mock('../../../web/src/renderer/lib/analysisWorkerClient', () => ({
   runAnalysisInWorker: jest.fn().mockResolvedValue({ inchi: 'InChI=1S/CH4/h1H4', inchikey: 'VNWKTOKETHGBQD-UHFFFAOYSA-N' }),
 }));
 

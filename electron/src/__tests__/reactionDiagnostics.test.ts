@@ -1,5 +1,5 @@
-import { diagnoseReactionScheme, suggestReactionCoefficients } from '../renderer/lib/reactionSchemeUtils';
-import { ReactionSchemeContext } from '../renderer/store/types';
+import { diagnoseReactionScheme, suggestReactionCoefficients } from '../../../web/src/renderer/lib/reactionSchemeUtils';
+import { ReactionSchemeContext } from '../../../web/src/renderer/store/types';
 
 const scheme = (reactantElement: string, productElement: string, reactantMap = 1, productMap = 1): ReactionSchemeContext => ({
   id: 'scheme-1', title: 'test', steps: [{

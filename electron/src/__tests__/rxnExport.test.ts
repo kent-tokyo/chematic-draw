@@ -1,5 +1,5 @@
-import { exportRxn, exportRxnViaDocumentAdapter, importRxn, importRxnViaDocumentAdapter, rxnV2000Losses, MAX_RXN_MOLECULES, MAX_RXN_TEXT_LENGTH } from '../renderer/lib/rxnExport';
-import { MoleculeDto } from '../renderer/store/types';
+import { exportRxn, exportRxnViaDocumentAdapter, importRxn, importRxnViaDocumentAdapter, rxnV2000Losses, MAX_RXN_MOLECULES, MAX_RXN_TEXT_LENGTH } from '../../../web/src/renderer/lib/rxnExport';
+import { MoleculeDto } from '../../../web/src/renderer/store/types';
 
 const molecule = (element: string): MoleculeDto => ({
   atoms: [{ id: 0, element, x: 0, y: 0, charge: 0, atom_map: 0 }],

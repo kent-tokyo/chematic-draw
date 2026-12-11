@@ -1,5 +1,5 @@
-import { exportLossMessage, exportLosses, formatForFilePath } from '../renderer/lib/exportLoss';
-import { MoleculeDto } from '../renderer/store/types';
+import { exportLossMessage, exportLosses, formatForFilePath } from '../../../web/src/renderer/lib/exportLoss';
+import { MoleculeDto } from '../../../web/src/renderer/store/types';
 
 const molecule: MoleculeDto = {
   atoms: [

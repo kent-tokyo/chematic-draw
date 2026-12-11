@@ -21,16 +21,16 @@
  */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { exportCdxml } from '../renderer/lib/cdxmlExport';
+import { exportCdxml } from '../../../web/src/renderer/lib/cdxmlExport';
 
 let wasm: any;
 
 beforeAll(() => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  wasm = require('../renderer/wasm/pkg-node/chem_wasm');
+  wasm = require('../../../web/src/renderer/wasm/pkg-node/chem_wasm');
 });
 
-const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', 'stereo', name), 'utf8');
+const fixture = (name: string) => readFileSync(join(__dirname, '../../../web/e2e/fixtures/stereo', name), 'utf8');
 
 const MOLECULES = {
   paclitaxel: {

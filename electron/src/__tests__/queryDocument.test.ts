@@ -1,4 +1,4 @@
-import { parseQueryDocument, queryDocumentFromMolecule, queryDocumentToMolecule, queryDocumentToSmarts, serializeQueryDocument, validateQueryDocument, type QueryDocument } from '../renderer/lib/queryDocument';
+import { parseQueryDocument, queryDocumentFromMolecule, queryDocumentToMolecule, queryDocumentToSmarts, serializeQueryDocument, validateQueryDocument, type QueryDocument } from '../../../web/src/renderer/lib/queryDocument';
 
 const molecule = { atoms: [{ id: 1, element: 'N', x: 0, y: 0, charge: 1, atom_map: 0, isotope: 15, hydrogen_count: 1 }], bonds: [] };
 

@@ -13,14 +13,14 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import { ALL_FIXTURES } from '../renderer/wasm/__fixtures__/benchmarkMolecules';
-import { formatCoordsAsXyz } from '../renderer/lib/xyzExport';
+import { ALL_FIXTURES } from '../../../web/src/renderer/wasm/__fixtures__/benchmarkMolecules';
+import { formatCoordsAsXyz } from '../../../web/src/renderer/lib/xyzExport';
 
 let wasm: any;
 
 beforeAll(() => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  wasm = require('../renderer/wasm/pkg-node/chem_wasm');
+  wasm = require('../../../web/src/renderer/wasm/pkg-node/chem_wasm');
 });
 
 describe('determinism: repeated calls on identical input produce identical output', () => {
@@ -68,7 +68,7 @@ describe('determinism: repeated calls on identical input produce identical outpu
 //       fs.writeFileSync(`src/renderer/wasm/__fixtures__/golden-svg/${name}.svg`, wasm.to_svg(wasm.parse_any(smiles)));
 //     }"
 describe('golden SVG: rendered output matches the committed reference', () => {
-  const goldenDir = path.join(__dirname, '../renderer/wasm/__fixtures__/golden-svg');
+  const goldenDir = path.join(__dirname, '../../../web/src/renderer/wasm/__fixtures__/golden-svg');
   const cases: Record<string, string> = {
     benzene: 'c1ccccc1',
     caffeine: 'CN1C=NC2=C1C(=O)N(C(=O)N2C)C',
@@ -84,7 +84,7 @@ describe('golden SVG: rendered output matches the committed reference', () => {
 
 describe('golden 3D export: deterministic XYZ snapshot', () => {
   it.each(['ethanol', 'benzene'])('generate_3d_coords(%s) matches its committed XYZ snapshot', (name) => {
-    const golden = fs.readFileSync(path.join(__dirname, `../renderer/wasm/__fixtures__/golden-3d/${name}.xyz`), 'utf-8');
+    const golden = fs.readFileSync(path.join(__dirname, `../../../web/src/renderer/wasm/__fixtures__/golden-3d/${name}.xyz`), 'utf-8');
     const molecule = ALL_FIXTURES.find((fixture) => fixture.name === name)!.molecule;
     const actualCoords = wasm.generate_3d_coords(molecule);
     const actual = formatCoordsAsXyz(actualCoords);

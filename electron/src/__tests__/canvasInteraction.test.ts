@@ -1,4 +1,4 @@
-import { hasBondDragSource } from '../renderer/hooks/useCanvasInteraction';
+import { hasBondDragSource } from '../../../web/src/renderer/hooks/useCanvasInteraction';
 
 describe('canvas bond-drag guard', () => {
   it('accepts imported atom id 0 as a valid bond source', () => {

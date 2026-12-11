@@ -1,4 +1,4 @@
-import { NATIVE_MENU_COMMAND_IDS, validateWorkspaceCommandPlacements, WORKSPACE_COMMANDS } from '../renderer/lib/workspaceCommands';
+import { NATIVE_MENU_COMMAND_IDS, validateWorkspaceCommandPlacements, WORKSPACE_COMMANDS } from '../../../web/src/renderer/lib/workspaceCommands';
 
 describe('workspace command placement inventory', () => {
   it('assigns exactly one canonical record and does not repeat its primary surface', () => {

@@ -1,4 +1,4 @@
-import * as wasmModule from './pkg';
+import * as wasmModule from '../../../../web/src/wasm/pkg';
 import { MoleculeDto, PropertiesDto } from '../store/types';
 import type { ExtendedProperties, Fingerprint } from '../../../../packages/chematic-contract/src/index';
 import type { Atom3d, Coords3d, McsResult, ReactionRunResult as ContractReactionRunResult, StereoAssignment } from '../../../../packages/chematic-contract/src/index';

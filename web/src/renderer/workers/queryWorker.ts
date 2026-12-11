@@ -1,4 +1,4 @@
-import initWasm, { smarts_search } from '../wasm/pkg/chem_wasm';
+import initWasm, { smarts_search } from '../../../../web/src/wasm/pkg/chem_wasm';
 import { QueryDocument, queryDocumentToSmarts, validateQueryDocument } from '../lib/queryDocument';
 import { MoleculeDto } from '../store/types';
 
@@ -6,7 +6,7 @@ interface QueryTask { id: string; query?: QueryDocument; pattern?: string; molec
 
 let ready: Promise<unknown> | null = null;
 function ensureReady(): Promise<unknown> {
-  ready ??= initWasm(new URL('../wasm/pkg/chem_wasm_bg.wasm', import.meta.url));
+  ready ??= initWasm(new URL('../../../../web/src/wasm/pkg/chem_wasm_bg.wasm', import.meta.url));
   return ready;
 }
 

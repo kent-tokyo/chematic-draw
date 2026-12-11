@@ -1,4 +1,4 @@
-import { CanvasRenderer } from '../renderer/components/canvas/CanvasRenderer';
+import { CanvasRenderer } from '../../../web/src/renderer/components/canvas/CanvasRenderer';
 
 describe('CanvasRenderer grid', () => {
   it('covers the complete canvas after a centered document applies a large offset', () => {

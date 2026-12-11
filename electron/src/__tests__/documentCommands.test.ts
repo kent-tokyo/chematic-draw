@@ -1,5 +1,5 @@
-import { createExtensionHost, EXTENSION_API_VERSION, MAX_DISPLAY_LABEL_LENGTH, MAX_MOLECULE_ATOMS, MAX_MOLECULE_BONDS, validateMoleculeDocument } from '../renderer/lib/documentCommands';
-import { MoleculeDto } from '../renderer/store/types';
+import { createExtensionHost, EXTENSION_API_VERSION, MAX_DISPLAY_LABEL_LENGTH, MAX_MOLECULE_ATOMS, MAX_MOLECULE_BONDS, validateMoleculeDocument } from '../../../web/src/renderer/lib/documentCommands';
+import { MoleculeDto } from '../../../web/src/renderer/store/types';
 import { BOND_STEREO } from '../../../packages/chematic-contract/src/index';
 
 const molecule: MoleculeDto = {

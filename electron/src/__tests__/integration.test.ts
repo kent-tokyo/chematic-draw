@@ -1,6 +1,6 @@
-import * as wasmBridge from '../renderer/wasm/wasmBridge';
+import * as wasmBridge from '../../../web/src/renderer/wasm/wasmBridge';
 
-jest.mock('../renderer/wasm/wasmBridge');
+jest.mock('../../../web/src/renderer/wasm/wasmBridge');
 
 describe('Integration Tests', () => {
   const mockBenzene = {

@@ -1,4 +1,4 @@
-import { alignSelectedAtoms, distributeSelectedAtoms, flipSelectedAtoms, rotateSelectedAtoms } from '../renderer/lib/selectionTransforms';
+import { alignSelectedAtoms, distributeSelectedAtoms, flipSelectedAtoms, rotateSelectedAtoms } from '../../../web/src/renderer/lib/selectionTransforms';
 
 const molecule = {
   atoms: [

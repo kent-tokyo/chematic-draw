@@ -1,13 +1,13 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { DatabaseSearchPanel } from '../renderer/components/sidebar/DatabaseSearchPanel';
-import { ReactionAnalysisPanels } from '../renderer/components/sidebar/ReactionAnalysisPanels';
-import type { ReactionDiagnostics } from '../renderer/lib/reactionSchemeUtils';
-import * as moleculeStore from '../renderer/store/moleculeStore';
-import * as uiStore from '../renderer/store/uiStore';
+import { DatabaseSearchPanel } from '../../../web/src/renderer/components/sidebar/DatabaseSearchPanel';
+import { ReactionAnalysisPanels } from '../../../web/src/renderer/components/sidebar/ReactionAnalysisPanels';
+import type { ReactionDiagnostics } from '../../../web/src/renderer/lib/reactionSchemeUtils';
+import * as moleculeStore from '../../../web/src/renderer/store/moleculeStore';
+import * as uiStore from '../../../web/src/renderer/store/uiStore';
 
-jest.mock('../renderer/store/moleculeStore');
-jest.mock('../renderer/store/uiStore');
+jest.mock('../../../web/src/renderer/store/moleculeStore');
+jest.mock('../../../web/src/renderer/store/uiStore');
 
 const molecule = { atoms: [{ id: 1, element: 'C', x: 0, y: 0, charge: 0, atom_map: 0 }], bonds: [] };
 

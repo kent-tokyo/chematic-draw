@@ -1,4 +1,4 @@
-import { runQueryInWorker } from '../renderer/lib/queryWorkerClient';
+import { runQueryInWorker } from '../../../web/src/renderer/lib/queryWorkerClient';
 
 describe('query worker boundary', () => {
   it('transfers a query document and returns the WASM matcher result', async () => {

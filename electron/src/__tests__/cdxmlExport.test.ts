@@ -1,7 +1,7 @@
 /** @jest-environment node */
-import { cdxmlDocumentLosses, exportCdxml, exportCdxmlDocument } from '../renderer/lib/cdxmlExport';
-import { parseCdxmlDocument } from '../renderer/lib/cdxmlDocumentParser';
-import type { MoleculeDto } from '../renderer/store/types';
+import { cdxmlDocumentLosses, exportCdxml, exportCdxmlDocument } from '../../../web/src/renderer/lib/cdxmlExport';
+import { parseCdxmlDocument } from '../../../web/src/renderer/lib/cdxmlDocumentParser';
+import type { MoleculeDto } from '../../../web/src/renderer/store/types';
 
 const molecule: MoleculeDto = {
   atoms: [
@@ -22,7 +22,7 @@ describe('CDXML writer', () => {
   });
   it('round-trips the supported corpus through the real CDXML parser', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const wasm = require('../renderer/wasm/pkg-node/chem_wasm') as { parse_any: (text: string) => MoleculeDto };
+    const wasm = require('../../../web/src/renderer/wasm/pkg-node/chem_wasm') as { parse_any: (text: string) => MoleculeDto };
     for (const fixture of [molecule, {
       atoms: [
         { id: 0, element: 'C', x: 0, y: 0, charge: 0, atom_map: 0 },
@@ -64,7 +64,7 @@ describe('CDXML writer', () => {
 
   it('writes wildcard atoms as ChemDraw generic labels and reads them back', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const wasm = require('../renderer/wasm/pkg-node/chem_wasm') as { parse_any: (text: string) => MoleculeDto };
+    const wasm = require('../../../web/src/renderer/wasm/pkg-node/chem_wasm') as { parse_any: (text: string) => MoleculeDto };
     const labelled: MoleculeDto = {
       atoms: [
         { id: 1, element: 'C', x: 0, y: 0, charge: 0, atom_map: 0, wildcard: true, wildcard_label: 'Q' },

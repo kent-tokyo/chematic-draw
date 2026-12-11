@@ -1,8 +1,27 @@
 # Migration guide for chematic-draw
 
-This guide is for moving molecule-editing work from ChemDraw, ChemDoodle,
-Ketcher, or ChemSketch. Start with an interchange format, not a one-click
-conversion of an entire document corpus.
+This guide covers the move from the chematic-draw 1.x desktop application to
+the browser and transfers from other chemical editors.
+
+## From chematic-draw 1.x desktop
+
+1. Open the molecule in the desktop application. Select **File → Export →
+   Export session bundle (JSON)** and save the file. A session bundle retains
+   the molecule and its drawing annotations.
+2. If you have a reaction scheme, open the Reactions panel and export it as
+   reaction JSON as well. The 1.x molecule session does not contain the scheme.
+3. Open the browser application, choose **Open editor**, and use **Open** to
+   select the molecule session. In the Reactions panel, use **Import JSON or
+   RXN** to import the reaction file.
+4. Check the structure and reaction steps, then use **Save** to download a
+   browser session containing both. Keep the original files as a backup.
+
+After an unclean desktop shutdown, select **Restore** when 1.x offers recovery,
+then export a session before closing it. If a copy of its `autosave.json` is
+already available, the browser editor can open that file directly and save it
+as a browser session. Desktop autosave contains the molecule, so export any
+reaction scheme separately. The browser validates the recovery data and does
+not use its original file path.
 
 ## The short version
 
