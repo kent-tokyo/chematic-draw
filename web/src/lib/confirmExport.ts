@@ -2,7 +2,7 @@ import { exportLosses } from '../renderer/lib/exportLoss';
 import type { MoleculeDto } from '../renderer/store/types';
 import * as wasm from '../renderer/wasm/wasmBridge';
 
-type BrowserExportFormat = 'mol' | 'smiles' | 'svg' | 'png';
+type BrowserExportFormat = 'mol' | 'smiles' | 'svg' | 'png' | 'pdf';
 
 export function confirmBrowserExport(molecule: MoleculeDto, format: BrowserExportFormat, language: string): boolean {
   const ja = language === 'ja';

@@ -5,6 +5,32 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- The Playground exports PDF. Bonds stay vector lines and atom labels stay
+  searchable text, and the page has the same physical size as the SVG.
+  Ctrl/Cmd+E now opens the Playground's Export group; it used to point to a
+  File menu that only the desktop app has.
+
+- Structure-to-name now names drawn and imported aromatic rings. Rings
+  arrive as alternating single/double bonds, which the naming engine did
+  not recognise, so benzene, pyridine and substituted arenes showed an
+  empty IUPAC name. On a 30-molecule set, 13 are named, up from 7.
+- Chemistry engine updated to chematic v1.3.4 (from v1.2.11).
+- The canvas draws structures the way they print. Skeletal carbons no
+  longer sit on grey discs, and atom labels (OH, CH3, N) are drawn on the
+  canvas background in a theme-aware colour; on the dark canvas they were
+  black. Hashed bonds were hidden under a solid line, so cholesterol showed
+  1 of its 8 stereo bonds; all 8 now show as wedges or hashes. Bond widths
+  and double-bond spacing scale with zoom.
+- Fit keeps edge labels on screen (caffeine's N-CH3 was cut off).
+- The 3D viewer centres and scales the model to the panel. Cholesterol
+  (about 17 Å long) was mostly outside the view; bonds now follow 3D
+  distances instead of on-screen distance.
+- PNG export has a resolution setting (96, 150, 300 or 600 dpi; default
+  300, was a fixed 96) and records it in the file, so Word and journal
+  systems place the image at the right size.
+- The Playground's Open dialog no longer greys out .mol, .sdf and .cdxml
+  files on macOS.
+
 ## 1.0.16 — 2026-12-06
 
 - Stereochemistry now survives opening and exporting a structure without

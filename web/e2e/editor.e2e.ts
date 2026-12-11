@@ -266,6 +266,13 @@ test('built Playground provides the drawing workspace and browser document actio
   const pngDownloadPromise = page.waitForEvent('download');
   await page.getByTestId('browser-export-png').click();
   expect((await pngDownloadPromise).suggestedFilename()).toBe('chematic-structure.png');
+  const pdfDownloadPromise = page.waitForEvent('download');
+  await page.getByTestId('browser-export-pdf').click();
+  const pdfDownload = await pdfDownloadPromise;
+  expect(pdfDownload.suggestedFilename()).toBe('chematic-structure.pdf');
+  const pdfPath = await pdfDownload.path();
+  expect(pdfPath).not.toBeNull();
+  expect((await readFile(pdfPath!)).subarray(0, 8).toString('latin1')).toBe('%PDF-1.4');
   await page.evaluate(() => {
     const host = document.querySelector<HTMLElement>('[aria-label="Browser document actions"]');
     if (!host) throw new Error('Browser document host not found');

@@ -1,4 +1,5 @@
 import { MoleculeDto, AtomDto, BondDto } from '../../store/types';
+import { ATOM_LABEL_FONT_SIZE, ATOM_RADIUS, atomLabelText } from '../../lib/atomLabel';
 import { CanvasState } from '../../store/types';
 import { calculateArrowPath, getArrowHeadPoints, CanvasState as ArrowCanvasState } from '../../lib/arrowGeometry';
 import { getLabelPosition } from '../../lib/arrowGeometry';
@@ -18,9 +19,18 @@ export interface RenderOptions {
   hoverArrowId?: string | null;
 }
 
-const ATOM_RADIUS = 8;
 const BOND_WIDTH = 2;
 const GRID_SIZE = 40;
+
+/** Bond stroke width in screen px; scales with zoom like the geometry. */
+function bondLineWidth(zoom: number): number {
+  return Math.max(1, Math.min(6, BOND_WIDTH * zoom * 0.8));
+}
+
+/** Half the width of a wedge/hash at its wide end, in screen px. */
+function wedgeHalfWidth(zoom: number): number {
+  return Math.max(3, 5 * zoom);
+}
 
 const COLORS = {
   dark: {
@@ -28,7 +38,9 @@ const COLORS = {
     grid: '#3a3a3a',
     bond: '#e0e0e0',
     atom: '#ffffff',
-    atomLabel: '#000000',
+    // Labels sit directly on the canvas background (ChemDraw-style
+    // knockout), so they must contrast with the dark background itself.
+    atomLabel: '#f0f0f0',
     accent: '#4d8dff',
     selected: '#ffaa00',
     snap: '#00d4aa',
@@ -38,43 +50,31 @@ const COLORS = {
     grid: '#e0e0e0',
     bond: '#333333',
     atom: '#ffffff',
-    atomLabel: '#000000',
+    atomLabel: '#1a1a1a',
     accent: '#2f6fe8',
     selected: '#ff8800',
     snap: '#00a88c',
   },
 };
 
-// CPK-inspired per-element fill colors, covering ElementPicker.tsx's
-// COMMON_ELEMENTS list. Every unselected atom used to render as a plain
-// white circle regardless of element — only the text label distinguished
-// C from O from N, which hurts quick visual scanning of a larger
-// structure, the way real CPK coloring is meant to help with. Kept to a
-// single theme-independent map (real CPK convention doesn't change with
-// light/dark mode either) and to light/medium tones so the existing black
-// `atomLabel` text stays legible on all of them without a separate
-// per-element text-contrast calculation.
-const ELEMENT_COLORS: Record<string, string> = {
-  H: '#f5f5f5',
-  C: '#d8d8d8',
-  N: '#8ab4f8',
-  O: '#f28b82',
-  F: '#a5d6a7',
-  P: '#ffab40',
-  S: '#ffd54f',
-  Cl: '#66bb6a',
-  Br: '#c68958',
-  I: '#ba68c8',
-  B: '#ffccbc',
-  Si: '#d7ccc8',
-  Se: '#ffb74d',
-  Li: '#ce93d8',
-  Na: '#ce93d8',
-  K: '#ce93d8',
-  Ca: '#a5d6a7',
-  Fe: '#ff8a65',
-  Cu: '#ffb289',
-  Zn: '#b0bec5',
+// Heteroatom label colors per theme. Earlier versions put every atom on a
+// light CPK disc with a fixed black label: on the dark canvas that made
+// skeletal structures look like bead chains and multi-character labels
+// (CH3, OH) overflowed their 8 px disc, leaving black text on the dark
+// background. Each tone here has >= 4.5:1 contrast against its theme's bg.
+const ELEMENT_LABEL_COLORS: Record<'dark' | 'light', Record<string, string>> = {
+  dark: {
+    N: '#8ab4f8', O: '#ff8a80', F: '#a5d6a7', P: '#ffab40', S: '#ffd54f',
+    Cl: '#81c784', Br: '#d7a07a', I: '#ce93d8', B: '#ffccbc', Si: '#d7ccc8',
+    Se: '#ffb74d', Li: '#ce93d8', Na: '#ce93d8', K: '#ce93d8', Ca: '#a5d6a7',
+    Fe: '#ff8a65', Cu: '#ffb289', Zn: '#b0bec5',
+  },
+  light: {
+    N: '#1a4fd6', O: '#c62828', F: '#2e7d32', P: '#b45309', S: '#8a6d00',
+    Cl: '#2e7d32', Br: '#8d4a1f', I: '#7b1fa2', B: '#a14a2c', Si: '#5d4037',
+    Se: '#a15c00', Li: '#7b1fa2', Na: '#7b1fa2', K: '#7b1fa2', Ca: '#2e7d32',
+    Fe: '#c43e1c', Cu: '#a0522d', Zn: '#455a64',
+  },
 };
 
 const STEP_BOX_PADDING = 10;
@@ -134,7 +134,7 @@ export class CanvasRenderer {
 
     // Draw bonds first (behind atoms)
     this.ctx.strokeStyle = colors.bond;
-    this.ctx.lineWidth = BOND_WIDTH;
+    this.ctx.lineWidth = bondLineWidth(state.zoom);
     this.ctx.lineCap = 'round';
     this.ctx.lineJoin = 'round';
 
@@ -240,41 +240,46 @@ export class CanvasRenderer {
     const y1 = from.y * state.zoom + state.offset.y;
     const x2 = to.x * state.zoom + state.offset.x;
     const y2 = to.y * state.zoom + state.offset.y;
+    if (x1 === x2 && y1 === y2) return;
 
     const order = bond.order;
     const stereo = bond.stereo;
+    const zoom = state.zoom;
+    this.ctx.lineWidth = bondLineWidth(zoom);
 
     if (order === 1) {
-      // Single bond
-      this.ctx.beginPath();
-      this.ctx.moveTo(x1, y1);
-      this.ctx.lineTo(x2, y2);
-      this.ctx.stroke();
-
-      // Draw wedge/dash if stereo
+      // A stereo bond is drawn only as its wedge/hash: stroking the plain
+      // line first hid the hashed bond under a solid one, so a molecule with
+      // eight stereocentres appeared to have just its solid wedges.
       if (stereo === 1) {
-        this.drawWedgeUp(x1, y1, x2, y2);
+        this.drawWedgeUp(x1, y1, x2, y2, zoom);
       } else if (stereo === 2) {
-        this.drawWedgeDown(x1, y1, x2, y2);
+        this.drawWedgeDown(x1, y1, x2, y2, zoom);
+      } else {
+        this.ctx.beginPath();
+        this.ctx.moveTo(x1, y1);
+        this.ctx.lineTo(x2, y2);
+        this.ctx.stroke();
       }
     } else if (order === 2) {
       // Double bond
-      this.drawDoubleBond(x1, y1, x2, y2);
+      this.drawDoubleBond(x1, y1, x2, y2, zoom);
     } else if (order === 3) {
       // Triple bond
-      this.drawTripleBond(x1, y1, x2, y2);
+      this.drawTripleBond(x1, y1, x2, y2, zoom);
     } else if (order === 4) {
       // Aromatic
-      this.drawAromaticBond(x1, y1, x2, y2);
+      this.drawAromaticBond(x1, y1, x2, y2, zoom);
     }
   }
 
-  private drawWedgeUp(x1: number, y1: number, x2: number, y2: number) {
+  private drawWedgeUp(x1: number, y1: number, x2: number, y2: number, zoom = 1) {
     const dx = x2 - x1;
     const dy = y2 - y1;
     const len = Math.sqrt(dx * dx + dy * dy);
-    const px = (dy / len) * 5;
-    const py = -(dx / len) * 5;
+    const half = wedgeHalfWidth(zoom);
+    const px = (dy / len) * half;
+    const py = -(dx / len) * half;
 
     this.ctx.fillStyle = this.ctx.strokeStyle;
     this.ctx.beginPath();
@@ -285,20 +290,38 @@ export class CanvasRenderer {
     this.ctx.fill();
   }
 
-  private drawWedgeDown(x1: number, y1: number, x2: number, y2: number) {
-    this.ctx.setLineDash([4, 4]);
-    this.ctx.beginPath();
-    this.ctx.moveTo(x1, y1);
-    this.ctx.lineTo(x2, y2);
-    this.ctx.stroke();
-    this.ctx.setLineDash([]);
-  }
-
-  private drawDoubleBond(x1: number, y1: number, x2: number, y2: number) {
+  /** Hashed wedge: rungs that widen from the stereocentre (`from`) outward. */
+  private drawWedgeDown(x1: number, y1: number, x2: number, y2: number, zoom = 1) {
     const dx = x2 - x1;
     const dy = y2 - y1;
     const len = Math.sqrt(dx * dx + dy * dy);
-    const offset = 3;
+    const half = wedgeHalfWidth(zoom);
+    const nx = dy / len;
+    const ny = -dx / len;
+    const spacing = Math.max(2.5, 3.2 * zoom);
+    const rungs = Math.max(3, Math.floor(len / spacing));
+    const lineWidth = this.ctx.lineWidth;
+    this.ctx.lineWidth = Math.max(0.8, lineWidth * 0.7);
+    this.ctx.lineCap = 'butt';
+    this.ctx.beginPath();
+    for (let i = 1; i <= rungs; i++) {
+      const t = i / rungs;
+      const cx = x1 + dx * t;
+      const cy = y1 + dy * t;
+      const w = Math.max(0.6, half * t);
+      this.ctx.moveTo(cx - nx * w, cy - ny * w);
+      this.ctx.lineTo(cx + nx * w, cy + ny * w);
+    }
+    this.ctx.stroke();
+    this.ctx.lineWidth = lineWidth;
+    this.ctx.lineCap = 'round';
+  }
+
+  private drawDoubleBond(x1: number, y1: number, x2: number, y2: number, zoom = 1) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.sqrt(dx * dx + dy * dy);
+    const offset = 3 * zoom;
     const px = (dy / len) * offset;
     const py = -(dx / len) * offset;
 
@@ -313,11 +336,11 @@ export class CanvasRenderer {
     this.ctx.stroke();
   }
 
-  private drawTripleBond(x1: number, y1: number, x2: number, y2: number) {
+  private drawTripleBond(x1: number, y1: number, x2: number, y2: number, zoom = 1) {
     const dx = x2 - x1;
     const dy = y2 - y1;
     const len = Math.sqrt(dx * dx + dy * dy);
-    const offset = 4;
+    const offset = 4 * zoom;
     const px = (dy / len) * offset;
     const py = -(dx / len) * offset;
 
@@ -340,11 +363,11 @@ export class CanvasRenderer {
     this.ctx.stroke();
   }
 
-  private drawAromaticBond(x1: number, y1: number, x2: number, y2: number) {
+  private drawAromaticBond(x1: number, y1: number, x2: number, y2: number, zoom = 1) {
     const dx = x2 - x1;
     const dy = y2 - y1;
     const len = Math.sqrt(dx * dx + dy * dy);
-    const offset = 3;
+    const offset = 3 * zoom;
     const px = (dy / len) * offset;
     const py = -(dx / len) * offset;
 
@@ -369,43 +392,55 @@ export class CanvasRenderer {
     options: { theme: 'dark' | 'light'; selected: boolean; hover: boolean }
   ) {
     const colors = COLORS[options.theme];
-    const x = atom.x * state.zoom + state.offset.x;
-    const y = atom.y * state.zoom + state.offset.y;
-    const radius = ATOM_RADIUS * (options.selected ? 1.5 : 1);
+    const zoom = state.zoom;
+    const x = atom.x * zoom + state.offset.x;
+    const y = atom.y * zoom + state.offset.y;
 
-    // Draw atom circle
-    this.ctx.fillStyle = options.selected ? colors.selected : (ELEMENT_COLORS[atom.element] ?? colors.atom);
-    this.ctx.beginPath();
-    this.ctx.arc(x, y, radius, 0, Math.PI * 2);
-    this.ctx.fill();
+    // `display_label` is the cosmetic, derived form ("" suppresses a
+    // skeletal interior carbon's label entirely) and must be respected
+    // as-is; only undefined/null falls back to `element`.
+    const label = atomLabelText(atom);
+    const fontSize = ATOM_LABEL_FONT_SIZE * zoom;
+    this.ctx.font = `bold ${fontSize}px Arial`;
+    const textWidth = label === '' ? 0 : this.ctx.measureText(label).width;
+    const halfW = label === '' ? ATOM_RADIUS * Math.max(0.6, zoom) * 0.6 : textWidth / 2 + 2 * zoom;
+    const halfH = label === '' ? halfW : fontSize * 0.6 + zoom;
 
-    // Draw border if hover or selected
-    if (options.hover || options.selected) {
-      this.ctx.strokeStyle = colors.accent;
-      this.ctx.lineWidth = 1;
-      this.ctx.stroke();
+    // Selection / hover highlight behind the atom.
+    if (options.selected || options.hover) {
+      const r = Math.max(halfW, halfH, ATOM_RADIUS * Math.max(0.75, zoom)) + 2 * Math.max(1, zoom);
+      this.ctx.fillStyle = options.selected ? colors.selected : colors.accent;
+      this.ctx.globalAlpha = options.selected ? 0.55 : 0.35;
+      this.ctx.beginPath();
+      this.ctx.arc(x, y, r, 0, Math.PI * 2);
+      this.ctx.fill();
+      this.ctx.globalAlpha = 1;
     }
 
-    // Draw element label. `display_label` is the cosmetic, derived form
-    // (e.g. "" to suppress a skeletal interior carbon's label entirely) —
-    // an explicit "" must be respected as-is, not treated as "no label" and
-    // replaced by `element` (which is now always a real symbol like "C",
-    // so `?? element` would print "C" on every carbon in the molecule).
-    // Only undefined/null (no label info at all) falls back to `element`.
-    const label = atom.display_label === undefined || atom.display_label === null
-      ? atom.element
-      : atom.display_label;
-    this.ctx.fillStyle = colors.atomLabel;
-    this.ctx.font = `bold ${12 * state.zoom}px Arial`;
-    this.ctx.textAlign = 'center';
-    this.ctx.textBaseline = 'middle';
-    this.ctx.fillText(label, x, y);
+    if (label !== '') {
+      // ChemDraw-style knockout: clear the bond ends under the label with
+      // the canvas background, then draw the label in a theme-aware color.
+      if (!options.selected && !options.hover) {
+        this.ctx.fillStyle = colors.bg;
+        this.ctx.fillRect(x - halfW, y - halfH, halfW * 2, halfH * 2);
+      }
+      this.ctx.fillStyle = ELEMENT_LABEL_COLORS[options.theme][atom.element] ?? colors.atomLabel;
+      this.ctx.textAlign = 'center';
+      this.ctx.textBaseline = 'middle';
+      this.ctx.fillText(label, x, y);
+    }
 
+    const markerColor = ELEMENT_LABEL_COLORS[options.theme][atom.element] ?? colors.atomLabel;
+    const corner = Math.max(halfW, ATOM_RADIUS * zoom * 0.6);
     // Draw charge if present
     if (atom.charge !== 0) {
-      const chargeStr = atom.charge > 0 ? `+${atom.charge}` : `${atom.charge}`;
-      this.ctx.font = `${10 * state.zoom}px Arial`;
-      this.ctx.fillText(chargeStr, x + radius + 5, y - radius - 5);
+      const magnitude = Math.abs(atom.charge);
+      const chargeStr = `${magnitude > 1 ? magnitude : ''}${atom.charge > 0 ? '+' : '−'}`;
+      this.ctx.font = `${10 * zoom}px Arial`;
+      this.ctx.fillStyle = markerColor;
+      this.ctx.textAlign = 'left';
+      this.ctx.textBaseline = 'middle';
+      this.ctx.fillText(chargeStr, x + corner + zoom, y - halfH);
     }
 
     // Draw isotope mass number if present, mirroring charge's position on
@@ -413,9 +448,13 @@ export class CanvasRenderer {
     // per-glyph width measurement; this simplified adjacent-label placement
     // matches what several other 2D editors do for the same reason).
     if (atom.isotope !== undefined && atom.isotope !== null) {
-      this.ctx.font = `${10 * state.zoom}px Arial`;
-      this.ctx.fillText(`${atom.isotope}`, x - radius - 5, y - radius - 5);
+      this.ctx.font = `${10 * zoom}px Arial`;
+      this.ctx.fillStyle = markerColor;
+      this.ctx.textAlign = 'right';
+      this.ctx.textBaseline = 'middle';
+      this.ctx.fillText(`${atom.isotope}`, x - corner - zoom, y - halfH);
     }
+    this.ctx.textAlign = 'center';
   }
 
   drawMechanismArrows(

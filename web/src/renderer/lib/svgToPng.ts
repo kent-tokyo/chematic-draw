@@ -4,11 +4,15 @@
  * output, not a screenshot of the live interactive canvas — the same source
  * the SVG export already uses, so SVG/PNG exports stay visually identical.
  *
+ * `dpi` sets the output resolution: the SVG's CSS pixels are 1/96 inch, so
+ * 300 dpi rasterizes at 3.125x and records 300 dpi in the PNG `pHYs` chunk so
+ * Word, PowerPoint and journal submission systems size the image correctly.
+ *
  * Uses a `data:` URI rather than `URL.createObjectURL` for the source image:
  * this app's CSP is `img-src 'self' data:`, which does not allow `blob:` —
  * a blob URL here fails silently (image never loads) under that policy.
  */
-export function svgToPngBase64(svgText: string): Promise<string> {
+export function svgToPngBase64(svgText: string, dpi = 96): Promise<string> {
   return new Promise((resolve, reject) => {
     const svgBytes = new TextEncoder().encode(svgText);
     let binary = '';
@@ -16,12 +20,15 @@ export function svgToPngBase64(svgText: string): Promise<string> {
       binary += String.fromCharCode(byte);
     });
     const dataUri = `data:image/svg+xml;base64,${btoa(binary)}`;
+    const scale = Math.max(0.25, Math.min(10, dpi / 96));
 
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth || 800;
-      canvas.height = img.naturalHeight || 600;
+      const cssWidth = img.naturalWidth || 800;
+      const cssHeight = img.naturalHeight || 600;
+      canvas.width = Math.round(cssWidth * scale);
+      canvas.height = Math.round(cssHeight * scale);
       const ctx = canvas.getContext('2d');
       if (!ctx) {
         reject(new Error('Canvas 2D context unavailable'));
@@ -30,11 +37,72 @@ export function svgToPngBase64(svgText: string): Promise<string> {
       // PNG needs an opaque background — the SVG itself has none.
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const pngDataUrl = canvas.toDataURL('image/png');
-      resolve(pngDataUrl.slice(pngDataUrl.indexOf(',') + 1));
+      resolve(withPngDpi(pngDataUrl.slice(pngDataUrl.indexOf(',') + 1), dpi));
     };
     img.onerror = () => reject(new Error('Failed to rasterize SVG'));
     img.src = dataUri;
   });
+}
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+/**
+ * Insert (or replace) the PNG `pHYs` chunk so the file declares `dpi`.
+ * Input and output are base64 without a `data:` prefix. A buffer that is not
+ * a PNG is returned unchanged.
+ */
+export function withPngDpi(base64: string, dpi: number): string {
+  const raw = atob(base64);
+  const png = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) png[i] = raw.charCodeAt(i);
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (png.length < 33 || signature.some((byte, i) => png[i] !== byte)) return base64;
+
+  const view = new DataView(png.buffer);
+  const chunks: Uint8Array[] = [png.subarray(0, 8)];
+  let offset = 8;
+  let inserted = false;
+  const ppm = Math.round(dpi / 0.0254);
+  const phys = new Uint8Array(21);
+  const physView = new DataView(phys.buffer);
+  physView.setUint32(0, 9);
+  phys.set([0x70, 0x48, 0x59, 0x73], 4); // "pHYs"
+  physView.setUint32(8, ppm);
+  physView.setUint32(12, ppm);
+  phys[16] = 1; // unit: metre
+  physView.setUint32(17, crc32(phys.subarray(4, 17)));
+
+  while (offset + 12 <= png.length) {
+    const length = view.getUint32(offset);
+    const type = String.fromCharCode(...png.subarray(offset + 4, offset + 8));
+    const end = offset + 12 + length;
+    if (type !== 'pHYs') chunks.push(png.subarray(offset, end));
+    if (type === 'IHDR' && !inserted) {
+      chunks.push(phys);
+      inserted = true;
+    }
+    offset = end;
+  }
+
+  let out = '';
+  for (const chunk of chunks) {
+    for (let i = 0; i < chunk.length; i += 0x8000) out += String.fromCharCode(...chunk.subarray(i, i + 0x8000));
+  }
+  return btoa(out);
 }

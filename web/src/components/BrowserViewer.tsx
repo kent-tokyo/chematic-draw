@@ -84,7 +84,7 @@ export function BrowserViewer({ ready, language, onLanguageChange, onEdit }: Pro
           <textarea id="viewer-input" value={input} onChange={(event) => setInput(event.target.value)} rows={4} spellCheck={false} />
           <div className="browser-viewer-actions">
             <button onClick={() => void showStructure(input.trim())} disabled={!ready || busy || !input.trim()}>{ja ? '構造式を表示' : 'Show structure'}</button>
-            <label className="browser-viewer-file">{ja ? 'ファイルを開く' : 'Open file'}<input type="file" accept=".mol,.sdf,.smi,.smiles" disabled={!ready || busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void openFile(file).catch((cause) => setError(String(cause))); }} /></label>
+            <label className="browser-viewer-file">{ja ? 'ファイルを開く' : 'Open file'}<input type="file" disabled={!ready || busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void openFile(file).catch((cause) => setError(String(cause))); }} /></label>
           </div>
           {error && <p role="alert" className="browser-viewer-error">{error}</p>}
         </section>

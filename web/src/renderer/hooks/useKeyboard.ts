@@ -121,8 +121,16 @@ export function useKeyboard(openSidebar?: () => void) {
       // Export (Ctrl+E / Cmd+E)
       if (shortcut('export')) {
         e.preventDefault();
-        // Trigger export via menu event (would need IPC bridge)
-        setStatus('Use File > Export menu');
+        // The browser build has no File menu: open its Export group and
+        // focus the first format instead of pointing at a menu it lacks.
+        const exportMenu = document.querySelector<HTMLDetailsElement>('details.browser-export-menu');
+        if (exportMenu) {
+          exportMenu.open = true;
+          exportMenu.querySelector<HTMLButtonElement>('button')?.focus();
+          setStatus('Export: choose MOL, SMILES, SVG, PNG or PDF');
+        } else {
+          setStatus('Use File > Export menu');
+        }
         return;
       }
 
