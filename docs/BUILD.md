@@ -1,77 +1,61 @@
 # Build and test
 
-All application npm commands run from `electron/`; the repository root has no
-`package.json`. The active chemistry binary is Rust compiled to WASM, not a
-native desktop executable.
+The browser application is built from `web/`. It uses the Rust chemistry
+bridge in `crates/chem-wasm` and shared contracts in `packages/`.
 
 ## Prerequisites
 
 - Node.js 24 or newer
-- current stable Rust, with `wasm32-unknown-unknown`
-- `wasm-pack`
-- Git; platform build tools required by Electron Forge
+- Stable Rust with the `wasm32-unknown-unknown` target
+- `wasm-pack` and Git
 
 ```bash
 git clone https://github.com/kent-tokyo/chematic-draw.git
-cd chematic-draw/electron
-npm install
+cd chematic-draw/web
+npm ci
 rustup target add wasm32-unknown-unknown
 cargo install wasm-pack # once
+npm run build:wasm
+npm run build
 ```
 
-## Daily development
+The WASM module is generated in `web/src/wasm/pkg/`; the static application is
+written to `web/dist/`. Rebuild WASM after changes to `crates/chem-wasm`.
+
+## Browser verification
 
 ```bash
-npm run build:wasm # rebuild after crates/chem-wasm changes
-npm start          # Vite + Electron with reload
-```
-
-`npm run build:wasm` writes the browser module to
-`web/src/wasm/pkg/`; use it instead of a raw `wasm-pack build`.
-
-## Verification
-
-```bash
-npm run verify:candidate         # normal pre-commit/candidate gate
-npm run typecheck
+cd web
+npx playwright install chromium firefox webkit
 npm run lint
-npm test
-npm run test:e2e                 # renderer-only Chromium suite
-npm run package
-npm run test:e2e:electron        # packaged app; run package first
+npm run build
+npm run test:e2e
 ```
 
-Use `npm run verify:ci` for workflow-facing changes. The browser tests run from
-`web` with `npm ci`, `npx playwright install chromium firefox webkit`,
-`npm run build`, and `npm run test:e2e`. The Electron directory's
-`npm run test:e2e:playground` delegates to the same Web build and tests after
-the Web dependencies are installed. Use focused Jest
-paths while iterating. Rebuild WASM after Rust changes and package again before
-Electron smoke tests so the suite does not use a stale bundle.
+The browser suite checks the built application in Chromium, Firefox and
+WebKit. It also exercises touch workflows using iPhone and Pixel emulation.
 
-## Outputs and boundaries
+## Existing unit tests
 
-| Output | Command | Purpose |
-|---|---|---|
-| WASM web module | `npm run build:wasm` | renderer and Playground chemistry |
-| WASM Node module | `npm run build:wasm:test` | direct Node/WASM tests |
-| Playground | `npm run build:playground` | static site under `electron/site` |
-| packaged desktop app | `npm run package` | Electron Forge package, unsigned locally |
+The migrated editor's Jest suite currently remains in `electron/`. Install
+dependencies in both `web/` and `electron/`, then run:
 
-The package command is not a signed release. Signing, notarization, hosted CI,
-and publication require external credentials and evidence; see
-[Release Readiness](RELEASE_READINESS.md).
+```bash
+cd electron
+npm run build:wasm:test
+npm run typecheck
+npm run test:coverage -- --runInBand
+```
+
+The Node-target WASM is generated under `web/src/renderer/wasm/pkg-node/` for
+these tests. See [CI/CD](CI_CD.md) for release checks.
 
 ## Common failures
 
-- **`wasm-pack` missing:** install it with `cargo install wasm-pack`.
-- **Apple Silicon reports `Bad CPU type`:** put Cargo's native binary first,
-  for example `PATH="$HOME/.cargo/bin:$PATH" npm run build:wasm`.
-- **WASM import missing:** rerun `npm run build:wasm` (or `build:wasm:test` for
-  Node-oriented tests).
-- **Electron smoke opens DevTools or fails its title check:** rerun
-  `npm run package` before the smoke command.
-- **Package cannot download Electron:** restore network access, then rerun the
-  same package command; do not replace the downloaded binary manually.
+- Install a missing `wasm-pack` with `cargo install wasm-pack`.
+- On Apple Silicon, if `wasm-pack` reports `Bad CPU type`, put the native Cargo
+  binary first in `PATH` and rerun the build.
+- If a WASM import is missing, rerun `npm run build:wasm` in `web/`, or
+  `npm run build:wasm:test` in `electron/` for the Node-oriented tests.
 
-For runtime and platform diagnostics, see [Troubleshooting](TROUBLESHOOTING.md).
+See [Troubleshooting](TROUBLESHOOTING.md) for runtime diagnostics.

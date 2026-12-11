@@ -6,15 +6,10 @@ on:
     paths:
       - 'playground/**'
       - 'web/**'
-      - 'electron/src/playground.tsx'
-      - 'electron/e2e/renderer/**'
       - 'packages/**'
       - 'crates/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
-      - 'electron/package.json'
-      - 'electron/package-lock.json'
-      - 'electron/vite.renderer.config.mjs'
       - '.github/workflows/playground-pages.yml'
   workflow_dispatch:
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { MoleculeDto } from '../renderer/store/types';
 import { parsePastedContent } from '../renderer/lib/clipboard';
 import { createSessionBundle, serializeSessionBundle, parseSessionBundle } from '../renderer/lib/sessionBundle';
@@ -162,7 +162,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     onStatus(ja ? '新しい分子' : 'New molecule');
   };
 
-  const handleSave = () => {
+  const handleSave = useCallback(() => {
     try {
       const fileName = `chematic-${new Date().toISOString().slice(0, 10)}.schematic.json`;
       browserDocumentHost.download(fileName, serializeBrowserSession(molecule, scheme), 'application/json;charset=utf-8');
@@ -172,7 +172,18 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     } catch (error) {
       onStatus(`${ja ? '保存に失敗しました' : 'Save failed'}: ${error instanceof Error ? error.message : String(error)}`);
     }
-  };
+  }, [fingerprint, ja, molecule, onStatus, scheme]);
+
+  useEffect(() => {
+    const saveOnShortcut = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 's') return;
+      if (document.querySelector('.browser-viewer')) return;
+      event.preventDefault();
+      handleSave();
+    };
+    window.addEventListener('keydown', saveOnShortcut);
+    return () => window.removeEventListener('keydown', saveOnShortcut);
+  }, [handleSave]);
 
   const openFile = async (file: File) => {
     if (!file || !guardUnsaved()) return;

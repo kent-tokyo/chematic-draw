@@ -24,8 +24,7 @@ SMILESを入力するか構造ファイルを開き、そのまま書き出し�
 - 反応スキーム、機構矢印、係数、条件の編集と、構造的一貫性診断、複数反応物SMIRKS実行
 - SMILES、MOL V2000/V3000、SDF、CML、対応CDXML、RXN、反応JSON、SVG、PNG、PDF、
   session bundleの入出力。情報が失われる場合は明示します。
-- 日本語・英語・簡体字中国語、ダークモード。PubChemは明示的なネットワーク検索、
-  ChemSpiderはデスクトップホストで任意設定する連携です。
+- 日本語・英語・簡体字中国語、ダークモード。PubChemは明示的なネットワーク検索です。
 
 ## ChemDrawワークフローの移行
 
@@ -44,14 +43,14 @@ SMILESを入力するか構造ファイルを開き、そのまま書き出し�
 
 ```bash
 git clone https://github.com/kent-tokyo/chematic-draw.git
-cd chematic-draw/electron
-npm install
+cd chematic-draw/web
+npm ci
 npm run build:wasm
-npm start
+npm run build
 ```
 
 Node.js 24+、Rust、`wasm32-unknown-unknown` target、`wasm-pack`が必要です。
-リリース版の導入は[Quick Start](docs/QUICK_START.md)、開発・テスト・パッケージ化は
+使い方は[Quick Start](docs/QUICK_START.md)、開発・テストは
 [Build](docs/BUILD.md)を参照してください。
 
 ## 文書と開発系列

@@ -33,7 +33,7 @@ Desktop releases from the 1.x series remain available on [GitHub Releases](https
 - Exchange SMILES, MOL V2000/V3000, SDF, CML, supported-subset CDXML, RXN,
   reaction JSON, SVG, PNG, PDF, and session bundles with explicit loss warnings.
 - Use English, Japanese, or Simplified Chinese UI with dark mode. PubChem is
-  an explicit network lookup; ChemSpider is an opt-in desktop-host integration.
+  an explicit network lookup.
 
 ## Moving a ChemDraw workflow
 
@@ -62,19 +62,8 @@ npm run build:wasm
 npm run build
 ```
 
-The output is in `web/dist`. The existing desktop development commands follow.
-
-```bash
-git clone https://github.com/kent-tokyo/chematic-draw.git
-cd chematic-draw/electron
-npm install
-npm run build:wasm
-npm start
-```
-
-Node.js 24+, Rust, the `wasm32-unknown-unknown` target, and `wasm-pack` are
-required. See [Quick Start](docs/QUICK_START.md) to install a release and
-[Build](docs/BUILD.md) for development, testing, and packaging.
+The output is in `web/dist`. See [Quick Start](docs/QUICK_START.md) and
+[Build](docs/BUILD.md) for usage and testing.
 
 ## Documentation and current development line
 

@@ -24,7 +24,7 @@ Rust/WASM 桥接层在本地执行。
 - 编辑反应方案、机理箭头、系数和条件；查看结构一致性诊断并运行有界多反应物 SMIRKS。
 - 导入或导出 SMILES、MOL V2000/V3000、SDF、CML、支持子集 CDXML、RXN、反应 JSON、
   SVG、PNG、PDF 和 session bundle；发生信息损失时会明确提示。
-- 提供英文、日文、简体中文和深色模式。PubChem 是显式网络查询；ChemSpider 是桌面宿主可选集成。
+- 提供英文、日文、简体中文和深色模式。PubChem 查询需要网络连接。
 
 ## 迁移 ChemDraw 工作流
 
@@ -43,14 +43,14 @@ Rust/WASM 桥接层在本地执行。
 
 ```bash
 git clone https://github.com/kent-tokyo/chematic-draw.git
-cd chematic-draw/electron
-npm install
+cd chematic-draw/web
+npm ci
 npm run build:wasm
-npm start
+npm run build
 ```
 
 需要 Node.js 24+、Rust、`wasm32-unknown-unknown` target 和 `wasm-pack`。
-安装发布版请看[Quick Start](docs/QUICK_START.md)；开发、测试和打包请看
+使用方法请看[Quick Start](docs/QUICK_START.md)；开发和测试请看
 [Build](docs/BUILD.md)。
 
 ## 文档和开发分支

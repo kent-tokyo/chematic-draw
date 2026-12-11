@@ -57,7 +57,7 @@ test('opens a desktop autosave snapshot and rejects malformed recovery data', as
   await page.goto('./?editor=1');
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   const downloadPromise = page.waitForEvent('download');
-  await page.getByTestId('browser-save').click();
+  await page.keyboard.press('Control+s');
   const path = await (await downloadPromise).path();
   expect(path).not.toBeNull();
   const bundle = JSON.parse(await readFile(path!, 'utf8'));
