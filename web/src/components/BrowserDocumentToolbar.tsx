@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MoleculeDto } from '../renderer/store/types';
 import { parsePastedContent } from '../renderer/lib/clipboard';
 import { createSessionBundle, serializeSessionBundle, parseSessionBundle } from '../renderer/lib/sessionBundle';
@@ -79,7 +79,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
   const fingerprint = documentFingerprint(molecule, scheme);
   const currentFingerprint = useRef(fingerprint);
   const initialFingerprint = useRef(fingerprint);
-  useEffect(() => { currentFingerprint.current = fingerprint; }, [fingerprint]);
+  useLayoutEffect(() => { currentFingerprint.current = fingerprint; }, [fingerprint]);
   const [savedFingerprint, setSavedFingerprint] = useState(() => fingerprint);
   const [recoveryReady, setRecoveryReady] = useState(false);
   const isDirty = savedFingerprint !== fingerprint;
@@ -114,7 +114,11 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
             if (shouldRestore) {
               if (currentFingerprint.current !== initialFingerprint.current && !window.confirm(ja
                 ? '現在の変更を破棄して復元しますか？'
-                : 'Discard current changes and restore the previous session?')) return;
+                : 'Discard current changes and restore the previous session?')) {
+                setRecoveryReady(true);
+                onStatus(ja ? '現在の編集を保持しました' : 'Kept current changes');
+                return;
+              }
               onMoleculeLoaded(recovered.molecule, 'browser-recovery.schematic.json');
               if (recovered.scheme) loadScheme(recovered.scheme); else clearScheme();
               onStatus(ja ? '前回のセッションを復元しました' : 'Previous session restored');
@@ -152,6 +156,9 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
   }, [molecule, scheme, recoveryReady, isDirty]);
 
   const guardUnsaved = () => !isDirty || window.confirm(ja ? '未保存の変更を破棄しますか？' : 'Discard unsaved changes?');
+  const guardChangesDuringLoad = (startedWith: string) => currentFingerprint.current === startedWith || window.confirm(ja
+    ? '読み込み中に変更されました。現在の変更を破棄しますか？'
+    : 'The document changed while loading. Discard current changes?');
 
   const handleNew = () => {
     if (!guardUnsaved()) return;
@@ -187,6 +194,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
 
   const openFile = async (file: File) => {
     if (!file || !guardUnsaved()) return;
+    const startedWith = currentFingerprint.current;
     try {
       let content = await file.text();
       let recordDescription = '';
@@ -211,6 +219,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       }
       const session = file.name.toLowerCase().endsWith('.json') ? parseBrowserSession(content) : null;
       const loaded = session ? session.molecule : await parsePastedContent(content);
+      if (!guardChangesDuringLoad(startedWith)) return;
       onMoleculeLoaded(loaded, file.name);
       if (session) {
         if (session.scheme) loadScheme(session.scheme); else clearScheme();
@@ -237,9 +246,11 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     event.preventDefault();
     const text = smilesInput.trim();
     if (!text || loadingSmiles || !guardUnsaved()) return;
+    const startedWith = currentFingerprint.current;
     setLoadingSmiles(true);
     try {
       const loaded = await parsePastedContent(text);
+      if (!guardChangesDuringLoad(startedWith)) return;
       onMoleculeLoaded(loaded);
       if (smilesMenuRef.current) smilesMenuRef.current.open = false;
       onStatus(ja ? 'SMILESを読み込みました' : 'SMILES loaded');

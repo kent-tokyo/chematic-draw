@@ -1,6 +1,76 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+test('keeps edits made while a file is loading when replacement is declined', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.evaluate(() => {
+    const original = File.prototype.text;
+    File.prototype.text = function () {
+      return new Promise<string>((resolve, reject) => {
+        (window as unknown as { finishFileRead: () => void }).finishFileRead = () => { void original.call(this).then(resolve, reject); };
+      });
+    };
+  });
+  await page.getByTestId('browser-open-input').setInputFiles({ name: 'test.smi', mimeType: 'text/plain', buffer: Buffer.from('CCO') });
+  await expect.poll(() => page.evaluate(() => typeof (window as unknown as { finishFileRead?: () => void }).finishFileRead)).toBe('function');
+  await page.getByTestId('molecule-canvas').focus();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Delete');
+  await expect(page.getByTestId('toolbar-summary')).toContainText('0a • 0b');
+  const dialogPromise = page.waitForEvent('dialog');
+  await page.evaluate(() => (window as unknown as { finishFileRead: () => void }).finishFileRead());
+  const dialog = await dialogPromise;
+  expect(dialog.message()).toContain('changed while loading');
+  await dialog.dismiss();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('0a • 0b');
+});
+
+test('recovery continues after declining to replace edits made during recovery', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.locator('.browser-smiles-menu summary').click();
+  await page.getByLabel('Enter SMILES').fill('CCO');
+  await page.getByRole('button', { name: 'Show structure' }).click();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');
+  await page.waitForTimeout(2500);
+  await page.addInitScript(() => {
+    const original = IDBFactory.prototype.open;
+    let delayed = false;
+    IDBFactory.prototype.open = function (...args) {
+      const request = original.apply(this, args);
+      if (delayed) return request;
+      delayed = true;
+      return new Proxy(request, {
+        set(target, property, value) {
+          if (property === 'onsuccess' && typeof value === 'function') {
+            target.onsuccess = (event) => { window.setTimeout(() => value.call(target, event), 2000); };
+            return true;
+          }
+          return Reflect.set(target, property, value, target);
+        },
+        get(target, property) { return Reflect.get(target, property, target); },
+      });
+    };
+  });
+  let restorePrompts = 0;
+  page.on('dialog', async (dialog) => {
+    if (dialog.message().includes('Restore the previous browser session')) { restorePrompts++; await dialog.accept(); }
+    else if (dialog.message().includes('Discard current changes and restore')) await dialog.dismiss();
+    else await dialog.accept();
+  });
+  await page.reload();
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByTestId('molecule-canvas').focus();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Delete');
+  await expect(page.getByRole('status')).toContainText('Kept current changes', { timeout: 10000 });
+  await page.waitForTimeout(2500);
+  await page.reload();
+  await expect.poll(() => restorePrompts, { timeout: 10000 }).toBe(2);
+  await expect(page.getByTestId('toolbar-summary')).toContainText('0a • 0b', { timeout: 10000 });
+});
+
 test('recovery ignores an untouched document and restores a deliberately emptied one', async ({ page }) => {
   const dialogs: string[] = [];
   page.on('dialog', async (dialog) => { dialogs.push(dialog.message()); await dialog.accept(); });
