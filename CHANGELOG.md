@@ -5,6 +5,11 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- The Playground exports PDF. Bonds stay vector lines and atom labels stay
+  searchable text, and the page has the same physical size as the SVG.
+  Ctrl/Cmd+E now opens the Playground's Export group; it used to point to a
+  File menu that only the desktop app has.
+
 - Structure-to-name now names drawn and imported aromatic rings. Rings
   arrive as alternating single/double bonds, which the naming engine did
   not recognise, so benzene, pyridine and substituted arenes showed an
