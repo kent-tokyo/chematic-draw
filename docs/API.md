@@ -39,7 +39,7 @@ failure into an empty result.
 
 ## Upstream engine boundary
 
-The bridge pins `chematic` v1.2.11 but does not automatically expose every
+The bridge pins `chematic` v1.3.4 but does not automatically expose every
 upstream API. The completed upstream WASM work in
 [chematic#784](https://github.com/kent-tokyo/chematic/issues/784) and
 [chematic#829](https://github.com/kent-tokyo/chematic/issues/829), including

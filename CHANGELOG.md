@@ -5,6 +5,11 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- Structure-to-name now names drawn and imported aromatic rings. Rings
+  arrive as alternating single/double bonds, which the naming engine did
+  not recognise, so benzene, pyridine and substituted arenes showed an
+  empty IUPAC name. On a 30-molecule set, 13 are named, up from 7.
+- Chemistry engine updated to chematic v1.3.4 (from v1.2.11).
 - The canvas draws structures the way they print. Skeletal carbons no
   longer sit on grey discs, and atom labels (OH, CH3, N) are drawn on the
   canvas background in a theme-aware colour; on the dark canvas they were
