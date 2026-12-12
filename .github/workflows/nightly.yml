@@ -23,7 +23,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       - name: Check workflow and version invariants
-        working-directory: electron
+        working-directory: web
         run: npm run check:ci-config
 
       - name: Setup Rust

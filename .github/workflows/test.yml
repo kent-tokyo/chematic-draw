@@ -27,7 +27,7 @@ jobs:
           node-version: '24'
 
       - name: Check workflow and version invariants
-        working-directory: electron
+        working-directory: web
         run: npm run check:ci-config
 
   lint:

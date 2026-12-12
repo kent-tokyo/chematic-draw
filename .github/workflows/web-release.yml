@@ -25,6 +25,8 @@ jobs:
       - name: Check tag
         working-directory: web
         run: node -e 'if (process.env.GITHUB_REF_NAME !== "v" + require("./package.json").version) process.exit(1)'
+      - run: npm run check:ci-config
+        working-directory: web
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown

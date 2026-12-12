@@ -8,7 +8,7 @@ evidence that a GitHub release, Pages deployment, or signed artifact exists.
 | Workflow | Trigger | What it proves |
 |---|---|---|
 | `test.yml` | push and pull request | configuration, lint/typecheck, unit/coverage, browser E2E, and performance jobs |
-| `build.yml` | `main`, `v*` tag, dispatch | configuration checks and the legacy 1.x desktop release path |
+| `build.yml` | `v1.*` tag or dispatch | legacy 1.x desktop release path |
 | `web-release.yml` | `v*` tag after 1.x | version check, browser build, typecheck, runtime audit, unit and performance tests, browser tests, and release record |
 | `playground-pages.yml` | Playground-relevant push or dispatch | built static Playground deployment |
 | `nightly.yml` | scheduled or dispatch | build, runtime/development audits, dependency report, SBOM, and license artifacts |
@@ -21,6 +21,7 @@ checks workflow/version invariants locally before the wider candidate gate.
 ```bash
 cd web
 npm ci
+npm run check:ci-config
 npm run build:wasm
 npm run lint
 npm run typecheck

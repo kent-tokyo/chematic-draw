@@ -26,6 +26,7 @@ written to `web/dist/`. Rebuild WASM after changes to `crates/chem-wasm`.
 
 ```bash
 cd web
+npm run check:ci-config
 npx playwright install chromium firefox webkit
 npm run lint
 npm run typecheck

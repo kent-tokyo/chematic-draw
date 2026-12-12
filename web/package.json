@@ -11,6 +11,7 @@
     "test": "jest --testPathIgnorePatterns='\\.bench\\.ts$'",
     "test:coverage": "jest --coverage --testPathIgnorePatterns='\\.bench\\.ts$'",
     "test:perf": "jest --testPathPatterns='\\.bench\\.ts$'",
+    "check:ci-config": "node scripts/check-ci-config.mjs",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"
   },
