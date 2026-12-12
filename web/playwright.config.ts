@@ -10,7 +10,7 @@ export default defineConfig({
   timeout: 30000,
   expect: { timeout: 8000 },
   webServer: {
-    command: 'node scripts/serve-playground.mjs',
+    command: 'npm run preview',
     url: 'http://127.0.0.1:4174/chematic-draw/playground/',
     reuseExistingServer: !process.env.CI,
     timeout: 30000,

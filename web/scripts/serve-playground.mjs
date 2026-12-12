@@ -27,4 +27,4 @@ const server = createServer(async (request, response) => {
   }
 });
 
-server.listen(port, '127.0.0.1', () => console.log(`Playground preview: http://127.0.0.1:${port}/chematic-draw/playground/`));
+server.listen(port, '127.0.0.1', () => console.log(`Browser preview: http://127.0.0.1:${port}/chematic-draw/`));

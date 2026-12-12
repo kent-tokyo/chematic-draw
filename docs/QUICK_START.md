@@ -22,7 +22,9 @@ npm run build:wasm
 npm run build
 ```
 
-The browser build is written to `web/dist`. See [Build](BUILD.md) for testing.
+The browser build is written to `web/dist`. Run `npm run preview` in `web/`
+and open `http://127.0.0.1:4174/chematic-draw/` to use it locally. See
+[Build](BUILD.md) for testing.
 
 ## First five minutes
 

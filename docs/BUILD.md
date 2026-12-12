@@ -22,6 +22,9 @@ npm run build
 The WASM module is generated in `web/src/wasm/pkg/`; the static application is
 written to `web/dist/`. Rebuild WASM after changes to `crates/chem-wasm`.
 
+To open the built application locally, run `npm run preview` in `web/` and
+visit `http://127.0.0.1:4174/chematic-draw/`. Press Ctrl+C to stop the server.
+
 ## Browser verification
 
 ```bash
