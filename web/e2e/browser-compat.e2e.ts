@@ -64,6 +64,25 @@ test('viewer preserves isotope data in MOL without a loss warning', async ({ pag
   expect(dialogs).toEqual([]);
 });
 
+test('SMILES export warns before losing a generic query label', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+  const viewer = page.getByTestId('browser-viewer');
+  const cdxml = await readFile(new URL('../src/__tests__/fixtures/chemdraw-cdxml/qatom_MH.cdxml', import.meta.url));
+  await viewer.locator('input[type="file"]').setInputFiles({ name: 'query.cdxml', mimeType: 'application/xml', buffer: cdxml });
+  await expect(viewer.getByRole('button', { name: 'SMILES', exact: true })).toBeEnabled();
+  let warning = '';
+  page.once('dialog', async (dialog) => { warning = dialog.message(); await dialog.dismiss(); });
+  await viewer.getByRole('button', { name: 'SMILES', exact: true }).click();
+  expect(warning).toContain('generic query labels are lost');
+  page.once('dialog', (dialog) => void dialog.accept());
+  const download = page.waitForEvent('download');
+  await viewer.getByRole('button', { name: 'SMILES', exact: true }).click();
+  const path = await (await download).path();
+  expect(path).not.toBeNull();
+  expect(await readFile(path!, 'utf8')).toContain('[*]');
+});
+
 test('viewer opens MOL and transfers the structure to the editor', async ({ page }) => {
   page.on('dialog', (dialog) => void dialog.accept());
   await page.goto('./');

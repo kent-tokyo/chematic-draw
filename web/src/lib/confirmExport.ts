@@ -27,6 +27,11 @@ export function confirmBrowserExport(molecule: MoleculeDto, format: BrowserExpor
   };
   const warnings = losses.map((loss) => ja ? (japanese[loss.code] ?? loss.message) : loss.message);
   if (format === 'smiles' && molecule.atoms.length > 0) {
+    if (molecule.atoms.some((atom) => atom.wildcard && atom.wildcard_label && atom.wildcard_label !== '*')) {
+      warnings.push(ja
+        ? 'R基や汎用クエリのラベルは失われ、ワイルドカード（*）になります。'
+        : 'R-group and generic query labels are lost and become wildcards (*).');
+    }
     warnings.push(ja ? 'SMILESには構造式の座標が保存されません。' : 'SMILES does not preserve drawing coordinates.');
   }
   if (warnings.length === 0) return true;
