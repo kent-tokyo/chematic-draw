@@ -295,7 +295,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     }
   };
 
-  const handleExport = async (format: 'mol' | 'smiles' | 'svg' | 'png' | 'pdf') => {
+  const handleExport = async (format: 'mol' | 'mol-v3000' | 'sdf' | 'cml' | 'smiles' | 'svg' | 'png' | 'pdf') => {
     if (!confirmBrowserExport(molecule, format, language)) return;
     try {
       if (format === 'svg') {
@@ -306,8 +306,11 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
         const png = await svgToPngBase64(wasmBridge.toSvg(molecule), useUIStore.getState().pngDpi);
         browserDocumentHost.downloadBase64('chematic-structure.png', png, 'image/png');
       } else {
-        const content = await runAnalysisInWorker(format === 'mol' ? 'mol-v2000' : 'canonical-smiles', molecule) as string;
-        browserDocumentHost.download(`chematic-structure.${format === 'mol' ? 'mol' : 'smi'}`, content, 'text/plain;charset=utf-8');
+        const operation = format === 'mol' ? 'mol-v2000' : format === 'smiles' ? 'canonical-smiles' : format;
+        const content = await runAnalysisInWorker(operation, molecule) as string;
+        const extension = format === 'mol-v3000' ? 'mol' : format === 'smiles' ? 'smi' : format;
+        const name = format === 'mol-v3000' ? 'chematic-structure-v3000' : 'chematic-structure';
+        browserDocumentHost.download(`${name}.${extension}`, content, 'text/plain;charset=utf-8');
       }
       onStatus(ja ? '書き出しました' : 'Exported');
     } catch (error) {
@@ -341,6 +344,9 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       </details>
       <details className="browser-export-menu" open={!compactToolbar}><summary>{ja ? "書き出し" : "Export"}</summary><div className="browser-export-content">
       <button type="button" data-testid="browser-export-mol" onClick={() => void handleExport('mol')} style={buttonStyle}>{ja ? 'MOL' : 'MOL'}</button>
+      <button type="button" data-testid="browser-export-mol-v3000" onClick={() => void handleExport('mol-v3000')} style={buttonStyle}>MOL V3000</button>
+      <button type="button" data-testid="browser-export-sdf" onClick={() => void handleExport('sdf')} style={buttonStyle}>SDF</button>
+      <button type="button" data-testid="browser-export-cml" onClick={() => void handleExport('cml')} style={buttonStyle}>CML</button>
       <button type="button" data-testid="browser-export-smiles" onClick={() => void handleExport('smiles')} style={buttonStyle}>SMILES</button>
       <button type="button" data-testid="browser-export-svg" onClick={() => void handleExport('svg')} style={buttonStyle}>SVG</button>
       <button type="button" data-testid="browser-export-png" onClick={() => void handleExport('png')} style={buttonStyle}>PNG</button>

@@ -1,7 +1,7 @@
 # Quick start
 
 Open the [browser application](https://kent-tokyo.github.io/chematic-draw/).
-Enter SMILES or choose a MOL or SDF file to display a structure. Use **Edit
+Enter SMILES or choose a MOL, SDF, or CML file to display a structure. Use **Edit
 structure** to continue in the editor. **Open editor** opens the workspace
 directly.
 
@@ -34,7 +34,7 @@ The browser build is written to `web/dist`. See [Build](BUILD.md) for testing.
 3. Open the right sidebar for properties, query/stereo tools, reactions,
    analysis, 3D, NMR, and database functions.
 4. Use **Save** to download an editable session, then use **Export** for SVG, PNG, PDF,
-   MOL, or SMILES. Use the Reactions panel for reaction JSON
+   MOL V2000, MOL V3000, SDF, CML, or SMILES. Use the Reactions panel for reaction JSON
    or RXN, and the 3D panel for XYZ.
 
 The browser keeps a recovery copy of unsaved edits when local storage is

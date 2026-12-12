@@ -2,15 +2,23 @@ import { exportLosses } from '../renderer/lib/exportLoss';
 import type { MoleculeDto } from '../renderer/store/types';
 import * as wasm from '../renderer/wasm/wasmBridge';
 
-type BrowserExportFormat = 'mol' | 'smiles' | 'svg' | 'png' | 'pdf';
+type BrowserExportFormat = 'mol' | 'mol-v3000' | 'sdf' | 'cml' | 'smiles' | 'svg' | 'png' | 'pdf';
 
 export function confirmBrowserExport(molecule: MoleculeDto, format: BrowserExportFormat, language: string): boolean {
   const ja = language === 'ja';
-  let losses = exportLosses(molecule, format === 'mol' ? 'mol-v2000' : 'smiles')
-    .filter((loss) => format === 'mol' || format === 'smiles' || loss.code === 'drawing');
-  if (format === 'mol' && losses.some((loss) => loss.code === 'wildcard' || loss.code === 'isotope')) {
+  if ((format === 'mol' || format === 'sdf') && (molecule.atoms.length > 999 || molecule.bonds.length > 999)) {
+    window.alert(ja
+      ? 'MOL V2000 と SDF は原子または結合が 999 個を超える構造に対応できません。MOL V3000 を選択してください。'
+      : 'MOL V2000 and SDF cannot represent more than 999 atoms or bonds. Choose MOL V3000.');
+    return false;
+  }
+  const chemical = format === 'mol' || format === 'mol-v3000' || format === 'sdf' || format === 'cml' || format === 'smiles';
+  let losses = exportLosses(molecule, format === 'sdf' || format === 'cml' ? format : format === 'mol' || format === 'mol-v3000' ? 'mol-v2000' : 'smiles')
+    .filter((loss) => chemical || loss.code === 'drawing');
+  if ((format === 'mol' || format === 'mol-v3000' || format === 'sdf') && losses.some((loss) => loss.code === 'wildcard' || loss.code === 'isotope')) {
     try {
-      const roundTrip = wasm.parseMolecule(wasm.toMolV2000(molecule));
+      const text = format === 'mol-v3000' ? wasm.toMolV3000(molecule) : format === 'sdf' ? wasm.toSdf(molecule) : wasm.toMolV2000(molecule);
+      const roundTrip = wasm.parseMolecule(text);
       if (roundTrip.atoms.length === molecule.atoms.length) {
         const preserves = (property: 'isotope' | 'wildcard') => molecule.atoms.every((atom, index) =>
           (atom[property] ?? (property === 'wildcard' ? false : null)) === (roundTrip.atoms[index][property] ?? (property === 'wildcard' ? false : null)));
@@ -26,6 +34,12 @@ export function confirmBrowserExport(molecule: MoleculeDto, format: BrowserExpor
     isotope: '同位体の指定は保存されません。',
   };
   const warnings = losses.map((loss) => ja ? (japanese[loss.code] ?? loss.message) : loss.message);
+  if (format === 'cml' && molecule.bonds.some((bond) => bond.stereo !== 0)) {
+    warnings.push(ja ? '立体化学の指定は CML に保存されません。' : 'Stereochemistry is not preserved in CML.');
+  }
+  if (format === 'cml' && molecule.atoms.some((atom) => atom.atom_map !== 0)) {
+    warnings.push(ja ? '原子マップ番号は CML に保存されません。' : 'Atom mapping numbers are not preserved in CML.');
+  }
   if (format === 'smiles' && molecule.atoms.length > 0) {
     if (molecule.atoms.some((atom) => atom.wildcard && atom.wildcard_label && atom.wildcard_label !== '*')) {
       warnings.push(ja

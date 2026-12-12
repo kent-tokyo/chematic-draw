@@ -74,6 +74,46 @@ test('viewer preserves isotope data in MOL without a loss warning', async ({ pag
   expect(dialogs).toEqual([]);
 });
 
+test('viewer converts to MOL V3000 and SDF and warns about CML losses', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+  const viewer = page.getByTestId('browser-viewer');
+  await viewer.getByLabel('SMILES', { exact: true }).fill('[13CH3:5][C@H](F)Cl');
+  await viewer.getByRole('button', { name: 'Show structure' }).click();
+  await expect(viewer.getByRole('button', { name: 'MOL V3000' })).toBeEnabled();
+  for (const [button, expectedName, marker] of [
+    ['MOL V3000', 'structure-v3000.mol', 'V3000'],
+    ['SDF', 'structure.sdf', '$$$$'],
+  ]) {
+    const download = page.waitForEvent('download');
+    await viewer.getByRole('button', { name: button, exact: true }).click();
+    const result = await download;
+    expect(result.suggestedFilename()).toBe(expectedName);
+    const path = await result.path();
+    expect(path).not.toBeNull();
+    const text = await readFile(path!, 'utf8');
+    expect(text).toContain(marker);
+    await viewer.locator('input[type="file"]').setInputFiles({ name: expectedName, mimeType: 'text/plain', buffer: Buffer.from(text) });
+    const smilesDownload = page.waitForEvent('download');
+    page.once('dialog', (dialog) => void dialog.accept());
+    await viewer.getByRole('button', { name: 'SMILES', exact: true }).click();
+    const smilesPath = await (await smilesDownload).path();
+    expect(smilesPath).not.toBeNull();
+    expect(await readFile(smilesPath!, 'utf8')).toContain('13CH3:5');
+    expect(await readFile(smilesPath!, 'utf8')).toContain('@');
+  }
+  const cmlDownload = page.waitForEvent('download');
+  page.once('dialog', async (dialog) => {
+    expect(dialog.message()).toContain('Stereochemistry is not preserved');
+    expect(dialog.message()).toContain('Atom mapping numbers are not preserved');
+    await dialog.accept();
+  });
+  await viewer.getByRole('button', { name: 'CML', exact: true }).click();
+  const cmlPath = await (await cmlDownload).path();
+  expect(cmlPath).not.toBeNull();
+  expect(await readFile(cmlPath!, 'utf8')).toContain('<molecule');
+});
+
 test('SMILES export warns before losing a generic query label', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });

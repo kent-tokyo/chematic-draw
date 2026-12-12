@@ -1,8 +1,8 @@
-import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, iupac_name, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_cml, to_mol_v2000, to_sdf, to_svg } from '../../../../web/src/wasm/pkg/chem_wasm';
+import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, iupac_name, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, to_svg } from '../../../../web/src/wasm/pkg/chem_wasm';
 import { MoleculeDto } from '../store/types';
 import { parseSessionBundle, serializeSessionBundle } from '../lib/sessionBundle';
 
-export type AnalysisOperation = 'properties' | 'extended-properties' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'mol-v2000' | 'sdf' | 'cml' | 'svg';
+export type AnalysisOperation = 'properties' | 'extended-properties' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg';
 export interface AnalysisTask { id: string; operation: AnalysisOperation; molecule?: MoleculeDto; comparison?: MoleculeDto; text?: string; }
 
 let ready: Promise<unknown> | null = null;
@@ -38,6 +38,7 @@ self.onmessage = (event: MessageEvent<AnalysisTask>) => {
             }
             case 'canonical-smiles': value = to_canonical_smiles(molecule); break;
             case 'mol-v2000': value = to_mol_v2000(molecule); break;
+            case 'mol-v3000': value = to_mol_v3000(molecule); break;
             case 'sdf': value = to_sdf(molecule); break;
             case 'cml': value = to_cml(molecule); break;
             case 'svg': value = to_svg(molecule); break;

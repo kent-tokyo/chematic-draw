@@ -20,6 +20,10 @@ change.
 | JSON reaction document | ✅ v2; v1 migration | ✅ v2 | ✅ | Unknown future schemas are rejected. |
 | SVG | ❌ | ✅ (`to_svg`) | N/A | Rendering target, not chemical interchange. |
 
+The browser's CML writer does not retain stereo bond information or atom map
+numbers. It warns when the current molecule contains either. CML wildcard
+loss is also confirmed before export.
+
 Browser session downloads use a separate `chematic-draw/browser-session` envelope
 that contains the molecule session and the current reaction document. The browser
 also reads the earlier molecule-only session bundles. Desktop 1.x does not read

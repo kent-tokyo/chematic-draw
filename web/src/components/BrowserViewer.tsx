@@ -58,12 +58,19 @@ export function BrowserViewer({ ready, language, onLanguageChange, onEdit }: Pro
     } finally { setBusy(false); }
   };
 
-  const download = (format: 'mol' | 'svg' | 'smi') => {
+  const download = (format: 'mol' | 'mol-v3000' | 'sdf' | 'cml' | 'svg' | 'smi') => {
     if (!molecule) return;
     if (!confirmBrowserExport(molecule, format === 'smi' ? 'smiles' : format, language)) return;
     try {
-      const content = format === 'mol' ? wasm.toMolV2000(molecule) : format === 'smi' ? wasm.toCanonicalSmiles(molecule) : svg;
-      browserDocumentHost.download(`structure.${format}`, content, format === 'mol' ? 'chemical/x-mdl-molfile' : format === 'smi' ? 'text/plain' : 'image/svg+xml');
+      const content = format === 'mol' ? wasm.toMolV2000(molecule) : format === 'mol-v3000' ? wasm.toMolV3000(molecule)
+        : format === 'sdf' ? wasm.toSdf(molecule) : format === 'cml' ? wasm.toCml(molecule)
+          : format === 'smi' ? wasm.toCanonicalSmiles(molecule) : svg;
+      const extension = format === 'mol-v3000' ? 'mol' : format;
+      const name = format === 'mol-v3000' ? 'structure-v3000' : 'structure';
+      const contentType = format === 'mol' || format === 'mol-v3000' ? 'chemical/x-mdl-molfile'
+        : format === 'sdf' ? 'chemical/x-mdl-sdfile' : format === 'cml' ? 'chemical/x-cml'
+          : format === 'smi' ? 'text/plain' : 'image/svg+xml';
+      browserDocumentHost.download(`${name}.${extension}`, content, contentType);
     } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
   };
 
@@ -77,7 +84,7 @@ export function BrowserViewer({ ready, language, onLanguageChange, onEdit }: Pro
     </header>
     <div className="browser-viewer-content">
       <h1>{ja ? '構造式を表示・変換' : 'View and convert chemical structures'}</h1>
-      <p>{ja ? 'SMILESを入力するか、MOL・SDFファイルを開いてください。' : 'Enter a SMILES string or open a MOL or SDF file.'}</p>
+      <p>{ja ? 'SMILESを入力するか、MOL・SDF・CMLファイルを開いてください。' : 'Enter a SMILES string or open a MOL, SDF or CML file.'}</p>
       <div className="browser-viewer-grid">
         <section className="browser-viewer-card">
           <label htmlFor="viewer-input">SMILES</label>
@@ -94,6 +101,9 @@ export function BrowserViewer({ ready, language, onLanguageChange, onEdit }: Pro
           <div className="browser-viewer-actions">
             <button disabled={busy || !molecule} onClick={() => onEdit(molecule)}>{ja ? '編集する' : 'Edit structure'}</button>
             <button disabled={busy || !molecule} onClick={() => download('mol')}>MOL</button>
+            <button disabled={busy || !molecule} onClick={() => download('mol-v3000')}>MOL V3000</button>
+            <button disabled={busy || !molecule} onClick={() => download('sdf')}>SDF</button>
+            <button disabled={busy || !molecule} onClick={() => download('cml')}>CML</button>
             <button disabled={busy || !molecule} onClick={() => download('smi')}>SMILES</button>
             <button disabled={busy || !svg} onClick={() => download('svg')}>SVG</button>
           </div>

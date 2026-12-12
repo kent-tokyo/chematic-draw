@@ -1,6 +1,24 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+test('editor exports MOL V3000, SDF and CML', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  for (const [id, name, marker] of [
+    ['browser-export-mol-v3000', 'chematic-structure-v3000.mol', 'V3000'],
+    ['browser-export-sdf', 'chematic-structure.sdf', '$$$$'],
+    ['browser-export-cml', 'chematic-structure.cml', '<molecule'],
+  ]) {
+    const download = page.waitForEvent('download');
+    await page.getByTestId(id).click();
+    const result = await download;
+    expect(result.suggestedFilename()).toBe(name);
+    const path = await result.path();
+    expect(path).not.toBeNull();
+    expect(await readFile(path!, 'utf8')).toContain(marker);
+  }
+});
+
 test('reports blocked recovery storage and retries after it becomes available', async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { blockRecovery: boolean }).blockRecovery = !sessionStorage.getItem('recovery-storage-unblocked');
