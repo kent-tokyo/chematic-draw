@@ -130,7 +130,20 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
         }
         if (!cancelled) setRecoveryReady(true);
       } catch {
-        if (!cancelled) onStatus(ja ? '復旧データを読み込めませんでした' : 'Could not read recovery data');
+        if (!cancelled) {
+          const discard = window.confirm(ja
+            ? '復旧データを読み込めません。破棄して自動復旧を再開しますか？ キャンセルするとデータは保持されますが、自動復旧は停止します。'
+            : 'Recovery data could not be read. Discard it and enable automatic recovery? Cancel keeps the data but disables automatic recovery.');
+          if (discard) {
+            await browserDocumentHost.clearRecovery();
+            if (!cancelled) {
+              setRecoveryReady(true);
+              onStatus(ja ? '復旧データを破棄し、自動復旧を再開しました' : 'Recovery data discarded; automatic recovery enabled');
+            }
+          } else {
+            onStatus(ja ? '自動復旧は停止中です。セッションを保存してください。' : 'Automatic recovery is disabled; save your session.');
+          }
+        }
       }
     })();
     return () => { cancelled = true; };
@@ -165,7 +178,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     onNew();
     clearScheme();
     setSavedFingerprint(documentFingerprint({ atoms: [], bonds: [] }, null));
-    void browserDocumentHost.clearRecovery();
+    if (recoveryReady) void browserDocumentHost.clearRecovery();
     onStatus(ja ? '新しい分子' : 'New molecule');
   };
 
@@ -174,12 +187,12 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       const fileName = `chematic-${new Date().toISOString().slice(0, 10)}.schematic.json`;
       browserDocumentHost.download(fileName, serializeBrowserSession(molecule, scheme), 'application/json;charset=utf-8');
       setSavedFingerprint(fingerprint);
-      void browserDocumentHost.clearRecovery();
+      if (recoveryReady) void browserDocumentHost.clearRecovery();
       onStatus(ja ? 'セッションをダウンロードしました' : 'Session downloaded');
     } catch (error) {
       onStatus(`${ja ? '保存に失敗しました' : 'Save failed'}: ${error instanceof Error ? error.message : String(error)}`);
     }
-  }, [fingerprint, ja, molecule, onStatus, scheme]);
+  }, [fingerprint, ja, molecule, onStatus, recoveryReady, scheme]);
 
   useEffect(() => {
     const saveOnShortcut = (event: KeyboardEvent) => {

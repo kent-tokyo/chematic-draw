@@ -1,6 +1,45 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+test('preserves unreadable recovery until discarded and then resumes recovery', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('recovery-test-seeded')) {
+      localStorage.setItem('chematic-draw/browser-recovery-v1', '{invalid');
+      sessionStorage.setItem('recovery-test-seeded', 'yes');
+    }
+  });
+  let unreadablePrompts = 0;
+  let restorePrompts = 0;
+  page.on('dialog', async (dialog) => {
+    if (dialog.message().includes('Recovery data could not be read')) {
+      unreadablePrompts++;
+      if (unreadablePrompts === 1) await dialog.dismiss(); else await dialog.accept();
+    } else {
+      if (dialog.message().includes('Restore the previous browser session')) restorePrompts++;
+      await dialog.accept();
+    }
+  });
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await expect(page.getByRole('status')).toContainText('Automatic recovery is disabled', { timeout: 10000 });
+  const download = page.waitForEvent('download');
+  await page.getByTestId('browser-save').click();
+  await download;
+  await page.getByTestId('browser-new').click();
+  expect(await page.evaluate(() => localStorage.getItem('chematic-draw/browser-recovery-v1'))).toBe('{invalid');
+  await page.reload();
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await expect(page.getByRole('status')).toContainText('automatic recovery enabled', { timeout: 10000 });
+  await page.locator('.browser-smiles-menu summary').click();
+  await page.getByLabel('Enter SMILES').fill('CCO');
+  await page.getByRole('button', { name: 'Show structure' }).click();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');
+  await page.waitForTimeout(2500);
+  await page.reload();
+  await expect.poll(() => restorePrompts, { timeout: 10000 }).toBe(1);
+  await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');
+});
+
 test('keeps edits made while a file is loading when replacement is declined', async ({ page }) => {
   await page.goto('./?editor=1');
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
