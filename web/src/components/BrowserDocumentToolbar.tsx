@@ -242,12 +242,13 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       const session = file.name.toLowerCase().endsWith('.json') ? parseBrowserSession(content) : null;
       const loaded = session ? session.molecule : await parsePastedContent(content);
       if (!guardChangesDuringLoad(startedWith)) return;
+      const savedScheme = session ? session.scheme : savedFingerprint ? JSON.parse(savedFingerprint)[1] : null;
+      const loadedFingerprint = session?.desktopRecovery ? '' : documentFingerprint(loaded, savedScheme);
       onMoleculeLoaded(loaded, file.name);
       if (session) {
         if (session.scheme) loadScheme(session.scheme); else clearScheme();
       }
-      const savedScheme = session ? session.scheme : JSON.parse(savedFingerprint)[1];
-      setSavedFingerprint(session?.desktopRecovery ? '' : documentFingerprint(loaded, savedScheme));
+      setSavedFingerprint(loadedFingerprint);
       if (session?.desktopRecovery) {
         onStatus(ja ? 'デスクトップ版の復旧データを開きました。セッションを保存してください。' : 'Opened desktop recovery data. Save a session to keep it.');
       } else {

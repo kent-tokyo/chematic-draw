@@ -216,6 +216,10 @@ test('opens a desktop autosave snapshot and rejects malformed recovery data', as
   await input.setInputFiles({ name: 'bad-autosave.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ molecule: { atoms: [null], bonds: [] }, filePath: null })) });
   await expect(page.getByRole('status')).toContainText('Open failed');
   await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 6b');
+  await input.setInputFiles({ name: 'ethanol.smi', mimeType: 'text/plain', buffer: Buffer.from('CCO') });
+  await expect(page.getByRole('status')).toContainText('Opened ethanol.smi');
+  await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');
+  await expect(page.getByTestId('browser-save')).not.toContainText('*');
 });
 
 test('editor warns before exporting a drawing without its annotations', async ({ page }) => {
