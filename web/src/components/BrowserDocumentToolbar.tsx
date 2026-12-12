@@ -84,6 +84,12 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
   const [recoveryReady, setRecoveryReady] = useState(false);
   const isDirty = savedFingerprint !== fingerprint;
   const ja = language === 'ja';
+  const reportRecoveryFailure = useCallback(() => onStatus(ja
+    ? '自動復旧データを保存できません。セッションを保存してください。'
+    : 'Automatic recovery could not update browser storage. Save your session.'), [ja, onStatus]);
+  const clearRecoverySafely = useCallback(() => {
+    void browserDocumentHost.clearRecovery().catch(reportRecoveryFailure);
+  }, [reportRecoveryFailure]);
   const [compactToolbar, setCompactToolbar] = useState(() => window.matchMedia('(max-width: 900px)').matches);
   useEffect(() => {
     const query = window.matchMedia('(max-width: 900px)');
@@ -123,7 +129,8 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
               if (recovered.scheme) loadScheme(recovered.scheme); else clearScheme();
               onStatus(ja ? '前回のセッションを復元しました' : 'Previous session restored');
             } else {
-              await browserDocumentHost.clearRecovery();
+              try { await browserDocumentHost.clearRecovery(); }
+              catch { reportRecoveryFailure(); return; }
               onStatus(ja ? '復旧データを破棄しました' : 'Recovery discarded');
             }
           }
@@ -135,7 +142,8 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
             ? '復旧データを読み込めません。破棄して自動復旧を再開しますか？ キャンセルするとデータは保持されますが、自動復旧は停止します。'
             : 'Recovery data could not be read. Discard it and enable automatic recovery? Cancel keeps the data but disables automatic recovery.');
           if (discard) {
-            await browserDocumentHost.clearRecovery();
+            try { await browserDocumentHost.clearRecovery(); }
+            catch { reportRecoveryFailure(); return; }
             if (!cancelled) {
               setRecoveryReady(true);
               onStatus(ja ? '復旧データを破棄し、自動復旧を再開しました' : 'Recovery data discarded; automatic recovery enabled');
@@ -154,19 +162,20 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
   useEffect(() => {
     if (!recoveryReady) return;
     if (!isDirty) {
-      void browserDocumentHost.clearRecovery();
+      clearRecoverySafely();
       return;
     }
     const timeout = window.setTimeout(() => {
       try {
         const snapshot = serializeBrowserSession(molecule, scheme);
-        if (snapshot.length <= MAX_RECOVERY_TEXT_LENGTH) browserDocumentHost.writeRecovery(snapshot);
+        if (snapshot.length <= MAX_RECOVERY_TEXT_LENGTH) void browserDocumentHost.writeRecovery(snapshot).catch(reportRecoveryFailure);
+        else reportRecoveryFailure();
       } catch {
-        // Recovery is best effort; normal editing must continue if storage is full or blocked.
+        reportRecoveryFailure();
       }
     }, 2000);
     return () => window.clearTimeout(timeout);
-  }, [molecule, scheme, recoveryReady, isDirty]);
+  }, [molecule, scheme, recoveryReady, isDirty, clearRecoverySafely, reportRecoveryFailure]);
 
   const guardUnsaved = () => !isDirty || window.confirm(ja ? '未保存の変更を破棄しますか？' : 'Discard unsaved changes?');
   const guardChangesDuringLoad = (startedWith: string) => currentFingerprint.current === startedWith || window.confirm(ja
@@ -178,7 +187,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     onNew();
     clearScheme();
     setSavedFingerprint(documentFingerprint({ atoms: [], bonds: [] }, null));
-    if (recoveryReady) void browserDocumentHost.clearRecovery();
+    if (recoveryReady) clearRecoverySafely();
     onStatus(ja ? '新しい分子' : 'New molecule');
   };
 
@@ -187,12 +196,12 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       const fileName = `chematic-${new Date().toISOString().slice(0, 10)}.schematic.json`;
       browserDocumentHost.download(fileName, serializeBrowserSession(molecule, scheme), 'application/json;charset=utf-8');
       setSavedFingerprint(fingerprint);
-      if (recoveryReady) void browserDocumentHost.clearRecovery();
+      if (recoveryReady) clearRecoverySafely();
       onStatus(ja ? 'セッションをダウンロードしました' : 'Session downloaded');
     } catch (error) {
       onStatus(`${ja ? '保存に失敗しました' : 'Save failed'}: ${error instanceof Error ? error.message : String(error)}`);
     }
-  }, [fingerprint, ja, molecule, onStatus, recoveryReady, scheme]);
+  }, [clearRecoverySafely, fingerprint, ja, molecule, onStatus, recoveryReady, scheme]);
 
   useEffect(() => {
     const saveOnShortcut = (event: KeyboardEvent) => {

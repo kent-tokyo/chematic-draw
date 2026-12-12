@@ -37,6 +37,10 @@ The browser build is written to `web/dist`. See [Build](BUILD.md) for testing.
    MOL, or SMILES. Use the Reactions panel for reaction JSON
    or RXN, and the 3D panel for XYZ.
 
+The browser keeps a recovery copy of unsaved edits when local storage is
+available. Use **Save** for a session file you can keep and reopen; browser
+storage may be cleared or unavailable.
+
 ## Common tasks
 
 | Goal | Start here | Important boundary |

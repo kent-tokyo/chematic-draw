@@ -48,20 +48,31 @@ async function writeIndexedRecovery(text: string | null): Promise<void> {
 let recoveryWrites: Promise<void> = Promise.resolve();
 
 function queueRecoveryWrite(text: string | null): Promise<void> {
-  recoveryWrites = recoveryWrites.then(async () => {
+  const operation = recoveryWrites.then(async () => {
     try {
       if (typeof indexedDB !== 'undefined') {
         await writeIndexedRecovery(text);
-        try { window.localStorage.removeItem(BROWSER_RECOVERY_KEY); } catch { /* optional fallback */ }
+        try { window.localStorage.removeItem(BROWSER_RECOVERY_KEY); } catch {
+          // A readable stale fallback takes precedence on the next load.
+          let fallback: string | null;
+          try { fallback = window.localStorage.getItem(BROWSER_RECOVERY_KEY); }
+          catch { return; }
+          if (fallback !== null) throw new Error('Stale recovery fallback could not be cleared');
+        }
         return;
       }
     } catch { /* fall through to the small-storage fallback */ }
     try {
       if (text === null) window.localStorage.setItem(BROWSER_RECOVERY_KEY, RECOVERY_CLEARED);
       else window.localStorage.setItem(BROWSER_RECOVERY_KEY, text);
-    } catch { /* optional capability */ }
+    } catch {
+      throw new Error('Browser recovery storage is unavailable');
+    }
   });
-  return recoveryWrites;
+  // Keep later writes possible after a failure while reporting this failure
+  // to its caller.
+  recoveryWrites = operation.catch(() => {});
+  return operation;
 }
 
 export const browserDocumentHost: DocumentHost = {

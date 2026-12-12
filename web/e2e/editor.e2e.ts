@@ -1,6 +1,41 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+test('reports blocked recovery storage and retries after it becomes available', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { blockRecovery: boolean }).blockRecovery = !sessionStorage.getItem('recovery-storage-unblocked');
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (...args) {
+      if ((window as unknown as { blockRecovery: boolean }).blockRecovery) throw new Error('Storage blocked');
+      return open.apply(this, args);
+    };
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'chematic-draw/browser-recovery-v1' && (window as unknown as { blockRecovery: boolean }).blockRecovery) throw new Error('Storage blocked');
+      return setItem.call(this, key, value);
+    };
+  });
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.locator('.browser-smiles-menu summary').click();
+  await page.getByLabel('Enter SMILES').fill('CCO');
+  await page.getByRole('button', { name: 'Show structure' }).click();
+  await expect(page.getByRole('status')).toContainText('Automatic recovery could not update browser storage', { timeout: 10000 });
+  await page.evaluate(() => {
+    (window as unknown as { blockRecovery: boolean }).blockRecovery = false;
+    sessionStorage.setItem('recovery-storage-unblocked', 'yes');
+  });
+  await page.locator('.browser-smiles-menu summary').click();
+  await page.getByLabel('Enter SMILES').fill('N');
+  await page.getByRole('button', { name: 'Show structure' }).click();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('1a • 0b');
+  await page.waitForTimeout(2500);
+  await page.reload();
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await expect(page.getByTestId('toolbar-summary')).toContainText('1a • 0b');
+});
+
 test('preserves unreadable recovery until discarded and then resumes recovery', async ({ page }) => {
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('recovery-test-seeded')) {
