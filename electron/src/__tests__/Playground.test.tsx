@@ -1,9 +1,9 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Playground } from '../playground';
-import * as wasm from '../renderer/wasm/wasmBridge';
+import * as wasm from '../../../web/src/renderer/wasm/wasmBridge';
 
-jest.mock('../renderer/wasm/wasmBridge', () => ({
+jest.mock('../../../web/src/renderer/wasm/wasmBridge', () => ({
   initWasm: jest.fn(async () => undefined),
   parseMolecule: jest.fn((smiles: string) => {
     if (smiles === 'bad') throw new Error('invalid SMILES');

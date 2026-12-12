@@ -8,7 +8,7 @@ implementation differ.
 
 | Need | Read |
 |---|---|
-| Install, draw, save, export | [Quick Start](QUICK_START.md), then [Tutorial](TUTORIAL.md) |
+| Open, draw, save, export | [Quick Start](QUICK_START.md), then [Tutorial](TUTORIAL.md) |
 | Move from another editor | [Migration](MIGRATION.md), [Interop](INTEROP.md), and [Known Limitations](KNOWN_LIMITATIONS.md) |
 | Build, test, package, release | [Build](BUILD.md), [CI/CD](CI_CD.md), and [Contributing](../CONTRIBUTING.md) |
 | Assess a release boundary | [Release Readiness](RELEASE_READINESS.md) and [Security](../SECURITY.md) |
@@ -21,9 +21,8 @@ maintainer reference for public copy and metadata.
 
 ## Current release and development line
 
-Version `v1.0.16` (2026-12-06) pins `chematic` v1.2.11. CI checks that the
-app version agrees in `electron/package.json` and `crates/chem-wasm/Cargo.toml`.
-See the [changelog](../CHANGELOG.md) for release history.
+The browser development line uses `chematic` v1.3.4. The `v1.0.16` desktop
+release uses v1.2.11. See the [changelog](../CHANGELOG.md) for release history.
 
 ## Boundaries to read before relying on an output
 
@@ -31,20 +30,21 @@ See the [changelog](../CHANGELOG.md) for release history.
   presentation models.
 - Reaction diagnostics report structural consistency, not a proven mechanism,
   full stoichiometry, or product prediction.
-- PubChem is a networked exact InChIKey lookup. ChemSpider is desktop-only and
-  opt-in. The rest of the core editing workflow is local-first.
+- PubChem is an explicit networked exact InChIKey lookup. Core editing runs
+  locally in the browser.
 - NMR accepts generic JSON and Bruker 1D peak lists; raw FID, prediction, and
   automatic assignment are outside the documented workflow.
 
 ## Development
 
-Run application commands from `electron/`:
+Run browser application commands from `web/`:
 
 ```bash
-npm run verify:candidate # normal local candidate gate
-npm run package          # required before Electron smoke
-npm run test:e2e:electron
+npm ci
+npm run build:wasm
+npm run build
+npm run test:e2e
 ```
 
-For focused commands and outputs, see [Build](BUILD.md). Rebuild WASM after a
-Rust change; browser E2E does not cover main-process or preload behavior.
+For prerequisites and focused commands, see [Build](BUILD.md). Rebuild WASM
+after a Rust change.

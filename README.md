@@ -6,19 +6,20 @@
 [![Release](https://img.shields.io/github/v/release/kent-tokyo/chematic-draw?display_name=tag&sort=semver)](https://github.com/kent-tokyo/chematic-draw/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-documentation-2563eb)](docs/README.md)
 
-An open-source, offline-first chemical structure editor for Windows, macOS,
-and Linux. Draw molecules and reaction schemes, inspect local chemistry data,
-and export figures or structure files without an account or required cloud
-service. The desktop app uses Electron and React; chemistry runs locally in
-the Rust/WASM bridge at [`crates/chem-wasm`](crates/chem-wasm).
+The next major release will run in the browser. Desktop development and distribution will end with the 1.x series. Save your work as a session bundle or an appropriate structure or reaction file for migration.
+
+An open-source browser application for viewing, converting, and editing
+chemical structures. Enter SMILES or open a structure file, then export or
+continue editing. Chemistry runs locally through the Rust/WASM bridge at
+[`crates/chem-wasm`](crates/chem-wasm).
 
 chematic-draw is production-oriented for its documented workflows. It is a
 practical option for students, researchers, teachers, and developers who need
 everyday structure drawing, exchange, or review while keeping format and
 presentation limits explicit.
 
-Try the browser-only [Playground](https://kent-tokyo.github.io/chematic-draw/playground/),
-or download the desktop app from [GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases).
+Open the [browser application](https://kent-tokyo.github.io/chematic-draw/).
+Desktop releases from the 1.x series remain available on [GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases).
 
 ## What you can do
 
@@ -32,7 +33,7 @@ or download the desktop app from [GitHub Releases](https://github.com/kent-tokyo
 - Exchange SMILES, MOL V2000/V3000, SDF, CML, supported-subset CDXML, RXN,
   reaction JSON, SVG, PNG, PDF, and session bundles with explicit loss warnings.
 - Use English, Japanese, or Simplified Chinese UI with dark mode. PubChem is
-  an explicit network lookup; ChemSpider is an opt-in desktop-host integration.
+  an explicit network lookup.
 
 ## Moving a ChemDraw workflow
 
@@ -51,17 +52,18 @@ before moving a production corpus.
 
 ## Start developing
 
+To build the browser application, install Node.js 24+, Rust, the
+`wasm32-unknown-unknown` target, and `wasm-pack`, then run:
+
 ```bash
-git clone https://github.com/kent-tokyo/chematic-draw.git
-cd chematic-draw/electron
-npm install
+cd web
+npm ci
 npm run build:wasm
-npm start
+npm run build
 ```
 
-Node.js 24+, Rust, the `wasm32-unknown-unknown` target, and `wasm-pack` are
-required. See [Quick Start](docs/QUICK_START.md) to install a release and
-[Build](docs/BUILD.md) for development, testing, and packaging.
+The output is in `web/dist`. See [Quick Start](docs/QUICK_START.md) and
+[Build](docs/BUILD.md) for usage and testing.
 
 ## Documentation and current development line
 
@@ -71,5 +73,6 @@ Electron-free embedding package are documented in
 [`packages/chematic-contract`](packages/chematic-contract/README.md) and
 [`packages/chematic-web`](packages/chematic-web/README.md).
 
-Version `v1.0.16` uses `chematic` v1.2.11. The app is MIT-licensed. See
+Version `v1.0.16` uses `chematic` v1.2.11. This development branch uses
+`chematic` v1.3.4. The app is MIT-licensed. See
 [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) for project policy.

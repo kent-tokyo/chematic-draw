@@ -4,24 +4,13 @@ on:
   push:
     branches: [main]
     paths:
+      - 'index.html'
       - 'playground/**'
-      - 'electron/src/playground.tsx'
-      - 'electron/src/index.css'
-      - 'electron/src/renderer.tsx'
-      - 'electron/src/renderer/**'
-      - 'electron/src/engineMetadata.ts'
-      - 'electron/e2e/playground/**'
-      - 'electron/e2e/renderer/**'
-      - 'electron/playwright.playground.config.ts'
-      - 'electron/scripts/serve-playground.mjs'
+      - 'web/**'
       - 'packages/**'
-      - 'electron/src/renderer/wasm/**'
       - 'crates/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
-      - 'electron/package.json'
-      - 'electron/package-lock.json'
-      - 'electron/vite.renderer.config.mjs'
       - '.github/workflows/playground-pages.yml'
   workflow_dispatch:
 
@@ -46,24 +35,30 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: electron/package-lock.json
+          cache-dependency-path: web/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
       - run: cargo install wasm-pack --version 0.13.1 --locked
       - run: npm ci
-        working-directory: electron
-      - run: npx playwright install --with-deps chromium
-        working-directory: electron
-      - run: npm run build:wasm:release
-        working-directory: electron
-      - run: npm run test:e2e:playground
-        working-directory: electron
+        working-directory: web
+      - run: npx playwright install --with-deps chromium firefox webkit
+        working-directory: web
+      - run: npm run build:wasm
+        working-directory: web
+      - run: npm run lint
+        working-directory: web
+      - run: npm run typecheck
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - run: npm run test:e2e
+        working-directory: web
       # v5 still declares node20; this official main SHA declares node24.
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: electron/site
+          path: web/dist
 
   deploy:
     needs: build

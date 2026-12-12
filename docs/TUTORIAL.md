@@ -1,6 +1,6 @@
 # User tutorial
 
-This is the shortest path through the supported desktop workflow. The editor
+This is the shortest path through the browser editor. The editor
 is production-oriented for the workflows documented here; review
 [Known Limitations](KNOWN_LIMITATIONS.md) before using an output as publication
 or interchange evidence.
@@ -12,7 +12,7 @@ or interchange evidence.
    undoes the previous document action.
 3. Open Templates to insert one of 55 categorized structures, by click at the
    viewport center or drag at a chosen position.
-4. Use **File → Open** for SMILES, MOL, SDF, CML, or the supported CDXML
+4. Use **Open** for SMILES, MOL, SDF, CML, or the supported CDXML
    subset. Keep the original CDXML when presentation fidelity matters.
 
 The right sidebar provides editable selection properties, query constraints,
@@ -20,8 +20,8 @@ stereo tools, reactions, analysis panels, 3D, NMR, and database tools.
 
 ## Save and export
 
-Use **File → Save/Save As** for a document, and **File → Export** for SVG,
-PNG, PDF, MOL, SMILES, or session JSON. Loss warnings are intentional: accept
+Use **Save** for a browser session, and **Export** for SVG,
+PNG, PDF, MOL, or SMILES. Loss warnings are intentional: accept
 them only when the projection is suitable for your workflow. Export reaction
 schemes as JSON to preserve steps, agents, coefficients, and provenance; RXN
 V2000 is only a one-step, loss-aware interchange.
@@ -42,9 +42,7 @@ stoichiometry, or product prediction.
 - **NMR:** load generic JSON or a Bruker 1D peak list, validate it, then add
   manual assignments and notes. Prediction, automatic assignment, raw FID,
   processed spectra, and other vendor formats are outside scope.
-- **Database:** PubChem performs an explicit exact lookup. ChemSpider is an
-  Electron-only, opt-in name lookup, enabled only by a host configuration;
-  browser builds leave it disabled.
+- **Database:** PubChem performs an explicit exact lookup over the network.
 
 See [Quick Start](QUICK_START.md#essential-shortcuts) for shortcuts,
 [Migration](MIGRATION.md) for an editor-to-editor task map, and

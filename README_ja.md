@@ -4,17 +4,17 @@
 [![Release](https://img.shields.io/github/v/release/kent-tokyo/chematic-draw?display_name=tag&sort=semver)](https://github.com/kent-tokyo/chematic-draw/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-documentation-2563eb)](docs/README.md)
 
-Windows・macOS・Linux向けの、オープンソースかつオフラインファーストの
-化学構造式エディタです。分子・反応スキームを描き、ローカルで化学情報を確認し、
-図や構造ファイルとして出力できます。アカウントや必須クラウドサービスは不要です。
-デスクトップアプリはElectronとReact、化学処理は
-[`crates/chem-wasm`](crates/chem-wasm)のRust/WASMブリッジで動作します。
+次期メジャーバージョンはブラウザ版となり、デスクトップ版の開発・配布は1.xで終了します。移行に備え、作業内容をセッションファイルや対応する構造・反応ファイルとして保存してください。
+
+ブラウザで化学構造式を表示・変換・編集できるオープンソースのアプリです。
+SMILESを入力するか構造ファイルを開き、そのまま書き出しや編集に進めます。
+化学処理は[`crates/chem-wasm`](crates/chem-wasm)のRust/WASMブリッジを使い、端末内で実行します。
 
 対応範囲を明示したワークフローでは、実務的に利用できるプロダクトです。日常的な
 構造式作図、ファイル交換、確認作業を、ChemDrawなどから無理なく移行できます。
 
-インストールせずに試すには[Playground](https://kent-tokyo.github.io/chematic-draw/playground/)、
-デスクトップ版は[GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases)から利用できます。
+インストール不要の[ブラウザ版](https://kent-tokyo.github.io/chematic-draw/)を利用できます。
+1.x のデスクトップ版は[GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases)からダウンロードできます。
 
 ## できること
 
@@ -24,8 +24,7 @@ Windows・macOS・Linux向けの、オープンソースかつオフラインフ
 - 反応スキーム、機構矢印、係数、条件の編集と、構造的一貫性診断、複数反応物SMIRKS実行
 - SMILES、MOL V2000/V3000、SDF、CML、対応CDXML、RXN、反応JSON、SVG、PNG、PDF、
   session bundleの入出力。情報が失われる場合は明示します。
-- 日本語・英語・簡体字中国語、ダークモード。PubChemは明示的なネットワーク検索、
-  ChemSpiderはデスクトップホストで任意設定する連携です。
+- 日本語・英語・簡体字中国語、ダークモード。PubChemは明示的なネットワーク検索です。
 
 ## ChemDrawワークフローの移行
 
@@ -44,14 +43,14 @@ Windows・macOS・Linux向けの、オープンソースかつオフラインフ
 
 ```bash
 git clone https://github.com/kent-tokyo/chematic-draw.git
-cd chematic-draw/electron
-npm install
+cd chematic-draw/web
+npm ci
 npm run build:wasm
-npm start
+npm run build
 ```
 
 Node.js 24+、Rust、`wasm32-unknown-unknown` target、`wasm-pack`が必要です。
-リリース版の導入は[Quick Start](docs/QUICK_START.md)、開発・テスト・パッケージ化は
+使い方は[Quick Start](docs/QUICK_START.md)、開発・テストは
 [Build](docs/BUILD.md)を参照してください。
 
 ## 文書と開発系列

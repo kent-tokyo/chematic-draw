@@ -1,0 +1,320 @@
+{
+  "schema": "chematic-draw/reaction-document",
+  "schema_version": 2,
+  "version": "1.0",
+  "exportDate": "2026-12-11T23:31:06.585Z",
+  "scheme": {
+    "id": "legacy-scheme",
+    "title": "Desktop migration",
+    "description": "Two steps",
+    "currentStepIndex": 0,
+    "viewMode": "scheme",
+    "steps": [
+      {
+        "id": "step-1",
+        "reactants": [
+          {
+            "atoms": [
+              {
+                "id": 0,
+                "element": "C",
+                "x": 0,
+                "y": 0,
+                "charge": 0,
+                "atom_map": 0
+              },
+              {
+                "id": 1,
+                "element": "O",
+                "x": 1.2,
+                "y": 0,
+                "charge": 0,
+                "atom_map": 0
+              }
+            ],
+            "bonds": [
+              {
+                "id": 2,
+                "from": 0,
+                "to": 1,
+                "order": 1,
+                "stereo": 0
+              }
+            ],
+            "drawing": {
+              "texts": [
+                {
+                  "id": "t1",
+                  "x": 2,
+                  "y": 3,
+                  "text": "heat"
+                }
+              ],
+              "arrows": [],
+              "brackets": []
+            }
+          }
+        ],
+        "products": [
+          {
+            "atoms": [
+              {
+                "id": 0,
+                "element": "C",
+                "x": 0,
+                "y": 0,
+                "charge": 0,
+                "atom_map": 0
+              },
+              {
+                "id": 1,
+                "element": "O",
+                "x": 1.2,
+                "y": 0,
+                "charge": 0,
+                "atom_map": 0
+              }
+            ],
+            "bonds": [
+              {
+                "id": 2,
+                "from": 0,
+                "to": 1,
+                "order": 1,
+                "stereo": 0
+              }
+            ],
+            "drawing": {
+              "texts": [
+                {
+                  "id": "t1",
+                  "x": 2,
+                  "y": 3,
+                  "text": "heat"
+                }
+              ],
+              "arrows": [],
+              "brackets": []
+            }
+          }
+        ],
+        "arrows": [],
+        "mechanismType": "sn2",
+        "conditions": {
+          "temperature": "RT"
+        },
+        "arrowType": "single",
+        "reactantCoefficients": [
+          2
+        ],
+        "productCoefficients": [
+          1
+        ]
+      },
+      {
+        "id": "step-2",
+        "reactants": [
+          {
+            "atoms": [
+              {
+                "id": 0,
+                "element": "C",
+                "x": 0,
+                "y": 0,
+                "charge": 0,
+                "atom_map": 0
+              },
+              {
+                "id": 1,
+                "element": "O",
+                "x": 1.2,
+                "y": 0,
+                "charge": 0,
+                "atom_map": 0
+              }
+            ],
+            "bonds": [
+              {
+                "id": 2,
+                "from": 0,
+                "to": 1,
+                "order": 1,
+                "stereo": 0
+              }
+            ],
+            "drawing": {
+              "texts": [
+                {
+                  "id": "t1",
+                  "x": 2,
+                  "y": 3,
+                  "text": "heat"
+                }
+              ],
+              "arrows": [],
+              "brackets": []
+            }
+          }
+        ],
+        "products": [
+          {
+            "atoms": [
+              {
+                "id": 0,
+                "element": "C",
+                "x": 0,
+                "y": 0,
+                "charge": 0,
+                "atom_map": 0
+              },
+              {
+                "id": 1,
+                "element": "O",
+                "x": 1.2,
+                "y": 0,
+                "charge": 0,
+                "atom_map": 0
+              }
+            ],
+            "bonds": [
+              {
+                "id": 2,
+                "from": 0,
+                "to": 1,
+                "order": 1,
+                "stereo": 0
+              }
+            ],
+            "drawing": {
+              "texts": [
+                {
+                  "id": "t1",
+                  "x": 2,
+                  "y": 3,
+                  "text": "heat"
+                }
+              ],
+              "arrows": [],
+              "brackets": []
+            }
+          }
+        ],
+        "arrows": [],
+        "mechanismType": "sn2",
+        "conditions": {
+          "temperature": "RT"
+        },
+        "arrowType": "single",
+        "reactantCoefficients": [
+          2
+        ],
+        "productCoefficients": [
+          1
+        ]
+      }
+    ]
+  },
+  "analysis": {
+    "atomMappings": null,
+    "reactionClassification": null,
+    "greenMetrics": null,
+    "reactionDiagnostics": {
+      "status": "not_verified",
+      "issues": [
+        "Step 1: atom counts differ between authored reactants and products.",
+        "Step 1: atom mapping is incomplete or inconsistent.",
+        "Step 2: atom counts differ between authored reactants and products.",
+        "Step 2: atom mapping is incomplete or inconsistent."
+      ],
+      "stepResults": [
+        {
+          "stepIndex": 0,
+          "status": "not_verified",
+          "atomCount": {
+            "reactants": 2,
+            "products": 2
+          },
+          "atomBalance": {
+            "balanced": false,
+            "differences": [
+              "C: 1 extra on reactants",
+              "O: 1 extra on reactants"
+            ],
+            "chargeDifference": 0
+          },
+          "chargeBalance": {
+            "balanced": true,
+            "difference": 0
+          },
+          "mapping": {
+            "complete": false,
+            "mappedAtomCount": 0,
+            "duplicateMapNumbers": [],
+            "unmatchedMapNumbers": []
+          }
+        },
+        {
+          "stepIndex": 1,
+          "status": "not_verified",
+          "atomCount": {
+            "reactants": 2,
+            "products": 2
+          },
+          "atomBalance": {
+            "balanced": false,
+            "differences": [
+              "C: 1 extra on reactants",
+              "O: 1 extra on reactants"
+            ],
+            "chargeDifference": 0
+          },
+          "chargeBalance": {
+            "balanced": true,
+            "difference": 0
+          },
+          "mapping": {
+            "complete": false,
+            "mappedAtomCount": 0,
+            "duplicateMapNumbers": [],
+            "unmatchedMapNumbers": []
+          }
+        }
+      ],
+      "atomBalance": {
+        "balanced": false,
+        "differences": [
+          "Step 1: C: 1 extra on reactants",
+          "Step 1: O: 1 extra on reactants",
+          "Step 2: C: 1 extra on reactants",
+          "Step 2: O: 1 extra on reactants"
+        ]
+      },
+      "chargeBalance": {
+        "balanced": true,
+        "difference": 0
+      },
+      "continuity": {
+        "valid": true,
+        "issues": [],
+        "boundaries": [
+          {
+            "fromStep": 1,
+            "toStep": 2,
+            "matchedMoleculeCount": 1
+          }
+        ]
+      },
+      "mapping": {
+        "complete": false,
+        "duplicateMapNumbers": [],
+        "unmatchedMapNumbers": []
+      }
+    }
+  },
+  "provenance": {
+    "source_format": "reaction-document-json",
+    "operation": "export-reaction-document",
+    "engine": "chematic 1.2.11",
+    "result_hash": "fnv1a-32:6c155b2f"
+  }
+}

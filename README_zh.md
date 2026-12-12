@@ -4,16 +4,17 @@
 [![Release](https://img.shields.io/github/v/release/kent-tokyo/chematic-draw?display_name=tag&sort=semver)](https://github.com/kent-tokyo/chematic-draw/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-documentation-2563eb)](docs/README.md)
 
-面向 Windows、macOS 和 Linux 的开源、离线优先化学结构式编辑器。无需账号或强制云服务，
-即可绘制分子和反应方案、在本地查看化学信息，并导出图形或结构文件。桌面应用使用
-Electron 和 React；化学操作由 [`crates/chem-wasm`](crates/chem-wasm) 的 Rust/WASM
-桥接层执行。
+下一个主要版本将在浏览器中运行，桌面版的开发和发布将在 1.x 系列结束。请将工作保存为会话文件或适当的结构、反应文件，以便迁移。
+
+可在浏览器中查看、转换和编辑化学结构的开源应用。输入 SMILES 或打开结构文件后，
+即可导出或继续编辑。化学操作通过 [`crates/chem-wasm`](crates/chem-wasm) 的
+Rust/WASM 桥接层在本地执行。
 
 对于已文档化的工作流，这是面向生产使用的编辑器。它适合日常结构式绘制、文件交换和
 复核，也支持从 ChemDraw 等编辑器逐步迁移，同时明确保留格式和排版边界。
 
-可先使用浏览器版[Playground](https://kent-tokyo.github.io/chematic-draw/playground/)，
-桌面版可从[GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases)下载。
+无需安装即可使用[浏览器版](https://kent-tokyo.github.io/chematic-draw/)。
+1.x 系列桌面版可从 [GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases)下载。
 
 ## 可以做什么
 
@@ -23,7 +24,7 @@ Electron 和 React；化学操作由 [`crates/chem-wasm`](crates/chem-wasm) 的 
 - 编辑反应方案、机理箭头、系数和条件；查看结构一致性诊断并运行有界多反应物 SMIRKS。
 - 导入或导出 SMILES、MOL V2000/V3000、SDF、CML、支持子集 CDXML、RXN、反应 JSON、
   SVG、PNG、PDF 和 session bundle；发生信息损失时会明确提示。
-- 提供英文、日文、简体中文和深色模式。PubChem 是显式网络查询；ChemSpider 是桌面宿主可选集成。
+- 提供英文、日文、简体中文和深色模式。PubChem 查询需要网络连接。
 
 ## 迁移 ChemDraw 工作流
 
@@ -42,14 +43,14 @@ Electron 和 React；化学操作由 [`crates/chem-wasm`](crates/chem-wasm) 的 
 
 ```bash
 git clone https://github.com/kent-tokyo/chematic-draw.git
-cd chematic-draw/electron
-npm install
+cd chematic-draw/web
+npm ci
 npm run build:wasm
-npm start
+npm run build
 ```
 
 需要 Node.js 24+、Rust、`wasm32-unknown-unknown` target 和 `wasm-pack`。
-安装发布版请看[Quick Start](docs/QUICK_START.md)；开发、测试和打包请看
+使用方法请看[Quick Start](docs/QUICK_START.md)；开发和测试请看
 [Build](docs/BUILD.md)。
 
 ## 文档和开发分支

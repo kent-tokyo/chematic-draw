@@ -7,8 +7,9 @@ evidence that a GitHub release, Pages deployment, or signed artifact exists.
 
 | Workflow | Trigger | What it proves |
 |---|---|---|
-| `test.yml` | push and pull request | configuration, lint/typecheck, unit/coverage, renderer E2E, packaged Electron smoke, and performance jobs |
-| `build.yml` | `main`, `v*` tag, dispatch | candidate gate, Linux/macOS/Windows Forge builds, checksums, and tagged release path |
+| `test.yml` | push and pull request | configuration, lint/typecheck, unit/coverage, browser E2E, and performance jobs |
+| `build.yml` | `v1.*` tag or dispatch | legacy 1.x desktop release path |
+| `web-release.yml` | `v*` tag after 1.x | version check, browser build, typecheck, runtime audit, unit and performance tests, browser tests, and release record |
 | `playground-pages.yml` | Playground-relevant push or dispatch | built static Playground deployment |
 | `nightly.yml` | scheduled or dispatch | build, runtime/development audits, dependency report, SBOM, and license artifacts |
 
@@ -18,14 +19,15 @@ checks workflow/version invariants locally before the wider candidate gate.
 ## Local sequence
 
 ```bash
-cd electron
-npm run verify:candidate
-npm run package
-npm run test:e2e:electron
+cd web
+npm ci
+npm run check:ci-config
+npm run build:wasm
+npm run lint
+npm run typecheck
+npm run build
+npm run test:e2e
 ```
-
-Use `npm run verify:ci` when changing workflow-facing configuration. Package
-before Electron smoke; renderer E2E alone cannot validate main/preload IPC.
 
 ## Release sequence
 
@@ -33,13 +35,10 @@ before Electron smoke; renderer E2E alone cannot validate main/preload IPC.
 2. Run the local candidate gate and review `git diff --check`.
 3. Commit the release snapshot and create its matching `vX.Y.Z` tag.
 4. Push commit and tag, then inspect the exact GitHub Actions run.
-5. Confirm uploaded artifacts, checksums, release record, and (when relevant)
-   the deployed Playground commit.
+5. Confirm the release record and the deployed browser application commit.
 
-Forge produces `.deb`/`.rpm` on Linux, `.zip` on macOS, and Squirrel `.exe`/
-`.nupkg` on Windows. Locally produced artifacts are unsigned. Checksums prove
-integrity, not publisher identity; signing/notarization require repository
-secrets and a separate platform verification.
+The `v1.*` workflow retains its legacy desktop packaging path. Later release
+tags use the browser workflow and do not produce desktop installers.
 
 ## Failure handling
 
