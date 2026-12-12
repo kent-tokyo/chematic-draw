@@ -11,12 +11,11 @@ const contentTypes = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascr
 
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url ?? '/', `http://${request.headers.host ?? 'localhost'}`).pathname;
-  const relativePath = pathname.replace(/^\/chematic-draw\/playground\/?/, '')
-    ? pathname.replace(/^\/chematic-draw\/playground\/?/, '')
-    : 'playground/index.html';
-  const candidate = pathname.startsWith('/chematic-draw/assets/')
-    ? join(root, 'assets', pathname.slice('/chematic-draw/assets/'.length))
-    : join(root, relativePath);
+  if (!pathname.startsWith('/chematic-draw/')) { response.writeHead(404); response.end('Not found'); return; }
+  const relativePath = pathname.slice('/chematic-draw/'.length);
+  const candidate = join(root, !relativePath ? 'index.html'
+    : relativePath === 'playground/' || relativePath === 'playground' ? 'playground/index.html'
+      : relativePath);
   const filePath = normalize(candidate);
   if (!filePath.startsWith(root)) { response.writeHead(403); response.end('Forbidden'); return; }
   try {

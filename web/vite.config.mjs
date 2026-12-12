@@ -22,7 +22,7 @@ export default defineConfig({
   build: {
     outDir: resolve(webDir, 'dist'),
     emptyOutDir: true,
-    rollupOptions: { input: resolve(webDir, '../playground/index.html') },
+    rollupOptions: { input: [resolve(webDir, '../index.html'), resolve(webDir, '../playground/index.html')] },
     target: ['chrome111', 'firefox128', 'safari16.4'],
   },
 });

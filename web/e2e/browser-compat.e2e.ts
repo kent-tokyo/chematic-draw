@@ -1,6 +1,16 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+test('site root opens the browser viewer', async ({ page }) => {
+  await page.goto('/chematic-draw/');
+  await expect(page).toHaveTitle('chematic-draw');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+  const viewer = page.getByTestId('browser-viewer');
+  await viewer.getByLabel('SMILES', { exact: true }).fill('CCO');
+  await viewer.getByRole('button', { name: 'Show structure' }).click();
+  await expect(viewer.locator('.browser-viewer-preview svg')).toBeVisible();
+});
+
 test('local structure operations make no external requests', async ({ page }) => {
   const externalRequests: string[] = [];
   page.on('request', (request) => {

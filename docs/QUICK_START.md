@@ -1,6 +1,6 @@
 # Quick start
 
-Open the [browser application](https://kent-tokyo.github.io/chematic-draw/playground/).
+Open the [browser application](https://kent-tokyo.github.io/chematic-draw/).
 Enter SMILES or choose a MOL or SDF file to display a structure. Use **Edit
 structure** to continue in the editor. **Open editor** opens the workspace
 directly.

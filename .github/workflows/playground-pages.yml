@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'index.html'
       - 'playground/**'
       - 'web/**'
       - 'packages/**'

@@ -18,7 +18,7 @@ practical option for students, researchers, teachers, and developers who need
 everyday structure drawing, exchange, or review while keeping format and
 presentation limits explicit.
 
-Open the [browser application](https://kent-tokyo.github.io/chematic-draw/playground/).
+Open the [browser application](https://kent-tokyo.github.io/chematic-draw/).
 Desktop releases from the 1.x series remain available on [GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases).
 
 ## What you can do

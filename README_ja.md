@@ -13,8 +13,8 @@ SMILESを入力するか構造ファイルを開き、そのまま書き出し�
 対応範囲を明示したワークフローでは、実務的に利用できるプロダクトです。日常的な
 構造式作図、ファイル交換、確認作業を、ChemDrawなどから無理なく移行できます。
 
-インストールせずに試すには[Playground](https://kent-tokyo.github.io/chematic-draw/playground/)、
-デスクトップ版は[GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases)から利用できます。
+インストール不要の[ブラウザ版](https://kent-tokyo.github.io/chematic-draw/)を利用できます。
+1.x のデスクトップ版は[GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases)からダウンロードできます。
 
 ## できること
 

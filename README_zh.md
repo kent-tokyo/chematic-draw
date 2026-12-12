@@ -13,8 +13,8 @@ Rust/WASM 桥接层在本地执行。
 对于已文档化的工作流，这是面向生产使用的编辑器。它适合日常结构式绘制、文件交换和
 复核，也支持从 ChemDraw 等编辑器逐步迁移，同时明确保留格式和排版边界。
 
-可先使用浏览器版[Playground](https://kent-tokyo.github.io/chematic-draw/playground/)，
-桌面版可从[GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases)下载。
+无需安装即可使用[浏览器版](https://kent-tokyo.github.io/chematic-draw/)。
+1.x 系列桌面版可从 [GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases)下载。
 
 ## 可以做什么
 
