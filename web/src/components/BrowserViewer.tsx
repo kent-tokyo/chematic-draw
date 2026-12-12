@@ -3,6 +3,7 @@ import type { MoleculeDto } from '../renderer/store/types';
 import { parsePastedContent } from '../renderer/lib/clipboard';
 import { browserDocumentHost } from '../lib/documentHost';
 import { confirmBrowserExport } from '../lib/confirmExport';
+import { confirmStructureImport } from '../lib/confirmImport';
 import * as wasm from '../renderer/wasm/wasmBridge';
 
 interface Props {
@@ -25,6 +26,7 @@ export function BrowserViewer({ ready, language, onLanguageChange, onEdit }: Pro
   }, [molecule]);
 
   const showStructure = async (text: string, selectedRecord: { index: number; total: number } | null = null) => {
+    if (!confirmStructureImport(text, language)) return;
     setBusy(true);
     try {
       const parsed = await parsePastedContent(text);

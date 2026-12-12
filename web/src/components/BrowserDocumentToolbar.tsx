@@ -6,6 +6,7 @@ import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
 import * as wasmBridge from '../renderer/wasm/wasmBridge';
 import { browserDocumentHost } from '../lib/documentHost';
 import { confirmBrowserExport } from '../lib/confirmExport';
+import { confirmStructureImport } from '../lib/confirmImport';
 import { svgToPngBase64 } from '../renderer/lib/svgToPng';
 import { svgToPdfBase64 } from '../renderer/lib/svgToPdf';
 import { useUIStore } from '../renderer/store/uiStore';
@@ -240,6 +241,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
           : 'SDF properties are not imported into the editor. Open the molecule?')) return;
       }
       const session = file.name.toLowerCase().endsWith('.json') ? parseBrowserSession(content) : null;
+      if (!session && !confirmStructureImport(content, language)) return;
       const loaded = session ? session.molecule : await parsePastedContent(content);
       if (!guardChangesDuringLoad(startedWith)) return;
       const savedScheme = session ? session.scheme : savedFingerprint ? JSON.parse(savedFingerprint)[1] : null;
@@ -269,6 +271,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     event.preventDefault();
     const text = smilesInput.trim();
     if (!text || loadingSmiles || !guardUnsaved()) return;
+    if (!confirmStructureImport(text, language)) return;
     const startedWith = currentFingerprint.current;
     setLoadingSmiles(true);
     try {

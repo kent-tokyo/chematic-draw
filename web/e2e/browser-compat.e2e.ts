@@ -119,6 +119,7 @@ test('SMILES export warns before losing a generic query label', async ({ page })
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
   const viewer = page.getByTestId('browser-viewer');
   const cdxml = await readFile(new URL('../src/__tests__/fixtures/chemdraw-cdxml/qatom_MH.cdxml', import.meta.url));
+  page.once('dialog', (dialog) => void dialog.accept());
   await viewer.locator('input[type="file"]').setInputFiles({ name: 'query.cdxml', mimeType: 'application/xml', buffer: cdxml });
   await expect(viewer.getByRole('button', { name: 'SMILES', exact: true })).toBeEnabled();
   let warning = '';
@@ -131,6 +132,28 @@ test('SMILES export warns before losing a generic query label', async ({ page })
   const path = await (await download).path();
   expect(path).not.toBeNull();
   expect(await readFile(path!, 'utf8')).toContain('[*]');
+});
+
+test('viewer warns before importing CDXML document content', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+  const viewer = page.getByTestId('browser-viewer');
+  await viewer.getByLabel('SMILES', { exact: true }).fill('CCO');
+  await viewer.getByRole('button', { name: 'Show structure' }).click();
+  const preview = viewer.locator('.browser-viewer-preview svg');
+  await expect(preview).toBeVisible();
+  const original = await preview.evaluate((svg) => svg.outerHTML);
+  const cdxml = await readFile(new URL('../src/__tests__/fixtures/chemdraw-cdxml/qatom_MH.cdxml', import.meta.url));
+  const file = { name: 'query.cdxml', mimeType: 'application/xml', buffer: cdxml };
+  page.once('dialog', async (dialog) => {
+    expect(dialog.message()).toContain('Page text, arrows, layout');
+    await dialog.dismiss();
+  });
+  await viewer.locator('input[type="file"]').setInputFiles(file);
+  await expect(preview).toHaveJSProperty('outerHTML', original);
+  page.once('dialog', (dialog) => void dialog.accept());
+  await viewer.locator('input[type="file"]').setInputFiles(file);
+  await expect.poll(() => preview.evaluate((svg) => svg.outerHTML)).not.toBe(original);
 });
 
 test('viewer opens MOL and transfers the structure to the editor', async ({ page }) => {

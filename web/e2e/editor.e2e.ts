@@ -1,6 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+test('editor keeps its document when CDXML import is cancelled', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 6b');
+  const cdxml = await readFile(new URL('../src/__tests__/fixtures/chemdraw-cdxml/qatom_MH.cdxml', import.meta.url));
+  page.once('dialog', async (dialog) => {
+    expect(dialog.message()).toContain('Page text, arrows, layout');
+    await dialog.dismiss();
+  });
+  await page.getByTestId('browser-open-input').setInputFiles({ name: 'query.cdxml', mimeType: 'application/xml', buffer: cdxml });
+  await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 6b');
+});
+
 test('editor exports MOL V3000, SDF and CML', async ({ page }) => {
   await page.goto('./?editor=1');
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });

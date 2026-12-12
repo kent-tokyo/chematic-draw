@@ -24,6 +24,10 @@ The browser's CML writer does not retain stereo bond information or atom map
 numbers. It warns when the current molecule contains either. CML wildcard
 loss is also confirmed before export.
 
+Browser CDXML import flattens the molecular fragments into the editor. It
+does not retain the page layout, text, arrows, or other document content, and
+asks for confirmation before importing.
+
 Browser session downloads use a separate `chematic-draw/browser-session` envelope
 that contains the molecule session and the current reaction document. The browser
 also reads the earlier molecule-only session bundles. Desktop 1.x does not read
