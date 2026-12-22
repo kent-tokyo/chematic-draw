@@ -5,6 +5,8 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.2.0 — 2026-12-22
+
 - SVG, PNG and PDF figures draw aromatic rings with alternating double bonds
   instead of dashed lines, and no longer put coloured discs behind atoms.
 - A figure style in Settings draws with the ACS Document 1996 bond length,
@@ -21,6 +23,7 @@ record remains available through the Git log and release tags.
   same internal number.
 - Open and save KET, the format of Ketcher: structures with stereochemistry,
   isotopes, charges and atom maps, plus reaction arrows and plain text.
+
 ## 2.1.1 — 2026-12-22
 
 - RXN export keeps atom positions and wedge bonds. Every atom used to be
