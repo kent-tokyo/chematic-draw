@@ -258,20 +258,12 @@ export function assignCip(mol: MoleculeDto): StereoAssignmentDto[] {
   return wasmModule.assign_cip(mol) as StereoAssignmentDto[];
 }
 
-/**
- * Convert molecule to an InChI-like string via chematic-inchi — a pure-Rust
- * approximation, not bit-exact with the real IUPAC reference implementation
- * (that needs a native feature unavailable in WASM). Don't expect this to match
- * InChIKeys from PubChem/RDKit/ChemSpider for the same molecule.
- */
+/** Standard IUPAC InChI of the molecule, from the InChI C library. Throws if it cannot be generated. */
 export function molToInchi(mol: MoleculeDto): string {
   return wasmModule.mol_to_inchi(mol);
 }
 
-/**
- * Convert an InChI string to its InChIKey (real hashing, but inherits the
- * approximate InChI above — see molToInchi).
- */
+/** Standard InChIKey of a standard InChI string. */
 export function inchiToInchikey(inchi: string): string {
   return wasmModule.inchi_to_inchikey(inchi);
 }

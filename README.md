@@ -53,7 +53,7 @@ before moving a production corpus.
 ## Start developing
 
 To build the browser application, install Node.js 24+, Rust, the
-`wasm32-unknown-unknown` target, and `wasm-pack`, then run:
+`wasm32-unknown-unknown` target, `wasm-pack`, and clang, then run:
 
 ```bash
 cd web

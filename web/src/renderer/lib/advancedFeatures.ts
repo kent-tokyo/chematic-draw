@@ -121,11 +121,7 @@ export function createMechanismStep(id: string): MechanismStep {
 // Phase 10: Database Search
 export async function searchDatabase(mol: MoleculeDto, source: DatabaseSource, signal?: AbortSignal): Promise<DatabaseResult[]> {
   try {
-    // Get InChIKey from the molecule. Note: chematic-inchi's InChI is a pure-Rust
-    // approximation, not bit-exact with the real IUPAC reference implementation
-    // (see wasmBridge.molToInchi), so the InChIKey computed here will often not
-    // match PubChem's own InChIKey for the same molecule — this lookup can
-    // legitimately return no results for a molecule that IS in PubChem.
+    // Standard InChIKey, so an exact lookup matches the provider's record.
     const { inchi, inchikey: inchiKey } = await runAnalysisInWorker('identifiers', mol, signal) as { inchi: string; inchikey: string };
     if (!inchi || inchi.startsWith('InChI_placeholder')) {
       throw new Error('Failed to generate InChI for molecule');

@@ -28,7 +28,7 @@ live in [`@chematic/contract`](../packages/chematic-contract/README.md).
 |---|---|---|
 | parsing/writing | `parseMolecule`, `parseAny`, `toSmiles`, `toMol`, `toSvg` | Format support and loss behavior are in [Interop](INTEROP.md). |
 | validation/properties | `validateMolecule`, `getProperties`, extended properties | Results describe the input, not experimental truth. |
-| identifiers/search | canonical SMILES, InChI helpers, fingerprint, Tanimoto/Dice, MCS | MCS is bounded; generated InChIKey lookup can differ from a provider's record. |
+| identifiers/search | canonical SMILES, InChI helpers, fingerprint, Tanimoto/Dice, MCS | MCS is bounded; InChI and InChIKey are standard (IUPAC library). |
 | stereo | CIP assignment and stereoisomer enumeration | Ambiguous/underspecified data is omitted or bounded, never guessed. |
 | reaction | SMIRKS execution, reaction document/RXN adapters | Structural diagnostics do not prove chemistry or predict products. |
 | 3D | coordinate generation, minimization, XYZ/PDB parsing | A viewer/export workflow, not a persistent conformer model. |

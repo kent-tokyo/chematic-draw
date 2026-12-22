@@ -780,30 +780,31 @@ pub fn assign_cip(mol_json: &JsValue) -> Result<JsValue, JsValue> {
         .map_err(|e| JsValue::from_str(&format!("Serialization error: {e}")))
 }
 
-/// Convert molecule to an InChI-like string via chematic_inchi::approximate_inchi() — a pure-Rust,
-/// FFI-free approximation documented by that crate as not bit-exact with the real
-/// IUPAC reference implementation (which needs the `native-inchi` feature, unavailable
-/// in WASM). Do not expect this to match InChIKeys computed by PubChem/RDKit/ChemSpider.
+/// Standard IUPAC InChI from the vendored InChI C library (`native-inchi`).
+/// The 2D coordinates go along, as for a molecule read from a file, so the
+/// library sees the double-bond geometry that was drawn.
 #[wasm_bindgen]
 pub fn mol_to_inchi(mol_json: &JsValue) -> Result<String, JsValue> {
-    use chematic_inchi;
-
     let dto: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
 
     let chem_mol = dto_to_chem(&dto)?;
+    // Canvas units are y-down with 60 per bond; InChI expects y-up angstroms.
+    let positions: Vec<[f64; 3]> = dto
+        .atoms
+        .iter()
+        .map(|atom| [atom.x / 40.0, -atom.y / 40.0, 0.0])
+        .collect();
 
-    // Call chematic_inchi::approximate_inchi() to generate InChI string
-    Ok(chematic_inchi::approximate_inchi(&chem_mol))
+    chematic_inchi::standard_inchi_with_positions(&chem_mol, &positions)
+        .map_err(|e| JsValue::from_str(&format!("InChI generation failed: {e}")))
 }
 
-/// Convert an InChI string to its InChIKey (real SHA-256-based hashing, but built
-/// on the approximate InChI above, so it inherits the same non-bit-exactness).
+/// Standard InChIKey of a standard InChI string.
 #[wasm_bindgen]
 pub fn inchi_to_inchikey(inchi: &str) -> Result<String, JsValue> {
-    use chematic_inchi;
-
-    Ok(chematic_inchi::approximate_inchi_key(inchi))
+    chematic_inchi::standard_inchi_key(inchi)
+        .map_err(|e| JsValue::from_str(&format!("InChIKey generation failed: {e}")))
 }
 
 /// Get extended properties: sa_score, esol, fsp3, pains, stereocenters.

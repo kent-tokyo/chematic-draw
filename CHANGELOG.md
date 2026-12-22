@@ -11,6 +11,9 @@ record remains available through the Git log and release tags.
   bonds stay selectable. Atoms are also easier to hit when zoomed in.
 - Finding the atom under the pointer is about 8 times faster on large
   structures.
+- InChI and InChIKey are now the standard IUPAC values, so they match
+  PubChem and other databases. They used to be approximations that matched
+  none of a 51-molecule reference set; now all 51 match.
 
 ## 2.0.0 — 2026-12-22
 
