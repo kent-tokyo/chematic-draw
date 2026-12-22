@@ -14,13 +14,14 @@ test('editor keeps its document when CDXML import is cancelled', async ({ page }
   await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 6b');
 });
 
-test('editor exports MOL V3000, SDF and CML', async ({ page }) => {
+test('editor exports MOL V3000, SDF, CML and CDXML', async ({ page }) => {
   await page.goto('./?editor=1');
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   for (const [id, name, marker] of [
     ['browser-export-mol-v3000', 'chematic-structure-v3000.mol', 'V3000'],
     ['browser-export-sdf', 'chematic-structure.sdf', '$$$$'],
     ['browser-export-cml', 'chematic-structure.cml', '<molecule'],
+    ['browser-export-cdxml', 'chematic-structure.cdxml', '<CDXML'],
   ]) {
     const download = page.waitForEvent('download');
     await page.getByTestId(id).click();
