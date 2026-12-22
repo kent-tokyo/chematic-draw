@@ -66,17 +66,6 @@ export async function copyMoleculeSmiles(mol: MoleculeDto): Promise<void> {
   await copyText(await runAnalysisInWorker('canonical-smiles', moleculeForClipboard(mol)) as string);
 }
 
-export async function copyMoleculeMol(mol: MoleculeDto): Promise<void> {
-  const electronApi = getElectronApi();
-  if (electronApi) {
-    const molContent = await runAnalysisInWorker('mol-v2000', mol) as string;
-    const result = await electronApi.copyToClipboard('text/plain', molContent);
-    if (!result.success) throw new Error(result.error);
-    return;
-  }
-  await copyText(await runAnalysisInWorker('mol-v2000', mol) as string);
-}
-
 export async function pasteFromClipboard(): Promise<string> {
   const electronApi = getElectronApi();
   if (electronApi) {

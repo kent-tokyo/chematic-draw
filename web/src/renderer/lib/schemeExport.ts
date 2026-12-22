@@ -486,39 +486,3 @@ export function exportSchemeAsCSV(
 
   return csv;
 }
-
-/**
- * Get molecule formula (simplified)
- */
-export function getMoleculeFormula(mol: MoleculeDto): string {
-  if (mol.atoms.length === 0) return '(empty)';
-
-  const counts: Record<string, number> = {};
-  mol.atoms.forEach((a) => {
-    counts[a.element] = (counts[a.element] || 0) + 1;
-  });
-
-  return Object.entries(counts)
-    .map(([el, count]) => (count > 1 ? `${el}${count}` : el))
-    .join('');
-}
-
-/**
- * Get reaction summary text
- */
-export function getReactionSummary(
-  scheme: ReactionSchemeContext,
-  reactionClassification: ReactionClassification | null
-): string {
-  let summary = `${scheme.title || 'Reaction Scheme'}\n\n`;
-
-  if (reactionClassification) {
-    summary += `Type: ${reactionClassification.type.toUpperCase()}\n`;
-    summary += `Evidence: ${reactionClassification.indicators.join(', ')}\n\n`;
-  }
-
-  summary += `Total Steps: ${scheme.steps.length}\n`;
-  summary += `Total Arrows: ${scheme.steps.reduce((sum, s) => sum + s.arrows.length, 0)}\n`;
-
-  return summary;
-}

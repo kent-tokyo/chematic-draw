@@ -1,6 +1,5 @@
-import { MechanismStep, MoleculeDto, PropertiesDto } from '../store/types';
+import { MoleculeDto, PropertiesDto } from '../store/types';
 import * as wasmBridge from '../wasm/wasmBridge';
-import { getExtendedPropertiesCached } from './analysisCache';
 import { runAnalysisInWorker } from './analysisWorkerClient';
 export type { StereoAssignmentDto } from '../wasm/wasmBridge';
 export type { DatabaseResult, LipinskiViolation, PropertyPrediction, StereoisomerResult } from '../../../../packages/chematic-contract/src/index';
@@ -57,24 +56,6 @@ export function checkLipinski(props: PropertiesDto): LipinskiViolation[] {
   return violations;
 }
 
-// Phase 8: Extended Property Calculation
-// Named "prediction" historically, but these are deterministic descriptor
-// calculations (chematic-chem), not statistical/ML predictions — there's no real
-// confidence interval to report, so this no longer fabricates one.
-export function predictProperties(mol: MoleculeDto): PropertyPrediction[] {
-  // Use the pinned chematic API: get extended properties
-  try {
-    const props = getExtendedPropertiesCached(mol);
-    return formatPredictedProperties(props);
-  } catch (e) {
-    // Must not return [] here: an empty predictions array reads as "no
-    // properties to show," not "the calculation failed" — the caller
-    // (PropertyPredictionPanel) has an explicit error state for exactly
-    // this and needs the throw to reach it.
-    throw e instanceof Error ? e : new Error(String(e));
-  }
-}
-
 export function formatPredictedProperties(props: ExtendedProperties): PropertyPrediction[] {
     const predictions: PropertyPrediction[] = [
       {
@@ -104,18 +85,6 @@ export function formatPredictedProperties(props: ExtendedProperties): PropertyPr
       },
     ];
     return predictions;
-}
-
-// Phase 9: Reaction Mechanism Drawing
-export function createMechanismStep(id: string): MechanismStep {
-  // Framework: Reaction mechanism visualization tool
-  return {
-    id,
-    reactants: [],
-    products: [],
-    arrows: [],
-    mechanismType: 'sn2',
-  };
 }
 
 // Phase 10: Database Search
