@@ -38,6 +38,8 @@ interface UIStoreState extends UIState {
   pngDpi: PngDpi;
   /** PNG exports without the white background. */
   pngTransparent: boolean;
+  /** Drawing settings of SVG, PNG and PDF exports. */
+  figureStyle: FigureStyle;
 
   // Actions
   setTheme: (theme: 'dark' | 'light') => void;
@@ -75,6 +77,7 @@ interface UIStoreState extends UIState {
   resetShortcutBindings: () => void;
   setPngDpi: (dpi: PngDpi) => void;
   setPngTransparent: (transparent: boolean) => void;
+  setFigureStyle: (style: FigureStyle) => void;
 }
 
 export const PNG_DPI_OPTIONS = [96, 150, 300, 600, 1200] as const;
@@ -88,6 +91,17 @@ function loadPngTransparent(): boolean {
     return globalThis.localStorage?.getItem(PNG_TRANSPARENT_STORAGE_KEY) === 'true';
   } catch {
     return false;
+  }
+}
+
+export type FigureStyle = 'default' | 'acs';
+const FIGURE_STYLE_STORAGE_KEY = 'chematic-draw/figure-style-v1';
+
+function loadFigureStyle(): FigureStyle {
+  try {
+    return globalThis.localStorage?.getItem(FIGURE_STYLE_STORAGE_KEY) === 'acs' ? 'acs' : 'default';
+  } catch {
+    return 'default';
   }
 }
 
@@ -129,6 +143,16 @@ export const useUIStore = create<UIStoreState>((set) => ({
   shortcutBindings: { ...DEFAULT_SHORTCUT_BINDINGS },
   pngDpi: loadPngDpi(),
   pngTransparent: loadPngTransparent(),
+  figureStyle: loadFigureStyle(),
+
+  setFigureStyle: (figureStyle) => {
+    try {
+      globalThis.localStorage?.setItem(FIGURE_STYLE_STORAGE_KEY, figureStyle);
+    } catch {
+      // Storage may be unavailable; the choice still holds for this session.
+    }
+    set({ figureStyle });
+  },
 
   setPngTransparent: (pngTransparent) => {
     try {

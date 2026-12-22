@@ -130,8 +130,9 @@ export function toCml(mol: MoleculeDto): string {
   return wasmModule.to_cml(mol);
 }
 
-export function toSvg(mol: MoleculeDto): string {
-  return wasmModule.to_svg(mol);
+/** `acs` draws with the ACS Document 1996 settings, in black. */
+export function toSvg(mol: MoleculeDto, style: 'default' | 'acs' = 'default'): string {
+  return style === 'acs' ? wasmModule.to_svg_acs(mol) : wasmModule.to_svg(mol);
 }
 
 export function rxnDocumentFromRxn(text: string): unknown {

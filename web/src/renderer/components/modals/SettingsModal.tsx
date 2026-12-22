@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from '../common/Modal';
-import { useUIStore, AppLanguage, PNG_DPI_OPTIONS, PngDpi } from '../../store/uiStore';
+import { useUIStore, AppLanguage, PNG_DPI_OPTIONS, PngDpi, FigureStyle } from '../../store/uiStore';
 
 const copy: Record<AppLanguage, { title: string; language: string; hint: string; close: string; options: Record<AppLanguage, string> }> = {
   en: { title: 'Settings', language: 'Interface language', hint: 'Changes apply immediately and are saved for the next launch.', close: 'Close', options: { en: 'English', ja: '日本語', zh: '简体中文' } },
@@ -21,6 +21,8 @@ export function SettingsModal() {
   const setPngDpi = useUIStore((s) => s.setPngDpi);
   const pngTransparent = useUIStore((s) => s.pngTransparent);
   const setPngTransparent = useUIStore((s) => s.setPngTransparent);
+  const figureStyle = useUIStore((s) => s.figureStyle);
+  const setFigureStyle = useUIStore((s) => s.setFigureStyle);
   const t = copy[language];
 
   return (
@@ -73,6 +75,19 @@ export function SettingsModal() {
         >
           {language === 'ja' ? 'ワークスペースを初期配置に戻す' : language === 'zh' ? '重置工作区' : 'Reset Workspace'}
         </button>
+        <label htmlFor="figure-style" style={{ marginTop: '10px', fontWeight: 600, fontSize: '13px' }}>
+          {language === 'ja' ? '図の書き出しスタイル（SVG・PNG・PDF）' : language === 'zh' ? '图形导出样式' : 'Figure style (SVG, PNG, PDF)'}
+        </label>
+        <select
+          id="figure-style"
+          data-testid="figure-style"
+          value={figureStyle}
+          onChange={(event) => setFigureStyle(event.target.value as FigureStyle)}
+          style={{ padding: '8px', borderRadius: '4px', fontSize: '13px' }}
+        >
+          <option value="default">{language === 'ja' ? '標準（元素ごとの色）' : language === 'zh' ? '标准（元素颜色）' : 'Standard (element colours)'}</option>
+          <option value="acs">ACS Document 1996</option>
+        </select>
         <label htmlFor="png-dpi" style={{ marginTop: '10px', fontWeight: 600, fontSize: '13px' }}>
           {language === 'ja' ? 'PNG 書き出し解像度' : language === 'zh' ? 'PNG 导出分辨率' : 'PNG export resolution'}
         </label>
