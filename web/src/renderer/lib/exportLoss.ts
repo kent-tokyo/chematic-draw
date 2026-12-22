@@ -11,6 +11,7 @@ const extensionToFormat: Record<string, MoleculeExportFormat> = {
   sdf: 'sdf',
   cml: 'cml',
   cdxml: 'cdxml',
+  ket: 'ket',
 };
 const CDXML_ELEMENTS = new Set(['H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne', 'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar', 'K', 'Ca', 'Fe', 'Cu', 'Zn', 'Br', 'Ag', 'I']);
 
@@ -26,8 +27,10 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
   const molFormats: MoleculeExportFormat[] = ['mol-v2000', 'rxn-v2000', 'sdf', 'cml', 'cdxml'];
   const drawingCount = (molecule.drawing?.texts.length ?? 0) + (molecule.drawing?.arrows.length ?? 0) + (molecule.drawing?.brackets.length ?? 0);
 
-  if (drawingCount > 0 && format !== 'cdxml') {
-    losses.push({ code: 'drawing', message: `${drawingCount} drawing annotation${drawingCount === 1 ? '' : 's'} can only be preserved in a session bundle.` });
+  // KET holds text and arrows, not brackets.
+  const lostDrawing = format === 'cdxml' ? 0 : format === 'ket' ? molecule.drawing?.brackets.length ?? 0 : drawingCount;
+  if (lostDrawing > 0) {
+    losses.push({ code: 'drawing', message: `${lostDrawing} drawing annotation${lostDrawing === 1 ? '' : 's'} can only be preserved in a session bundle.` });
   }
 
   const fieldCount = molecule.sdf_fields?.length ?? 0;

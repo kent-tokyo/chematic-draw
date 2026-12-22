@@ -1,5 +1,6 @@
 import { MoleculeDto } from '../store/types';
 import { runAnalysisInWorker } from './analysisWorkerClient';
+import { isKet, parseKet } from './ket';
 import { mergeTemplateIntoMolecule } from './templateMerge';
 import { getElectronApi } from '../electronApi';
 
@@ -89,6 +90,7 @@ export async function pasteFromClipboard(): Promise<string> {
 
 export async function parsePastedContent(text: string): Promise<MoleculeDto> {
   try {
+    if (isKet(text)) return parseKet(text);
     return await runAnalysisInWorker('parse', undefined, undefined, undefined, text) as MoleculeDto;
   } catch (err) {
     throw new Error(`Invalid chemical format: ${(err as Error).message}`);

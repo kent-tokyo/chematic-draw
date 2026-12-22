@@ -390,6 +390,12 @@ test('built Playground provides the drawing workspace and browser document actio
   await page.getByTestId('browser-export-sdf').click();
   const sdfPath = await (await sdfDownloadPromise).path();
   expect(await readFile(sdfPath!, 'utf8')).toContain('>  <NAME>\nsecond\n');
+  const ketDownloadPromise = page.waitForEvent('download');
+  await page.getByTestId('browser-export-ket').click();
+  const ketDownload = await ketDownloadPromise;
+  expect(ketDownload.suggestedFilename()).toBe('chematic-structure.ket');
+  // SDF data fields do not fit in KET, so this export asked first.
+  expect(JSON.parse(await readFile((await ketDownload.path())!, 'utf8')).mol0.atoms).toHaveLength(6);
   await page.getByTestId('browser-copy-smiles').click();
   await expect(page.getByRole('status')).toContainText(/SMILES copied|SMILESをコピーしました/, { timeout: 8000 });
   await page.waitForTimeout(2200);

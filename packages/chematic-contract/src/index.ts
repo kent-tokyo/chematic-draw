@@ -194,7 +194,7 @@ export interface StepArrow { fromIndex: number; toIndex: number; x1: number; y1:
 export interface LayoutTextBox { id: string; x: number; y: number; width: number; height: number; text: string; }
 export interface SchemeLayout { stepBoxes: StepBox[]; stepArrows: StepArrow[]; textBoxes?: LayoutTextBox[]; canvasWidth: number; canvasHeight: number; padding: number; }
 export interface LayoutMetrics { boxOverlaps: number; arrowCrossings: number; clippedBoxes: number; arrowOverflow: number; textOverlaps: number; textOverflow: number; invalidGeometry: number; deterministicKey: string; }
-export type MoleculeExportFormat = 'smiles' | 'mol-v2000' | 'rxn-v2000' | 'sdf' | 'cml' | 'cdxml';
+export type MoleculeExportFormat = 'smiles' | 'mol-v2000' | 'rxn-v2000' | 'sdf' | 'cml' | 'cdxml' | 'ket';
 export interface ExportLoss { code: 'wildcard' | 'isotope' | 'drawing' | 'sdf-data' | 'unsupported-format'; message: string; }
 export interface QueryAtomConstraint { elements?: string[]; wildcard?: boolean; charge?: number; isotope?: number; aromatic?: boolean; valence?: number; hydrogens?: number; ring?: boolean; }
 export interface QueryAtom { id: number; x: number; y: number; constraint: QueryAtomConstraint; }

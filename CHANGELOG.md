@@ -5,6 +5,8 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- Open and save KET, the format of Ketcher: structures with stereochemistry,
+  isotopes, charges and atom maps, plus reaction arrows and plain text.
 ## 2.1.1 — 2026-12-22
 
 - RXN export keeps atom positions and wedge bonds. Every atom used to be
