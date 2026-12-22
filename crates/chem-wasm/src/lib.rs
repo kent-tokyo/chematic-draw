@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 
 mod document_adapters;
+mod double_bond;
 mod fingerprint;
 mod molecule_conversion;
 mod reaction;
@@ -304,15 +305,11 @@ fn merge_fragment_dtos(
         let mut fragment = chem_to_dto(&molecule, Some(&coords));
         let atom_offset = u32::try_from(merged.atoms.len())
             .map_err(|_| JsValue::from_str("CDXML contains too many atoms"))?;
-        let bond_offset = u32::try_from(merged.bonds.len())
-            .map_err(|_| JsValue::from_str("CDXML contains too many bonds"))?;
         for atom in &mut fragment.atoms {
             atom.id = atom.id.checked_add(atom_offset)
                 .ok_or_else(|| JsValue::from_str("CDXML atom id overflow"))?;
         }
         for bond in &mut fragment.bonds {
-            bond.id = bond.id.checked_add(bond_offset)
-                .ok_or_else(|| JsValue::from_str("CDXML bond id overflow"))?;
             bond.from = bond.from.checked_add(atom_offset)
                 .ok_or_else(|| JsValue::from_str("CDXML bond endpoint overflow"))?;
             bond.to = bond.to.checked_add(atom_offset)
@@ -320,6 +317,13 @@ fn merge_fragment_dtos(
         }
         merged.atoms.extend(fragment.atoms);
         merged.bonds.extend(fragment.bonds);
+    }
+    // Each fragment numbered its bonds after its own atoms; number them after
+    // all atoms so that no two bonds share an id.
+    let atom_count = merged.atoms.len();
+    for (i, bond) in merged.bonds.iter_mut().enumerate() {
+        bond.id = u32::try_from(atom_count + i)
+            .map_err(|_| JsValue::from_str("CDXML contains too many bonds"))?;
     }
     if merged.atoms.is_empty() {
         return Err(JsValue::from_str("CDXML: no molecules found"));
@@ -633,6 +637,13 @@ pub fn invert_stereocenter(mol_json: &JsValue, atom_id: u32) -> Result<JsValue, 
 
     let mol: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
+    // E/Z is what the drawing shows: move the atoms rather than edit a code.
+    let mut mirrored = mol.clone();
+    if double_bond::mirror_end(&mut mirrored, atom_id) {
+        double_bond::code_double_bonds(&mut mirrored, double_bond::Which::Stated);
+        return serde_wasm_bindgen::to_value(&mirrored)
+            .map_err(|e| JsValue::from_str(&format!("Serialization failed: {e}")));
+    }
     let chem_mol = dto_to_chem(&mol)?;
 
     // Build mapping from canvas atom ID to AtomIdx

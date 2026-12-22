@@ -1,6 +1,7 @@
 import { MoleculeDto } from '../store/types';
 import type { CdxmlDocument as ContractCdxmlDocument, CdxmlLoss as ContractCdxmlLoss } from '../../../../packages/chematic-contract/src/index';
 import { renderCdxmlDrawing } from './cdxmlDrawing';
+import { derivableMarks } from './wedges';
 import { ATOMIC_NUMBERS_BY_ELEMENT, IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
 export type { CdxmlDocument, CdxmlPage, CdxmlText, CdxmlTextRun, CdxmlGraphic, CdxmlGraphicChild, CdxmlTransform, CdxmlContentOrderEntry, CdxmlArrow, CdxmlRawObject } from '../../../../packages/chematic-contract/src/index';
 export type { CdxmlLoss, CdxmlLossCode } from '../../../../packages/chematic-contract/src/index';
@@ -93,6 +94,9 @@ function writeFragment(molecule: MoleculeDto, usedIds = new Set(molecule.atoms.m
     if (atom.display_label && atom.wildcard !== true) attrs.push(`Label="${escapeXml(atom.display_label)}"`);
     return `<n ${attrs.join(' ')}/>`;
   });
+  // Double-bond geometry is read back from the coordinates; a mark written
+  // beside it would show as a wedge in other software.
+  const marks = derivableMarks(molecule);
   const bonds = molecule.bonds.map((bond) => {
     const begin = idByAtomId.get(bond.from);
     const end = idByAtomId.get(bond.to);
@@ -100,8 +104,8 @@ function writeFragment(molecule: MoleculeDto, usedIds = new Set(molecule.atoms.m
     // CDXML writes aromatic bonds as Order="1.5" and hashed wedges as
     // WedgedHashBegin; "4" and "DashBegin" are read back as other bonds.
     const attrs = [`B="${begin}"`, `E="${end}"`, `Order="${bond.order === 4 ? '1.5' : bond.order}"`];
-    if (bond.stereo === 1) attrs.push('Display="WedgeBegin"');
-    if (bond.stereo === 2 || bond.stereo === 6) attrs.push('Display="WedgedHashBegin"');
+    if (bond.stereo === 1 && !marks.has(bond.id)) attrs.push('Display="WedgeBegin"');
+    if ((bond.stereo === 2 || bond.stereo === 6) && !marks.has(bond.id)) attrs.push('Display="WedgedHashBegin"');
     return `<b ${attrs.join(' ')}/>`;
   });
   return `<fragment id="${fragmentId}" Name="${escapeXml('chematic-draw')}">\n${nodes.join('\n')}\n${bonds.join('\n')}\n</fragment>`;

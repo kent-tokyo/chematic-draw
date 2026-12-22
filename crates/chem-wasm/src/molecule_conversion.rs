@@ -1,4 +1,7 @@
 use super::{AtomDto, BondDto, MoleculeDto};
+use crate::double_bond::{
+    Which, code_double_bonds, direction_marks, orient_marks, stated_double_bonds,
+};
 use wasm_bindgen::JsValue;
 
 /// Convert a renderer DTO into chematic's molecule representation.
@@ -36,20 +39,44 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
         };
         let idx = builder.add_atom(chem_atom);
         if atom.wildcard {
-            if let Some(label) = atom.wildcard_label.as_deref().and_then(parse_wildcard_label) {
+            if let Some(label) = atom
+                .wildcard_label
+                .as_deref()
+                .and_then(parse_wildcard_label)
+            {
                 builder.set_wildcard_label(idx, label);
             }
         }
         id_to_idx.insert(atom.id, idx);
     }
-    for bond in &dto.bonds {
+    // Atoms may have moved since a geometry was stated.
+    let mut current = dto.clone();
+    code_double_bonds(&mut current, Which::Stated);
+    let dto = &current;
+    // A direction mark beside a double bond is not a wedge: keep it single
+    // until the stereocentres are read.
+    let marks = direction_marks(dto);
+    let mut marked = Vec::new();
+    for (i, bond) in dto.bonds.iter().enumerate() {
         let Some(&from) = id_to_idx.get(&bond.from) else {
             continue;
         };
         let Some(&to) = id_to_idx.get(&bond.to) else {
             continue;
         };
-        let order = match (bond.order, bond.stereo) {
+        // A dashed bond from a carbonyl oxygen (coordination to a metal) is
+        // neither a wedge nor double-bond geometry.
+        let carbonyl_oxygen = bond.order == 1
+            && dto
+                .atoms
+                .iter()
+                .any(|a| a.id == bond.from && a.element == "O")
+            && dto
+                .bonds
+                .iter()
+                .any(|b| b.order == 2 && (b.from == bond.from || b.to == bond.from));
+        let stereo = if carbonyl_oxygen { 0 } else { bond.stereo };
+        let order = match (bond.order, stereo) {
             (_, 1) => ChemBondOrder::Up,
             (_, 2) => ChemBondOrder::Down,
             (1, _) => ChemBondOrder::Single,
@@ -58,13 +85,22 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
             (4, _) => ChemBondOrder::Aromatic,
             _ => ChemBondOrder::Single,
         };
-        let _ = builder.add_bond(from, to, order);
+        if marks.contains(&i) {
+            if let Ok(idx) = builder.add_bond(from, to, ChemBondOrder::Single) {
+                marked.push((idx, order));
+            }
+        } else {
+            let _ = builder.add_bond(from, to, order);
+        }
     }
     let mut molecule = builder.build();
     if dto.bonds.iter().any(|bond| bond.stereo != 0) {
         let coords: Vec<(f64, f64)> = dto.atoms.iter().map(|atom| (atom.x, -atom.y)).collect();
         chematic::perception::apply_stereo_from_2d(&mut molecule, &coords);
         chematic::perception::apply_local_parity_from_wedges(&mut molecule, &coords);
+    }
+    for (idx, order) in marked {
+        molecule.set_bond_order(idx, order);
     }
     Ok(molecule)
 }
@@ -132,11 +168,24 @@ pub(crate) fn chem_to_dto(
             }
         })
         .collect();
-    let dto = MoleculeDto { atoms, bonds };
-    if !has_tetrahedral_stereo(mol) || dto_keeps_stereo(mol, &dto) {
-        return dto;
+    let mut dto = MoleculeDto { atoms, bonds };
+    // Without a file's coordinates every code is a SMILES direction mark.
+    if coords.is_none() {
+        orient_marks(&mut dto);
     }
-    with_stereo_wedges(mol, coords, dto)
+    let stated = stated_double_bonds(&dto);
+    let rewedged = has_tetrahedral_stereo(mol) && !dto_keeps_stereo(mol, &dto);
+    if rewedged {
+        // Choosing wedges clears the direction codes and may move atoms.
+        dto = with_stereo_wedges(mol, coords, dto);
+    }
+    // A file's drawing states the geometry of its double bonds.
+    if coords.is_some() {
+        code_double_bonds(&mut dto, Which::All);
+    } else if rewedged {
+        code_double_bonds(&mut dto, Which::These(&stated));
+    }
+    dto
 }
 
 /// Hydrogens missing from the atom's normal valence, or `None` when it is
@@ -190,7 +239,11 @@ fn with_stereo_wedges(
     for (i, (bond_idx, bond)) in mol.bonds().enumerate() {
         let dto_bond = &mut dto.bonds[i];
         if let Some(wedge) = depiction.wedges.get(&bond_idx) {
-            let other = if wedge.start == bond.atom1 { bond.atom2 } else { bond.atom1 };
+            let other = if wedge.start == bond.atom1 {
+                bond.atom2
+            } else {
+                bond.atom1
+            };
             dto_bond.from = wedge.start.0;
             dto_bond.to = other.0;
             dto_bond.stereo = if wedge.order == BondOrder::Down { 2 } else { 1 };
