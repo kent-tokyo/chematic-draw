@@ -109,7 +109,7 @@ describe('CDXML document page round-trip', () => {
   });
 
   it('preserves validated basic graphic children and their entities', () => {
-    const source = '<CDXML><page id="p1"><graphic id="g1" GraphicType="Rectangle"><line BoundingBox="0 0 10 10" Note="A &amp; B"/><ellipse BoundingBox="1 2 3 4"/></graphic><fragment id="1"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>';
+    const source = '<CDXML><page id="p1"><graphic id="g1" GraphicType="Rectangle"><line BoundingBox="0 0 10 10" Note="A &amp; B"/><ellipse BoundingBox="1 2 3 4"/></graphic><fragment id="2"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>';
     const parsed = parseCdxmlDocument(source);
     expect(parsed.pages[0].graphics).toEqual([{
       id: 'g1',
@@ -123,21 +123,21 @@ describe('CDXML document page round-trip', () => {
   });
 
   it('preserves text content in a direct graphic child and rejects nested markup', () => {
-    const parsed = parseCdxmlDocument('<CDXML><page id="p1"><graphic id="g1"><path d="M 0 0">path data &amp; more</path></graphic><fragment id="1"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>');
+    const parsed = parseCdxmlDocument('<CDXML><page id="p1"><graphic id="g1"><path d="M 0 0">path data &amp; more</path></graphic><fragment id="2"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>');
     expect(parsed.pages[0].graphics?.[0].children).toEqual([{ name: 'path', attributes: { d: 'M 0 0' }, content: 'path data & more' }]);
     expect(parseCdxmlDocument(exportCdxmlDocument(parsed))).toEqual(parsed);
-    expect(() => parseCdxmlDocument('<CDXML><page id="p1"><graphic id="g1"><path><line/></path></graphic><fragment id="1"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>')).toThrow(/graphic child markup/);
+    expect(() => parseCdxmlDocument('<CDXML><page id="p1"><graphic id="g1"><path><line/></path></graphic><fragment id="2"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>')).toThrow(/graphic child markup/);
   });
 
   it('preserves text-node font and layout attributes', () => {
-    const xml = '<CDXML><page id="p1"><t id="note" p="2 3" Font="Arial" Size="12" Justification="center" Label="Styled"/><fragment id="1"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>';
+    const xml = '<CDXML><page id="p1"><t id="note" p="2 3" Font="Arial" Size="12" Justification="center" Label="Styled"/><fragment id="2"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>';
     const parsed = parseCdxmlDocument(xml);
     expect(parsed.pages[0].text).toEqual([{ id: 'note', x: 2, y: 3, value: 'Styled', attributes: { Font: 'Arial', Size: '12', Justification: 'center' } }]);
     expect(parseCdxmlDocument(exportCdxmlDocument(parsed))).toEqual(parsed);
   });
 
   it('preserves validated page and graphic transform matrices', () => {
-    const source = '<CDXML><page id="p1" Matrix="1 0 0 1 12 -8"><graphic id="g1" Matrix="0 -1 1 0 20 30"/><fragment id="1"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>';
+    const source = '<CDXML><page id="p1" Matrix="1 0 0 1 12 -8"><graphic id="g1" Matrix="0 -1 1 0 20 30"/><fragment id="2"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>';
     const parsed = parseCdxmlDocument(source);
     expect(parsed.pages[0].transform).toEqual({ a: 1, b: 0, c: 0, d: 1, tx: 12, ty: -8 });
     expect(parsed.pages[0].graphics?.[0].transform).toEqual({ a: 0, b: -1, c: 1, d: 0, tx: 20, ty: 30 });

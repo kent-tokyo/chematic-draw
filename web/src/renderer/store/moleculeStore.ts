@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { MoleculeDto, AtomDto, BondDto, PropertiesDto } from './types';
 import type { DrawingArrow, DrawingBracket, DrawingText } from '../../../../packages/chematic-contract/src/index';
+import { adjustEditedHydrogens } from '../lib/editedHydrogens';
 
 interface MoleculeStore {
   // Current molecule
@@ -139,25 +140,27 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
   },
 
   updateAtom: (id, updates) => {
-    set((state) => ({
-      molecule: {
+    set((state) => {
+      const next = {
         ...state.molecule,
         atoms: state.molecule.atoms.map((a) =>
           a.id === id ? { ...a, ...updates } : a
         ),
-      },
-    }));
+      };
+      const changesValence = 'element' in updates || 'charge' in updates;
+      return { molecule: changesValence ? adjustEditedHydrogens(state.molecule, next) : next };
+    });
   },
 
   removeAtom: (id) => {
     set((state) => ({
-      molecule: {
+      molecule: adjustEditedHydrogens(state.molecule, {
         ...state.molecule,
         atoms: state.molecule.atoms.filter((a) => a.id !== id),
         bonds: state.molecule.bonds.filter(
           (b) => b.from !== id && b.to !== id
         ),
-      },
+      }),
     }));
   },
 
@@ -172,30 +175,30 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
     const newId = Math.max(0, ...molecule.bonds.map((b) => b.id)) + 1;
     const newBond: BondDto = { id: newId, from, to, order, stereo };
     set({
-      molecule: {
+      molecule: adjustEditedHydrogens(molecule, {
         ...molecule,
         bonds: [...molecule.bonds, newBond],
-      },
+      }),
     });
   },
 
   updateBond: (id, updates) => {
     set((state) => ({
-      molecule: {
+      molecule: adjustEditedHydrogens(state.molecule, {
         ...state.molecule,
         bonds: state.molecule.bonds.map((b) =>
           b.id === id ? { ...b, ...updates } : b
         ),
-      },
+      }),
     }));
   },
 
   removeBond: (id) => {
     set((state) => ({
-      molecule: {
+      molecule: adjustEditedHydrogens(state.molecule, {
         ...state.molecule,
         bonds: state.molecule.bonds.filter((b) => b.id !== id),
-      },
+      }),
     }));
   },
 

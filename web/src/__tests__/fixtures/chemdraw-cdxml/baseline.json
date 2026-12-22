@@ -2,7 +2,7 @@
   "summary": {
     "files": 75,
     "opened": 65,
-    "roundTrip": 53
+    "roundTrip": 61
   },
   "files": {
     "CCOC_Chn.cdxml": {
@@ -38,7 +38,7 @@
       "atoms": 18,
       "bonds": 19,
       "smiles": "C1(C)=C(C=2[C](C)[C][CH]C(C=2C)Cl)C(=C(C=C1)Cl)C",
-      "roundTrip": false
+      "roundTrip": true
     },
     "bad-bondorder.cdxml": {
       "status": "error",
@@ -86,7 +86,7 @@
       "atoms": 249,
       "bonds": 267,
       "smiles": "C1(C=CC2=CC=C(C)N2C=C1)=O.C57([C@@]4([H])N3C(=CC=C3C=C[C@](O7)([C@@H](O)C)[C@]4(C6=CC=C(C)N6[C@@H]5C)[H])C)[H].[N+]8=9C(C)=CC=C8C=CC(=CC=9)[O-].[C@@]%11(C)(O)[C@]%13([H])[C@]%10([C@@H](C=%12C[C@H](CC(=O)CC=%12C%13=O)C(C)=C)C(O[C@H]%10C%11)=O)[H].[C@]%14%17(O)O[C@@](CC([C@@H]%17OC(=O)C=CC=CCCC)=CC(=O)OC)(C[C@H]([C@H](O)C)OC(=O)C[C@@H](C[C@]%16([H])C[C@@H](C([C@@](O)(O%16)C[C@]%15([H])CC(C[C@@]([H])(O%15)C=CC%14(C)C)=CC(OC)=O)(C)C)OC(=O)C)O)[H].O([H])C%21%23C%18%19C([C@]%22(C)CC(C%23(C)C(O)(C(C)C)[C@](C%21%22O[H])(OC(=O)C=%20NC=CC=%20)[H])(O%19)O)(O)CCC(C%18O[H])C.[C@]%24%26([H])C=%27N(C(=CC=%27)C)[C@H](C)C(=O)[C@]%24(N%25C(=CC=C%25C=CC%26=O)C)[H].N#CC(O[Si](C)(C)C)C(C)N%28C=CC=C%28C.N%29%30C(=CC=C%29C=CC(=O)C=C%30)C.[B].[C].[*].N%31([C@@H](C=O)C)C(C)=CC=C%31",
-      "roundTrip": false
+      "roundTrip": true
     },
     "chemdraw_template2.cdxml": {
       "status": "ok",
@@ -100,14 +100,14 @@
       "atoms": 318,
       "bonds": 308,
       "smiles": "C([C@@H](C[C@]1([H])C[C@H](OC(C)=O)C(C)(C)[C@@](O)(O1)C[C@@H]([O])CC(=C)C[Si](C)(C)C)O)C(=O)O.[C@@]25([H])O[C@](O)(C([C@H](C5)OC(C)=O)(C)C)C[C@@]4(CC(=CC(=O)OC)C[C@](O4)([H])C=CC([C@]3(O)O[C@](CC(=CC(=O)OC)[C@@H]3OC(=O)C=CC=CCCC)([H])C[C@@H](OC(C[C@@H](C2)O)=O)[C@@H](C)O)(C)C)[H].CC.C(C)[Si](CC)(C)CC.C6(C)(C)[C@H](C[C@](C[C@@H](O)CC(O)=O)([H])O[C@@]6(O)C[C@@H]([O])CC(=C)C[Si](C)(C)C)OC(=O)C.[H][C@]79O[C@](C=CC(C)(C)[C@]8(O)O[C@@](C[C@@H](OC(=O)C[C@@H](C[C@]%10(O[C@](C(C)(C)[C@H](C%10)OC(=O)C)(C9)O)[H])O)[C@H](O)C)([H])CC(=CC(=O)OC)[C@@H]8OC(C=CC=CCCC)=O)([H])CC(C7)=CC(=O)OC.C(O[C@@H]%11[C@](C(C)(C)C=CC([H])=O)(O[C@@](C[C@@H](O)[C@@H](C)O)([H])CC%11=CC(OC)=O)O)(=O)C=CC=CCCC.CC[Si](CC)CC.[C@@]%12(O)(C(C=CC([H])=O)(C)C)[C@@H](OC(C=CC=CCCC)=O)C(=CC(=O)OC)C[C@@](O%12)([H])C[C@H]([C@@H](C)O)O.CC[Si](CC)CC.[C].[*].[C].[C].[B].[C].[B].[*].[*].[*].[Si](CC)(C)(CC)CC.CC",
-      "roundTrip": false
+      "roundTrip": true
     },
     "chemdraw_template4.cdxml": {
       "status": "ok",
       "atoms": 442,
       "bonds": 451,
       "smiles": "O5C(C4(CCC3([H])C(C4[C@]5(O)[H])(C)C1(CCC2CC1([C@]3(O)[H])[C@](O)([H])C2=C)[H])C)=O.C%11C%10([C@]9([H])C6(C(C%11)OC)C(N(C%10)CC)C(C9)[C@@]7(O)CC(OC)C8(CC6(C7(C8O)[H])[H])[H])COC.[C@H]%12(O)[C@@H](CC(=C%13C(=O)C[C@]([C@@H]([C@]%12%13[H])NC([C@@H](N)C)=O)(C)C(Cl)Cl)O)O.[C@@H]([C@@](N)(C(O)=O)CO)(O)[C@@H](O)CC=CCCCCCCC(=O)CCCCCC.C(=O)(C=C%15C[C@]%14(C[C@@H](OC(=O)C[C@@H](C[C@@]%17([H])O[C@](O)(C([C@H](C%17)OC(C)=O)(C)C)C[C@]%16(O[C@]([H])(CC(C%16)=CC(=O)OC)C=CC([C@@]([C@H]%15OC(=O)C=CC=CCCC)(O%14)O)(C)C)[H])O)[C@H](O)C)[H])OC.CC([Si](C)(C)OC%18=CC(OC)=CC(C%21([H])C%19=CC(=O)CC[C@]%19([H])C%21([H])C%20=CC=CC=C%20)=C%18)(C)C.O(C)C%22(OC)[C@]%23([H])C%26=CC([C@@]%22([H])C[C@]%23([C@@]%24%25[C@H](CC[C@]([C@@]%25([H])CC%26)(CN(CC)C%24)COC)OC)[H])=O.[C@@]%27%30([H])[C@H]([C@@]%31([H])[C@@H](OC)CC%27=CC[C@]%28([H])[C@]%29(COC)CN(CC)C[C@@]%28([C@@]%30(C%31)[H])[C@H](CC%29)OC)O.C%32(=O)[C@@]%33(C(OC)=O)CC[C@H](O[Si](C)(C)C(C)(C)C)[C@]%32(C(OC)=O)CN(C%33)CC.COC=%34C(=C(C#C)C=CC=%34)OCOC.[C@]%35%36([H])[C@@H]%37[C@H](ON%35CC[C@H]%36OC%37=O)C(=O)OC.O(C%41(OC)C(=O)[C@@]%40%42CC[C@]%38([H])[C@@]%39(CN(CC)C[C@@]%38([C@@]%40(C[C@@H]%41C=C%42)[H])[C@@H](OC)CC%39)COC)C.C(=O)(C)O[Hg]OC(=O)C.C(C[C@]%44([H])[C@]%45(COC)CN(CC)C[C@]%44([C@@H](OC)CC%45)C=C)C%43=CC=CC(=C%43OCOC)OC.C.[C].[2H].[*].[2H].C.[C].[*].C.C.[*].[2H].[B].[B].[*].C.[*].[*].C.[C].[B].[F]",
-      "roundTrip": false
+      "roundTrip": true
     },
     "chemdraw_template5.cdxml": {
       "status": "error",
@@ -125,7 +125,7 @@
       "atoms": 445,
       "bonds": 460,
       "smiles": "C2(CCC(=C)C)(O)[C@@]1(C)C4(C(C(C(C)C)=C(C)C4=C2CCOCC3=CC=C(OC)C=C3)O[C@@H](C1)O[Si](C(C)(C)C)(C)C)O.O([Ti](C(C)C)(C(C)C)OC(C)C)C(C)C.C6(=C9C78O[Ti](OC(C)C)(OC6([C@]7(C)C[C@@H](O[Si](C(C)(C)C)(C)C)OC8C(C(C)C)=C9C)CCC(=C)C)OC(C)C)CCOCC5=CC=C(C=C5)OC.C(C)(C)(C)C(=O)OC(CC=O)CC(=C)[C@@]%10(C=C([C@H](C)CC%10)C(OC)=O)CCC=O.[C@@]%14(C(=O)CCC(C)=C)([C@@]%12%13[C@@](O[C@@H](C%14)O[Si](C)(C)C(C)(C)C)([H])C(C(C)C)=C(C)C%13=C([Ti](O%12)(OC(C)C)OC(C)C)CCOCC=%11C=CC(=CC=%11)OC)C.C[C@]%15(C(CCC(C)=C)=O)C(=O)[C@](C(C(C)C)=C(C)C#CCCOCC=%16C=CC(=CC=%16)OC)([H])O[C@@H](C%15)O[Si](C)(C)C(C)(C)C.C%19C[C@@]%17%18CC[C@H]([C@@]([C@@]%18([C@H]%19O)[H])(C(=O)OC)[C@@H](CC(CC%17=C)OC(=O)C(C)(C)C)O)C.[H]C%20%22C%21(C(=C)CC(CC=O)OC(C(C)(C)C)=O)CCC(C%20=C(OC)O[Sm]O[C@]%22(CC%21)[H])C.[H][C@@]%23(C(=C(C)C%24=C(CCOCC%25=CC=C(OC)C=C%25)[Ti]%24(OC(C)C)OC(C)C)C(C)C)C(=O)[C@](C)(C(=O)CCC(C)=C)C[C@H](O%23)O[Si](C)(C)C(C)(C)C.C(=O)CC(OC(C(C)(C)C)=O)CC(=C)C%26%27C([H])=C(C(C)CC%27)C(/OC)=O\\[Sm]O[C](CC%26)[H].C%28%29=O[Sm]OC(=C%28%31[C@@H](CC[C@]%30(CC[C@H](O[Sm])[C@]%30%31[H])C(=C)CC(C%29)OC(C(C)(C)C)=O)C)OC.O(C(C)C)[Ti](C)OC(C)C.[Ti]%32(OC(C)C)(OC(C)C)CC%32C.[*].C.C(C)=C.CCC",
-      "roundTrip": false
+      "roundTrip": true
     },
     "chemdraw_template8.cdxml": {
       "status": "ok",
@@ -185,7 +185,7 @@
       "atoms": 40,
       "bonds": 38,
       "smiles": "C=C(C[C@H]([O])C[C@]1(O)O[C@]([H])(C[C@@H](O)CC(O)=O)C[C@H](OC(=O)C)C1(C)C)C[Si](C)(C)C.C([Si](CC)CC)C.[*]",
-      "roundTrip": false
+      "roundTrip": true
     },
     "furan_da.cdxml": {
       "status": "ok",
@@ -220,14 +220,14 @@
       "atoms": 24,
       "bonds": 24,
       "smiles": "O1(C)[SiH2]O([SiH2]O(C)[SiH2]O([SiH2]1)C)C.[SiH2]2O([SiH2]O([SiH2]O(C)[SiH2]O2C)C)C",
-      "roundTrip": false
+      "roundTrip": true
     },
     "github7467-ungrouped-fragments.cdxml": {
       "status": "ok",
       "atoms": 24,
       "bonds": 24,
       "smiles": "O1(C)[SiH2]O([SiH2]O(C)[SiH2]O([SiH2]1)C)C.[SiH2]2O([SiH2]O([SiH2]O(C)[SiH2]O2C)C)C",
-      "roundTrip": false
+      "roundTrip": true
     },
     "github7501-dative.cdxml": {
       "status": "ok",

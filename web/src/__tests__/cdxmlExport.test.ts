@@ -51,6 +51,18 @@ describe('CDXML writer', () => {
     expect(xml).toContain('<b B="10" E="20" Order="2"/>');
   });
 
+  it('writes positive, unique ids on a page so other readers accept the file', () => {
+    const atoms = [0, 1, 2].map((id) => ({ id, element: 'C', x: id * 14, y: 0, charge: 0, atom_map: 0 }));
+    const xml = exportCdxml({ atoms, bonds: [{ id: 0, from: 0, to: 1, order: 1, stereo: 0 }, { id: 1, from: 1, to: 2, order: 1, stereo: 0 }] });
+    const ids = [...xml.matchAll(/<(?:page|fragment|n) id="(\d+)"/g)].map((match) => Number(match[1]));
+    expect(ids).toHaveLength(5);
+    expect(new Set(ids).size).toBe(5);
+    expect(Math.min(...ids)).toBeGreaterThan(0);
+    expect(xml.match(/<page [^>]*>\s*<fragment /)).not.toBeNull();
+    const parsed = parseCdxmlDocument(xml).pages[0].molecule;
+    expect(parsed.bonds.map((bond) => [bond.from, bond.to])).toEqual([[parsed.atoms[0].id, 1], [1, 2]]);
+  });
+
   it('writes atom map numbers for reaction round-trips', () => {
     const xml = exportCdxml({ ...molecule, atoms: molecule.atoms.map((atom, index) => ({ ...atom, atom_map: index === 0 ? 42 : 0 })) });
     expect(xml).toContain('Map="42"');
