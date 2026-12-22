@@ -9,7 +9,7 @@ editor for Windows, macOS, and Linux.
 
 | Need | chematic-draw | Important qualification |
 |---|---|---|
-| Local 2D drawing and reaction schemes | Supported | Electron desktop application; chemistry runs in Rust/WASM. |
+| Local 2D drawing and reaction schemes | Supported | Browser application; chemistry runs in Rust/WASM. |
 | SMILES, MOL, SDF, and CML exchange | Supported | Check the [round-trip matrix](INTEROP.md) for format-specific loss. |
 | SMARTS and query editing | Supported subset | Unsupported query semantics are rejected rather than guessed. |
 | 3D inspection | Supported | XYZ/PDB are coordinate imports; this is not a conformer database. |

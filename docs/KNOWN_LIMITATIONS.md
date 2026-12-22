@@ -1,4 +1,4 @@
-# Known Limitations — current development line
+# Known Limitations
 
 This matrix records the boundaries users should consider before relying on a
 release. A limitation is explicit here rather than silently approximated by
