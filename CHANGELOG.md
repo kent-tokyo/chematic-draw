@@ -5,6 +5,10 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- RXN export keeps atom positions and wedge bonds. Every atom used to be
+  written at the origin, so other software showed the structures stacked on one
+  point. RXN import keeps the positions too, and lays out older files that have
+  none.
 - SDF data fields (IDs, measured values and so on) are kept when a record is
   opened and saved as SDF again. They used to be dropped.
 - Opening a CDXML file keeps its text and arrows, and saving to CDXML writes

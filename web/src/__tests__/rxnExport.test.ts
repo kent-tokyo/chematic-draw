@@ -1,4 +1,5 @@
-import { exportRxn, exportRxnViaDocumentAdapter, importRxn, importRxnViaDocumentAdapter, rxnV2000Losses, MAX_RXN_MOLECULES, MAX_RXN_TEXT_LENGTH } from '../renderer/lib/rxnExport';
+/** @jest-environment node */
+import { exportRxn, importRxn, lacksCoordinates, rxnV2000Losses, MAX_RXN_MOLECULES, MAX_RXN_TEXT_LENGTH } from '../renderer/lib/rxnExport';
 import { MoleculeDto } from '../renderer/store/types';
 
 const molecule = (element: string): MoleculeDto => ({
@@ -16,18 +17,24 @@ describe('RXN V2000 exchange', () => {
     expect(parsed.products[0].atoms[0].element).toBe('O');
   });
 
-  it('routes the loss-free single-step subset through the upstream document adapter', () => {
-    let upstream: any;
-    const rxn = exportRxnViaDocumentAdapter({ reactants: [molecule('C')], products: [molecule('O')] }, (source) => source.atoms[0].element, (document) => {
-      upstream = document;
-      return 'encoded-rxn';
+  it('keeps coordinates, wedges and atom maps with the real MOL writer', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const wasm = require('../renderer/wasm/pkg-node/chem_wasm');
+    const reactant = wasm.parse_any('N[C@@H](C)C(=O)O') as MoleculeDto;
+    reactant.atoms[0].atom_map = 7;
+    const rxn = exportRxn({ reactants: [reactant], products: [wasm.parse_any('CCO')] }, wasm.to_mol_v2000);
+    const { reactants: [read], products } = importRxn(rxn, wasm.parse_any);
+    reactant.atoms.forEach((atom, index) => {
+      expect(read.atoms[index].x).toBeCloseTo(atom.x, 3);
+      expect(read.atoms[index].y).toBeCloseTo(atom.y, 3);
     });
-    expect(rxn).toBe('encoded-rxn');
-    expect(upstream.steps[0].components.map((component: any) => component.role)).toEqual(['reactant', 'product']);
-    expect(importRxnViaDocumentAdapter('encoded-rxn', () => upstream, (smiles) => molecule(smiles))).toEqual({
-      reactants: [molecule('C')],
-      products: [molecule('O')],
-    });
+    expect(read.atoms[0].atom_map).toBe(7);
+    expect(read.bonds.map((bond) => bond.stereo)).toEqual(reactant.bonds.map((bond) => bond.stereo));
+    expect(read.bonds.some((bond) => bond.stereo !== 0)).toBe(true);
+    expect(products[0].atoms).toHaveLength(3);
+    expect(lacksCoordinates(read)).toBe(false);
+    expect(lacksCoordinates({ ...read, atoms: read.atoms.map((atom) => ({ ...atom, x: 0, y: 0 })) })).toBe(true);
+    expect(lacksCoordinates(molecule('C'))).toBe(false);
   });
 
   it('rejects missing or extra molecule blocks', () => {
