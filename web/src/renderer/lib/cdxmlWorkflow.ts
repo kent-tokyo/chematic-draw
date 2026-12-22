@@ -1,6 +1,6 @@
 import type { MoleculeDto } from '../store/types';
 import { moleculeStructureKey } from './moleculeKey';
-import { cdxmlWildcardLabel, exportCdxml } from './cdxmlExport';
+import { aromaticAtomIds, cdxmlHydrogenAttributes, cdxmlWildcardLabel, exportCdxml } from './cdxmlExport';
 import { ATOMIC_NUMBERS_BY_ELEMENT } from './chemicalElements';
 
 export interface RichCdxmlSession {
@@ -80,12 +80,13 @@ function bondKey(from: number, to: number): string {
   return from < to ? `${from}:${to}` : `${to}:${from}`;
 }
 
-function renderAtomTag(atom: MoleculeDto['atoms'][number]): string {
+function renderAtomTag(atom: MoleculeDto['atoms'][number], hasAromaticBond: boolean): string {
   const attrs = [`id="${atom.id}"`, `p="${atom.x} ${atom.y}"`];
   if (atom.wildcard === true) attrs.push('NodeType="GenericNickname"', `GenericNickname="${escapeXml(cdxmlWildcardLabel(atom.wildcard_label))}"`);
   else attrs.push(`Element="${ATOMIC_NUMBERS[atom.element]}"`);
   if (atom.charge !== 0) attrs.push(`Charge="${atom.charge}"`);
   if (atom.isotope !== undefined) attrs.push(`Isotope="${atom.isotope}"`);
+  for (const [key, value] of Object.entries(cdxmlHydrogenAttributes(atom, hasAromaticBond))) attrs.push(`${key}="${value}"`);
   if (atom.atom_map > 0) attrs.push(`Map="${atom.atom_map}"`);
   if (atom.display_label && atom.wildcard !== true) attrs.push(`Label="${escapeXml(atom.display_label)}"`);
   return `<n ${attrs.join(' ')}/>`;
@@ -173,6 +174,8 @@ function patchRichCdxml(molecule: MoleculeDto, session: RichCdxmlSession): strin
 
   const atomById = new Map(molecule.atoms.map((atom) => [atom.id, atom]));
   const bondByKey = new Map(molecule.bonds.map((bond) => [bondKey(bond.from, bond.to), bond]));
+  const aromaticIds = aromaticAtomIds(molecule);
+  const originalAtomById = new Map(session.molecule.atoms.map((atom) => [atom.id, atom]));
   let output = session.source.replace(/<n\b[^>]*\/\s*>/g, (tag, offset: number) => {
     if (!isInsideFragment(offset)) return tag;
     const atom = atomById.get(Number(xmlAttr(tag, 'id')));
@@ -181,6 +184,12 @@ function patchRichCdxml(molecule: MoleculeDto, session: RichCdxmlSession): strin
     next = setXmlAttr(next, 'Element', String(ATOMIC_NUMBERS[atom.element]));
     next = updateOptionalXmlAttr(next, 'Charge', atom.charge === 0 ? undefined : String(atom.charge));
     next = updateOptionalXmlAttr(next, 'Isotope', atom.isotope === undefined ? undefined : String(atom.isotope));
+    // An untouched atom keeps the hydrogen and radical attributes of the file.
+    const original = originalAtomById.get(atom.id);
+    if (original?.hydrogen_count !== atom.hydrogen_count || original?.radical !== atom.radical) {
+      const hydrogens = cdxmlHydrogenAttributes(atom, aromaticIds.has(atom.id));
+      for (const key of ['NumHydrogens', 'Radical', 'AbnormalValence']) next = updateOptionalXmlAttr(next, key, hydrogens[key]);
+    }
     next = updateOptionalXmlAttr(next, 'Map', atom.atom_map > 0 ? String(atom.atom_map) : undefined);
     return updateOptionalXmlAttr(next, 'Label', atom.display_label);
   });
@@ -201,7 +210,7 @@ function patchRichCdxml(molecule: MoleculeDto, session: RichCdxmlSession): strin
     for (const id of addedAtomIds) {
       const atom = atomById.get(id);
       const fragmentIndex = inferFragment(id);
-      if (atom && fragmentIndex !== undefined) (addedAtomsByFragment.get(fragmentIndex) ?? (addedAtomsByFragment.set(fragmentIndex, []), addedAtomsByFragment.get(fragmentIndex)!)).push(renderAtomTag(atom));
+      if (atom && fragmentIndex !== undefined) (addedAtomsByFragment.get(fragmentIndex) ?? (addedAtomsByFragment.set(fragmentIndex, []), addedAtomsByFragment.get(fragmentIndex)!)).push(renderAtomTag(atom, aromaticIds.has(id)));
     }
     const addedBondsByFragment = new Map<number, string[]>();
     for (const key of addedBondKeys) {

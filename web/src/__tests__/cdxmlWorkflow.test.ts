@@ -111,7 +111,8 @@ describe('rich CDXML workflow preservation', () => {
     const session = captureRichCdxmlSession(source, '/tmp/source.cdxml', { atoms: [{ ...molecule().atoms[0] }, { id: 4, element: 'N', x: 20, y: 0, charge: 0, atom_map: 0 }], bonds: [] });
     const addedAtom = { id: 5, element: 'O', x: 30, y: 0, charge: 0, atom_map: 0 };
     const output = serializeCdxmlForPath({ atoms: [...session.molecule.atoms, addedAtom], bonds: [] }, '/tmp/output.cdxml', session);
-    expect(output).toContain('<fragment id="1" Name="chematic-draw">');
+    // id 1 belongs to an atom, so the fragment takes the next free id.
+    expect(output).toMatch(/<fragment id="2" Name="chematic-draw">/);
     expect(output).not.toContain('<page id="p1">');
     expect(output).not.toContain('<fragment id="2">');
   });

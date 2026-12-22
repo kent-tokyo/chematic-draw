@@ -1,6 +1,6 @@
 import { MoleculeDto } from '../store/types';
 import type { CdxmlDocument as ContractCdxmlDocument, CdxmlLoss as ContractCdxmlLoss } from '../../../../packages/chematic-contract/src/index';
-import { ATOMIC_NUMBERS_BY_ELEMENT } from './chemicalElements';
+import { ATOMIC_NUMBERS_BY_ELEMENT, IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
 export type { CdxmlDocument, CdxmlPage, CdxmlText, CdxmlTextRun, CdxmlGraphic, CdxmlGraphicChild, CdxmlTransform, CdxmlContentOrderEntry, CdxmlArrow, CdxmlRawObject } from '../../../../packages/chematic-contract/src/index';
 export type { CdxmlLoss, CdxmlLossCode } from '../../../../packages/chematic-contract/src/index';
 
@@ -39,18 +39,55 @@ export function cdxmlWildcardLabel(label: string | null | undefined): string {
   return label && CDXML_WILDCARD_LABEL.test(label) ? label : '*';
 }
 
-function writeFragment(molecule: MoleculeDto): string {
-  const idByAtomId = new Map(molecule.atoms.map((atom) => [atom.id, atom.id]));
+/**
+ * `NumHydrogens` and `Radical` for atoms whose hydrogens a reader would
+ * otherwise get wrong. Other atoms return nothing, so ChemDraw keeps
+ * adjusting their hydrogens during later edits.
+ */
+export function cdxmlHydrogenAttributes(atom: MoleculeDto['atoms'][number], hasAromaticBond: boolean): Record<string, string> {
+  if (atom.wildcard === true || atom.hydrogen_count === undefined || atom.hydrogen_count === null) return {};
+  const attributes = { NumHydrogens: String(atom.hydrogen_count) };
+  if (atom.radical) {
+    // Two unpaired electrons may be a singlet or a triplet. The engine does
+    // not say which, so write the open valence without claiming a spin state.
+    return atom.radical === 1 ? { ...attributes, Radical: 'Doublet' } : { ...attributes, AbnormalValence: 'yes' };
+  }
+  const inferred = IMPLICIT_HYDROGEN_ELEMENTS.has(atom.element) && !(hasAromaticBond && atom.element !== 'C');
+  return !inferred && atom.hydrogen_count > 0 ? attributes : {};
+}
+
+export function aromaticAtomIds(molecule: MoleculeDto): Set<number> {
+  return new Set(molecule.bonds.filter((bond) => bond.order === 4).flatMap((bond) => [bond.from, bond.to]));
+}
+
+/** The smallest positive id not in `used`; reserves it. */
+function reserveId(used: Set<number>): number {
+  let id = 1;
+  while (used.has(id)) id += 1;
+  used.add(id);
+  return id;
+}
+
+/**
+ * CDXML ids must be positive and unique across the fragment and its atoms:
+ * RDKit refuses a file whose fragment shares an id with an atom, or whose
+ * atom id is 0. Atoms keep their own id where that is allowed.
+ */
+function writeFragment(molecule: MoleculeDto, usedIds = new Set(molecule.atoms.map((atom) => atom.id))): string {
+  const fragmentId = reserveId(usedIds);
+  const idByAtomId = new Map(molecule.atoms.map((atom) => [atom.id, atom.id > 0 ? atom.id : reserveId(usedIds)]));
+  const aromaticIds = aromaticAtomIds(molecule);
   const nodes = molecule.atoms.map((atom) => {
     const atomicNumber = ELEMENT_ATOMIC_NUMBERS[atom.element];
     if (atomicNumber === undefined && atom.wildcard !== true) throw new Error(`CDXML does not support element: ${atom.element}`);
-    const attrs = [`id="${atom.id}"`, `p="${atom.x} ${atom.y}"`];
+    const attrs = [`id="${idByAtomId.get(atom.id)}"`, `p="${atom.x} ${atom.y}"`];
     // Wildcards keep their ChemDraw generic label (A, Q, X, M, R1, ...) so a
     // CDXML round trip does not turn them into carbon.
     if (atom.wildcard === true) attrs.push('NodeType="GenericNickname"', `GenericNickname="${escapeXml(cdxmlWildcardLabel(atom.wildcard_label))}"`);
     else attrs.push(`Element="${atomicNumber}"`);
     if (atom.charge !== 0) attrs.push(`Charge="${atom.charge}"`);
     if (atom.isotope !== undefined) attrs.push(`Isotope="${atom.isotope}"`);
+    for (const [key, value] of Object.entries(cdxmlHydrogenAttributes(atom, aromaticIds.has(atom.id)))) attrs.push(`${key}="${value}"`);
     if (atom.atom_map > 0) attrs.push(`Map="${atom.atom_map}"`);
     if (atom.display_label && atom.wildcard !== true) attrs.push(`Label="${escapeXml(atom.display_label)}"`);
     return `<n ${attrs.join(' ')}/>`;
@@ -66,7 +103,7 @@ function writeFragment(molecule: MoleculeDto): string {
     if (bond.stereo === 2 || bond.stereo === 6) attrs.push('Display="WedgedHashBegin"');
     return `<b ${attrs.join(' ')}/>`;
   });
-  return `<fragment id="1" Name="${escapeXml('chematic-draw')}">\n${nodes.join('\n')}\n${bonds.join('\n')}\n</fragment>`;
+  return `<fragment id="${fragmentId}" Name="${escapeXml('chematic-draw')}">\n${nodes.join('\n')}\n${bonds.join('\n')}\n</fragment>`;
 }
 
 function renderTextRuns(runs: NonNullable<ContractCdxmlDocument['pages'][number]['text']>[number]['runs']): string {
@@ -153,5 +190,8 @@ export function exportCdxmlDocument(document: CdxmlDocument): string {
 
 /** Write the documented, parser-compatible CDXML molecule subset. */
 export function exportCdxml(molecule: MoleculeDto): string {
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<CDXML>\n${writeFragment(molecule)}\n</CDXML>`;
+  const usedIds = new Set(molecule.atoms.map((atom) => atom.id));
+  const fragment = writeFragment(molecule, usedIds);
+  // Readers other than this editor skip fragments that are not on a page.
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<CDXML>\n<page id="${reserveId(usedIds)}">\n${fragment}\n</page>\n</CDXML>`;
 }

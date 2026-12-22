@@ -1,0 +1,49 @@
+import type { MoleculeDto } from '../store/types';
+import { IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
+
+type AtomDto = MoleculeDto['atoms'][number];
+
+function bondOrderSums(molecule: MoleculeDto): Map<number, number> {
+  const plain = new Map<number, number>();
+  const aromatic = new Map<number, number>();
+  for (const bond of molecule.bonds) {
+    const counts = bond.order === 4 ? aromatic : plain;
+    const amount = bond.order === 4 ? 1 : bond.order;
+    for (const id of [bond.from, bond.to]) counts.set(id, (counts.get(id) ?? 0) + amount);
+  }
+  // Aromatic bonds count 1.5 each, rounded up, as the engine does.
+  for (const [id, count] of aromatic) plain.set(id, (plain.get(id) ?? 0) + Math.ceil(count * 1.5));
+  return plain;
+}
+
+function adjustAtom(before: AtomDto, after: AtomDto, addedOrder: number): AtomDto {
+  const { hydrogen_count: hydrogens, radical, ...rest } = after;
+  if (hydrogens === undefined || hydrogens === null) return after;
+  const sameKind = before.element === after.element && before.charge === after.charge;
+  if (sameKind && addedOrder === 0) return after;
+  // New bonds pair up radical electrons first; a removed bond is replaced by
+  // hydrogen, so a radical that is left stays a radical.
+  const unpaired = sameKind ? Math.max(0, (radical ?? 0) - Math.max(0, addedOrder)) : 0;
+  if (unpaired > 0) return { ...rest, hydrogen_count: hydrogens + Math.max(0, -addedOrder), radical: unpaired };
+  return IMPLICIT_HYDROGEN_ELEMENTS.has(after.element) ? rest : { ...rest, hydrogen_count: hydrogens };
+}
+
+/**
+ * Atoms of an opened file carry the hydrogen count they had in the file.
+ * After an edit changes an atom's bonds, element or charge that count is out
+ * of date: deleting the oxygen of ethanol would leave an ethyl radical. Drop
+ * it so the engine infers the hydrogens again, and keep intended radicals.
+ */
+export function adjustEditedHydrogens(before: MoleculeDto, after: MoleculeDto): MoleculeDto {
+  if (!after.atoms.some((atom) => atom.hydrogen_count !== undefined && atom.hydrogen_count !== null)) return after;
+  const previous = new Map(before.atoms.map((atom) => [atom.id, atom]));
+  const sumsBefore = bondOrderSums(before);
+  const sumsAfter = bondOrderSums(after);
+  return {
+    ...after,
+    atoms: after.atoms.map((atom) => {
+      const old = previous.get(atom.id);
+      return old ? adjustAtom(old, atom, (sumsAfter.get(atom.id) ?? 0) - (sumsBefore.get(atom.id) ?? 0)) : atom;
+    }),
+  };
+}

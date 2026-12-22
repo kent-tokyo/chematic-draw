@@ -96,6 +96,7 @@ pub(crate) fn chem_to_dto(
         wildcard_label: wildcard_label(AtomIdx(i as u32)),
         display_label: display_label(AtomIdx(i as u32)),
         isotope: atom.isotope,
+        radical: radical_electrons(mol, AtomIdx(i as u32)),
     };
     let atoms: Vec<AtomDto> = match coords {
         Some(source) => mol
@@ -136,6 +137,14 @@ pub(crate) fn chem_to_dto(
         return dto;
     }
     with_stereo_wedges(mol, coords, dto)
+}
+
+/// Hydrogens missing from the atom's normal valence, or `None` when it is
+/// satisfied. Elements without a normal valence (metals, Si) never count.
+fn radical_electrons(mol: &chematic::core::Molecule, idx: chematic::core::AtomIdx) -> Option<u8> {
+    let missing = chematic::core::valence_inferred_hcount(mol, idx)
+        .saturating_sub(chematic::core::implicit_hcount(mol, idx));
+    (missing > 0).then_some(missing)
 }
 
 fn has_tetrahedral_stereo(mol: &chematic::core::Molecule) -> bool {
