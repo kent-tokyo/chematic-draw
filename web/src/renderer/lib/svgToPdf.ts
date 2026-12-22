@@ -3,8 +3,10 @@
  *
  * Converts the depiction SVG that `to_svg` produces (the same source as SVG
  * and PNG export) into a single-page PDF. Bonds stay vector lines and labels
- * stay real text in the standard Helvetica font, so the result scales for
- * print and its atom labels remain searchable. The desktop app prints the
+ * stay real text, so the result scales for print and its labels remain
+ * searchable. No font is embedded: Latin text uses Helvetica, Greek letters and
+ * arrows the standard Symbol font, and Japanese the predefined HeiseiKakuGo
+ * font that PDF viewers supply. The desktop app prints the
  * same SVG through Chromium; this path needs no browser print dialog.
  *
  * Supported SVG: <svg viewBox/width/height>, <g transform="translate()">,
@@ -26,30 +28,63 @@ const HELVETICA_WIDTHS = [
   556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
 ];
 
+const FONT_NAMES = { latin: 'F1', symbol: 'F2', cjk: 'F3' } as const;
+
 const SUBSCRIPTS: Record<string, string> = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₊': '+', '₋': '-' };
 const SUPERSCRIPTS: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-' };
 
 type Shift = 'base' | 'sub' | 'sup';
-interface TextRun { text: string; shift: Shift }
+/** latin: WinAnsi bytes; symbol: Symbol font bytes; cjk: UCS-2. */
+type Face = 'latin' | 'symbol' | 'cjk';
+interface TextRun { text: string; shift: Shift; face: Face }
 
-function charWidth(ch: string): number {
+// WinAnsi codes for the characters it holds outside Latin-1.
+const WIN_ANSI: Record<string, number> = { '€': 128, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151, '…': 133, '†': 134, '‡': 135, '‰': 137, '™': 153 };
+
+// Unicode -> Symbol font code: Greek letters, arrows and a few operators.
+const GREEK_UPPER = 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ';
+const GREEK_LOWER = 'αβγδεζηθικλμνξοπρστυφχψω';
+const SYMBOL: Record<string, number> = {
+  ...Object.fromEntries([...GREEK_UPPER].map((ch, i) => [ch, 'ABGDEZHQIKLMNXOPRSTUFCYW'.charCodeAt(i)])),
+  ...Object.fromEntries([...GREEK_LOWER].map((ch, i) => [ch, 'abgdezhqiklmnxoprstufcyw'.charCodeAt(i)])),
+  '←': 172, '↑': 173, '→': 174, '↓': 175, '↔': 171, '⇒': 222, '≤': 163, '≥': 179, '≈': 187, '≠': 185, '∞': 165,
+};
+
+/** Font and code of one character; `?` when no font here has it. */
+function encode(ch: string): { face: Face; text: string } {
+  const code = ch.codePointAt(0)!;
+  if ((code >= 32 && code <= 126) || (code >= 160 && code <= 255)) return { face: 'latin', text: ch };
+  if (ch === '−') return { face: 'latin', text: '-' };
+  if (WIN_ANSI[ch]) return { face: 'latin', text: String.fromCharCode(WIN_ANSI[ch]) };
+  if (SYMBOL[ch]) return { face: 'symbol', text: String.fromCharCode(SYMBOL[ch]) };
+  // Japanese punctuation, kana, kanji and full-width forms.
+  if ((code >= 0x3000 && code <= 0x30ff) || (code >= 0x4e00 && code <= 0x9fff) || (code >= 0xff00 && code <= 0xffef)) {
+    return { face: 'cjk', text: ch };
+  }
+  return { face: 'latin', text: '?' };
+}
+
+function charWidth(ch: string, face: Face): number {
   const code = ch.charCodeAt(0);
+  if (face === 'cjk') return code >= 0xff61 && code <= 0xff9f ? 500 : 1000;
+  if (face === 'symbol') return code >= 171 && code <= 222 ? 987 : 550;
   return code >= 32 && code <= 126 ? HELVETICA_WIDTHS[code - 32] : 556;
 }
 
-/** Split a label into baseline / subscript / superscript runs of WinAnsi text. */
+const runWidth = (run: TextRun) => [...run.text].reduce((w, ch) => w + charWidth(ch, run.face), 0);
+
+/** Split a label into runs of one font and one baseline / subscript / superscript. */
 export function splitScripts(text: string): TextRun[] {
   const runs: TextRun[] = [];
   for (const raw of text) {
-    let ch = raw;
     let shift: Shift = 'base';
+    let ch = raw;
     if (SUBSCRIPTS[raw]) { ch = SUBSCRIPTS[raw]; shift = 'sub'; }
     else if (SUPERSCRIPTS[raw]) { ch = SUPERSCRIPTS[raw]; shift = 'sup'; }
-    else if (raw === '−' || raw === '–') ch = '-';
-    else if (raw.charCodeAt(0) < 32 || raw.charCodeAt(0) > 126) ch = '?';
+    const encoded = encode(ch);
     const last = runs[runs.length - 1];
-    if (last && last.shift === shift) last.text += ch;
-    else runs.push({ text: ch, shift });
+    if (last && last.shift === shift && last.face === encoded.face) last.text += encoded.text;
+    else runs.push({ text: encoded.text, shift, face: encoded.face });
   }
   return runs;
 }
@@ -59,11 +94,16 @@ function runSize(fontSize: number, shift: Shift): number {
 }
 
 function textWidth(runs: TextRun[], fontSize: number): number {
-  return runs.reduce((sum, run) => sum + [...run.text].reduce((w, ch) => w + charWidth(ch), 0) * runSize(fontSize, run.shift) / 1000, 0);
+  return runs.reduce((sum, run) => sum + runWidth(run) * runSize(fontSize, run.shift) / 1000, 0);
 }
 
-function pdfString(text: string): string {
-  return `(${text.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')})`;
+/** A PDF string operand holding only ASCII, so the file stays one byte per char. */
+function pdfString(run: TextRun): string {
+  if (run.face === 'cjk') return `<${[...run.text].map((ch) => ch.charCodeAt(0).toString(16).padStart(4, '0')).join('')}>`;
+  const escaped = run.text
+    .replace(/[\\()]/g, '\\$&')
+    .replace(/[^\x20-\x7e]/g, (ch) => `\\${ch.charCodeAt(0).toString(8).padStart(3, '0')}`);
+  return `(${escaped})`;
 }
 
 const NAMED_COLORS: Record<string, [number, number, number]> = {
@@ -136,6 +176,7 @@ export function svgToPdf(svgText: string): Uint8Array {
   const scale = Math.min(sx, sy);
 
   const ops: string[] = [];
+  const faces = new Set<Face>();
   const alphas = new Map<string, string>();
   const gsFor = (alpha: number) => {
     const key = num(Math.max(0, Math.min(1, alpha)));
@@ -215,8 +256,9 @@ export function svgToPdf(svgText: string): Uint8Array {
       for (const run of runs) {
         const size = runSize(fontSize, run.shift);
         const rise = run.shift === 'sub' ? -0.2 * fontSize : run.shift === 'sup' ? 0.4 * fontSize : 0;
-        ops.push(`/F1 ${num(size * scale)} Tf`, `1 0 0 1 ${num(X(cursor))} ${num(Y(y) + rise * scale)} Tm`, `${pdfString(run.text)} Tj`);
-        cursor += [...run.text].reduce((acc, ch) => acc + charWidth(ch), 0) * size / 1000;
+        faces.add(run.face);
+        ops.push(`/${FONT_NAMES[run.face]} ${num(size * scale)} Tf`, `1 0 0 1 ${num(X(cursor))} ${num(Y(y) + rise * scale)} Tm`, `${pdfString(run)} Tj`);
+        cursor += runWidth(run) * size / 1000;
       }
       ops.push('ET', 'Q');
     }
@@ -225,13 +267,30 @@ export function svgToPdf(svgText: string): Uint8Array {
 
   const content = ops.join('\n');
   const gsDict = [...alphas.entries()].map(([alpha, name]) => `/${name} << /Type /ExtGState /ca ${alpha} /CA ${alpha} >>`).join(' ');
+  // Objects 1-6 are fixed; the other fonts follow when a label needs them.
+  const extra: string[] = [];
+  const fonts = ['/F1 4 0 R'];
+  if (faces.has('symbol')) {
+    fonts.push(`/F2 ${7 + extra.length} 0 R`);
+    extra.push('<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>');
+  }
+  if (faces.has('cjk')) {
+    const first = 7 + extra.length;
+    fonts.push(`/F3 ${first} 0 R`);
+    extra.push(
+      `<< /Type /Font /Subtype /Type0 /BaseFont /HeiseiKakuGo-W5 /Encoding /UniJIS-UCS2-H /DescendantFonts [${first + 1} 0 R] >>`,
+      `<< /Type /Font /Subtype /CIDFontType0 /BaseFont /HeiseiKakuGo-W5 /CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 2 >> /DW 1000 /W [231 389 500 631 631 500] /FontDescriptor ${first + 2} 0 R >>`,
+      '<< /Type /FontDescriptor /FontName /HeiseiKakuGo-W5 /Flags 4 /FontBBox [-92 -250 1010 922] /ItalicAngle 0 /Ascent 752 /Descent -221 /CapHeight 737 /StemV 114 >>',
+    );
+  }
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(pageW)} ${num(pageH)}] /Resources << /Font << /F1 4 0 R >>${gsDict ? ` /ExtGState << ${gsDict} >>` : ''} >> /Contents 5 0 R >>`,
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(pageW)} ${num(pageH)}] /Resources << /Font << ${fonts.join(' ')} >>${gsDict ? ` /ExtGState << ${gsDict} >>` : ''} >> /Contents 5 0 R >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
     `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
     '<< /Producer (Chematic Draw) /Creator (Chematic Draw) >>',
+    ...extra,
   ];
   let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
   const offsets: number[] = [];
