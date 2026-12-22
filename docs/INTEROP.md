@@ -10,7 +10,7 @@ change.
 | SMILES | ✅ | ✅ (`toSmiles`, `toCanonicalSmiles`) | ✅ | Canonical form is deterministic. |
 | MOL V2000 | ✅ | ✅ | ✅ | Use V3000 for more than 999 atoms/bonds. |
 | MOL V3000 | ✅ | ✅ | ✅ | |
-| SDF | ✅ | ✅ | ✅ | `parseMolecule` and `parseAny` read the first record only. The browser file picker lets users choose one record and warns before discarding its properties. |
+| SDF | ✅ | ✅ | ✅ | `parseMolecule` and `parseAny` read the first record only. The browser file picker lets users choose one record. Its data fields (`> <NAME>`) are kept, saved back to SDF and session bundles, and reported as a loss by other formats. |
 | CML | ✅ | ✅ | ✅ | |
 | CDXML | ✅ supported subset | ✅ supported subset | ✅ single-fragment corpus; 61 of 75 ChemDraw-saved files round-trip ([corpus](COMPARISON.md#measured-opening-chemdraw-files)) | Pages, text, arrows, basic graphics, documented transforms, and molecule data are covered. Advanced presentation semantics are not. |
 | RXN | ✅ V2000, one step | ✅ V2000, one step | ✅ | Use reaction JSON v2 for agents, coefficients, or multiple steps. |

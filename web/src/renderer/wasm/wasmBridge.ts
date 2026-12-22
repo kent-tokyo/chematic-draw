@@ -1,5 +1,6 @@
 import * as wasmModule from '../../../../web/src/wasm/pkg';
 import { MoleculeDto, PropertiesDto } from '../store/types';
+import { withSdfFields } from '../lib/sdfData';
 import type { ExtendedProperties, Fingerprint } from '../../../../packages/chematic-contract/src/index';
 import type { Atom3d, Coords3d, McsResult, ReactionRunResult as ContractReactionRunResult, StereoAssignment } from '../../../../packages/chematic-contract/src/index';
 export type { Atom3d, Coords3d, ExtendedProperties as ExtendedPropertiesDto, Fingerprint as FingerprintDto, McsResult, ReactionRunResult as ContractReactionRunResult, StereoAssignment } from '../../../../packages/chematic-contract/src/index';
@@ -122,7 +123,7 @@ export function toMolV3000(mol: MoleculeDto): string {
 }
 
 export function toSdf(mol: MoleculeDto): string {
-  return wasmModule.to_sdf(mol);
+  return withSdfFields(wasmModule.to_sdf(mol), mol.sdf_fields);
 }
 
 export function toCml(mol: MoleculeDto): string {

@@ -66,6 +66,10 @@ export function validateMoleculeDocument(molecule: MoleculeDto): string[] {
     }
     if (![1, 2, 3, 4].includes(bond.order) || !VALID_BOND_STEREO.has(bond.stereo)) errors.push(`Bond ${bond.id} has unsupported order or stereo`);
   }
+  if (molecule.sdf_fields !== undefined && !(Array.isArray(molecule.sdf_fields)
+    && molecule.sdf_fields.every((field) => field && typeof field.name === 'string' && typeof field.value === 'string'))) {
+    errors.push('SDF fields must be name and value strings');
+  }
   if (molecule.drawing !== undefined) {
     const drawing = molecule.drawing;
     const finite = (...values: number[]) => values.every(Number.isFinite);

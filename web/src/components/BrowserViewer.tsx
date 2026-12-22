@@ -54,7 +54,6 @@ export function BrowserViewer({ ready, language, onLanguageChange, onEdit }: Pro
           text = records[index - 1];
           selectedRecord = { index, total: records.length };
         }
-        if (/^>\s*<[^>]+>/m.test(text) && !window.confirm(ja ? 'SDFの属性データは取り込まれません。分子を開きますか？' : 'SDF properties are not imported. Open the molecule?')) return;
       }
       await showStructure(text, selectedRecord);
     } finally { setBusy(false); }

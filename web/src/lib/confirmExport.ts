@@ -30,6 +30,7 @@ export function confirmBrowserExport(molecule: MoleculeDto, format: BrowserExpor
   }
   const japanese: Record<string, string> = {
     drawing: 'テキスト、矢印、括弧などの描画要素は保存されません。',
+    'sdf-data': 'SDFの属性データは、SDFかセッション以外の形式には保存されません。',
     wildcard: 'ワイルドカード原子は炭素として保存されます。',
     isotope: '同位体の指定は保存されません。',
   };

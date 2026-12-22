@@ -36,6 +36,7 @@ function stableMoleculeJson(molecule: MoleculeDto): string {
     })),
     bonds: molecule.bonds.map((bond) => ({ from: bond.from, id: bond.id, order: bond.order, stereo: bond.stereo, to: bond.to })),
     ...(molecule.drawing === undefined ? {} : { drawing: molecule.drawing }),
+    ...(molecule.sdf_fields === undefined ? {} : { sdf_fields: molecule.sdf_fields }),
   });
 }
 
