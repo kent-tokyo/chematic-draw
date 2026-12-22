@@ -1,0 +1,24 @@
+name: Install Playwright browsers
+description: Install Chromium, Firefox and WebKit, reusing downloaded browsers and system packages.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v5
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ~/.cache/playwright-apt
+        key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+        restore-keys: playwright-${{ runner.os }}-
+    # A slow package mirror once took 27 minutes for 140 MB, so keep the .deb files.
+    - shell: bash
+      run: |
+        mkdir -p ~/.cache/playwright-apt
+        sudo cp ~/.cache/playwright-apt/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+        echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-debs >/dev/null
+    - shell: bash
+      working-directory: web
+      run: npx playwright install --with-deps chromium firefox webkit
+    - shell: bash
+      run: cp /var/cache/apt/archives/*.deb ~/.cache/playwright-apt/ 2>/dev/null || true
