@@ -25,8 +25,9 @@ numbers. A molecule with wildcard atoms is written without them: CML turns
 wildcards into carbon, and the export is confirmed first.
 
 Browser CDXML import flattens the molecular fragments into the editor. It
-does not retain the page layout, text, arrows, or other document content, and
-asks for confirmation before importing.
+keeps page text, arrows and square-bracket pairs, which CDXML export writes
+back. Text styling, other graphics and page settings are not kept, and the
+import asks for confirmation first.
 
 Browser session downloads use a separate `chematic-draw/browser-session` envelope
 that contains the molecule session and the current reaction document. The browser

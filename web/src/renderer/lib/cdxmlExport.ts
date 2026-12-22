@@ -1,5 +1,6 @@
 import { MoleculeDto } from '../store/types';
 import type { CdxmlDocument as ContractCdxmlDocument, CdxmlLoss as ContractCdxmlLoss } from '../../../../packages/chematic-contract/src/index';
+import { renderCdxmlDrawing } from './cdxmlDrawing';
 import { ATOMIC_NUMBERS_BY_ELEMENT, IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
 export type { CdxmlDocument, CdxmlPage, CdxmlText, CdxmlTextRun, CdxmlGraphic, CdxmlGraphicChild, CdxmlTransform, CdxmlContentOrderEntry, CdxmlArrow, CdxmlRawObject } from '../../../../packages/chematic-contract/src/index';
 export type { CdxmlLoss, CdxmlLossCode } from '../../../../packages/chematic-contract/src/index';
@@ -193,5 +194,7 @@ export function exportCdxml(molecule: MoleculeDto): string {
   const usedIds = new Set(molecule.atoms.map((atom) => atom.id));
   const fragment = writeFragment(molecule, usedIds);
   // Readers other than this editor skip fragments that are not on a page.
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<CDXML>\n<page id="${reserveId(usedIds)}">\n${fragment}\n</page>\n</CDXML>`;
+  const pageId = reserveId(usedIds);
+  const content = [fragment, ...renderCdxmlDrawing(molecule.drawing, () => reserveId(usedIds))].join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<CDXML>\n<page id="${pageId}">\n${content}\n</page>\n</CDXML>`;
 }
