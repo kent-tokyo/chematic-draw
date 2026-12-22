@@ -140,6 +140,7 @@ logs/
 flamegraph.svg
 perf.data
 perf.data.old
+/web/perf-report.json
 
 # Code coverage reports
 coverage/

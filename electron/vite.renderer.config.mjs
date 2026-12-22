@@ -28,18 +28,15 @@ export default defineConfig(({ mode }) => {
         ? resolve(rootDir, '../playground/index.html')
         : { main: resolve(rootDir, 'index.html'), playground: resolve(rootDir, 'playground.html') },
     },
-    // vite-plugin-top-level-await's esbuild transform falls back to a stale
-    // default target (chrome87/edge88/es2020/firefox78/safari14) when
-    // build.target isn't set explicitly, rather than Vite 7's own newer
-    // default — and can't downlevel-transform some destructuring syntax to
-    // that old a target at all. Electron 44's renderer runs on Chromium 152,
-    // so there's no need to transform for old browsers; naming the real
-    // runtime is more precise than a generic 'esnext'.
-    target: 'chrome152',
+    // The browser build must also run in Firefox and Safari. The desktop
+    // renderer continues to target the Chromium bundled with Electron.
+    target: isPlayground ? ['chrome111', 'firefox128', 'safari16.4'] : 'chrome152',
   },
   resolve: {
     alias: {
       '@': '/src',
+      react: resolve(rootDir, 'node_modules/react'),
+      'react-dom': resolve(rootDir, 'node_modules/react-dom'),
     },
   },
   esbuild: {

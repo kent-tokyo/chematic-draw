@@ -22,7 +22,7 @@ editor for Windows, macOS, and Linux.
 The test suite opens 75 CDXML files saved by ChemDraw (RDKit's CDXML test
 data, BSD 3-Clause) through the editor's own open path, then saves and reopens
 each one. The current results, recorded in
-[`baseline.json`](../electron/src/__tests__/fixtures/chemdraw-cdxml/baseline.json):
+[`baseline.json`](../web/src/__tests__/fixtures/chemdraw-cdxml/baseline.json):
 
 | Result | Files |
 |---|---|

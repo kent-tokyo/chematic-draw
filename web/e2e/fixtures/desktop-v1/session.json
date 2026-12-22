@@ -1,0 +1,59 @@
+{
+  "schema": "chematic-draw/session-bundle",
+  "schema_version": 2,
+  "app": {
+    "name": "chematic-draw",
+    "engine": "chematic 1.2.11"
+  },
+  "source": {
+    "file_path": null
+  },
+  "document": {
+    "schema_version": 1,
+    "molecule": {
+      "atoms": [
+        {
+          "id": 0,
+          "element": "C",
+          "x": 0,
+          "y": 0,
+          "charge": 0,
+          "atom_map": 0
+        },
+        {
+          "id": 1,
+          "element": "O",
+          "x": 1.2,
+          "y": 0,
+          "charge": 0,
+          "atom_map": 0
+        }
+      ],
+      "bonds": [
+        {
+          "id": 2,
+          "from": 0,
+          "to": 1,
+          "order": 1,
+          "stereo": 0
+        }
+      ],
+      "drawing": {
+        "texts": [
+          {
+            "id": "t1",
+            "x": 2,
+            "y": 3,
+            "text": "heat"
+          }
+        ],
+        "arrows": [],
+        "brackets": []
+      }
+    }
+  },
+  "provenance": {
+    "operation": "export-session-bundle",
+    "structure_hash": "fnv1a-32:c8d02f9f"
+  }
+}

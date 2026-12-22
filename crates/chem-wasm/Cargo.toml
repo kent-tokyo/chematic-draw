@@ -2,7 +2,7 @@
 name = "chem-wasm"
 version = "1.0.16"
 edition = "2024"
-description = "chematic → WASM bridge for Electron renderer"
+description = "chematic WebAssembly bridge for the browser application"
 license = "MIT OR Apache-2.0"
 
 [lib]

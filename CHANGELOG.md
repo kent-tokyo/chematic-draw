@@ -5,6 +5,11 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- The next major version runs in the browser without an installation. It
+  combines a structure viewer and converter with the drawing workspace.
+  Desktop app distribution ends with the 1.x line.
+- The browser workspace can save and reopen its session, recover work after
+  reload, and import supported session files from the desktop app.
 - The Playground exports PDF. Bonds stay vector lines and atom labels stay
   searchable text, and the page has the same physical size as the SVG.
   Ctrl/Cmd+E now opens the Playground's Export group; it used to point to a

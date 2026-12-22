@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
-/** @typedef {import('./renderer/electronApi').ElectronApi} ElectronApi */
+/** @typedef {import('../../web/src/renderer/electronApi').ElectronApi} ElectronApi */
 
 // Expose controlled IPC methods to renderer process
 /** @type {ElectronApi} */

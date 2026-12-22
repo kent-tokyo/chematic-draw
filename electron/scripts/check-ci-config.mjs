@@ -40,6 +40,7 @@ const workflowPaths = [
   '.github/workflows/build.yml',
   '.github/workflows/nightly.yml',
   '.github/workflows/playground-pages.yml',
+  '.github/workflows/web-release.yml',
 ];
 for (const path of workflowPaths) {
   const workflow = read(path);
@@ -77,15 +78,30 @@ for (const path of workflowPaths) {
 
 const nightly = read('.github/workflows/nightly.yml');
 requireCondition(
-  nightly.includes('npm audit --omit=dev --audit-level=moderate'),
-  'Nightly must block on runtime dependency advisories.',
+  /working-directory:\s*web\s*\n\s*run:\s*npm audit --omit=dev --audit-level=moderate/.test(nightly),
+  'Nightly must block on browser runtime dependency advisories.',
 );
 requireCondition(
-  /continue-on-error:\s*true[\s\S]{0,160}npm audit --audit-level=moderate/.test(nightly),
+  /working-directory:\s*web\s*\n\s*continue-on-error:\s*true\s*\n\s*run:\s*npm audit --audit-level=moderate/.test(nightly),
   'Nightly must report the full development audit without failing on known build-tool advisories.',
+);
+requireCondition(
+  /working-directory:\s*web\s*\n\s*run:\s*\|\s*\n\s*npm run lint\s*\n\s*npm run typecheck\s*\n\s*npm run build/.test(nightly),
+  'Nightly must lint, type-check, and build the browser application.',
 );
 
 const buildWorkflow = read('.github/workflows/build.yml');
+const browserReleaseWorkflow = read('.github/workflows/web-release.yml');
+requireCondition(
+  /build:\s*\n\s+name:\s*Build\s*\n\s+needs:\s*release-gate\s*\n\s+if:\s*startsWith\(github\.ref, 'refs\/tags\/v1\.'\)/.test(buildWorkflow),
+  'Desktop builds must run only for 1.x tags.',
+);
+requireCondition(
+  browserReleaseWorkflow.includes("!startsWith(github.ref, 'refs/tags/v1.')")
+    && browserReleaseWorkflow.includes('npm run test:e2e')
+    && browserReleaseWorkflow.includes('npm run build:wasm'),
+  'Browser releases after 1.x must build WASM and run browser tests.',
+);
 requireCondition(
   /release-gate:\s*[\s\S]*?name:\s*Release Candidate Gate/.test(buildWorkflow),
   'Build workflow must define a release candidate gate.',

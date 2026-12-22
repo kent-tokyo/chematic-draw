@@ -1,13 +1,13 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { measureSchemeLayout } from '../renderer/lib/layoutMetrics';
-import { calculateSchemeLayout } from '../renderer/lib/schemeLayout';
-import { exportSchemeAsSVG } from '../renderer/lib/schemeExport';
+import { measureSchemeLayout } from '../../../web/src/renderer/lib/layoutMetrics';
+import { calculateSchemeLayout } from '../../../web/src/renderer/lib/schemeLayout';
+import { exportSchemeAsSVG } from '../../../web/src/renderer/lib/schemeExport';
 import { isSafeSvgForPdf } from '../lib/pdfExportContract';
 import { svgPageSizeInches } from '../lib/svgPageSize';
-import { ReactionSchemeContext } from '../renderer/store/types';
+import { ReactionSchemeContext } from '../../../web/src/renderer/store/types';
 
-const fixtureDir = path.join(__dirname, '../renderer/wasm/__fixtures__/golden-svg');
+const fixtureDir = path.join(__dirname, '../../../web/src/renderer/wasm/__fixtures__/golden-svg');
 
 describe('publication artifact gate', () => {
   it('keeps committed SVG goldens bounded and free of executable content', () => {

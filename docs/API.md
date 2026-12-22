@@ -1,6 +1,6 @@
 # API reference
 
-The app-facing surface is [`wasmBridge.ts`](../electron/src/renderer/wasm/wasmBridge.ts)
+The app-facing surface is [`wasmBridge.ts`](../web/src/renderer/wasm/wasmBridge.ts)
 and `crates/chem-wasm/src/lib.rs`. This page names stable contracts; source and
 focused tests are authoritative for individual arguments and return values.
 
@@ -60,10 +60,10 @@ adapter, bounded input, and a focused contract test.
 ## Host APIs
 
 Desktop-only operations are exposed through the narrow typed
-[`electronApi.ts`](../electron/src/renderer/electronApi.ts) contract. Browser
+[`electronApi.ts`](../web/src/renderer/electronApi.ts) contract. Browser
 builds must tolerate its absence. The `@chematic/web` viewer/editor/worker
 package offers a separate dependency-free embedding surface; it does not parse
 chemistry, access files, or perform network requests.
 
-For examples, use focused tests under `electron/src/__tests__/` rather than
+For examples, use focused tests under `web/src/__tests__/` rather than
 copying a stale API table.

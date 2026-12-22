@@ -1,22 +1,28 @@
+const path = require('node:path');
+
 module.exports = {
-  preset: 'ts-jest',
-  testEnvironment: 'jsdom',
-  roots: ['<rootDir>/src'],
+  rootDir: '..',
+  preset: '<rootDir>/electron/node_modules/ts-jest',
+  testEnvironment: '<rootDir>/electron/node_modules/jest-environment-jsdom',
+  roots: ['<rootDir>/electron/src', '<rootDir>/web/src/renderer', '<rootDir>/web/src/__tests__'],
   testMatch: ['**/__tests__/**/*.ts?(x)', '**/?(*.)+(spec|test).ts?(x)'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
   moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/src/$1',
-    '^@chematic/contract$': '<rootDir>/../packages/chematic-contract/src/index.ts',
-    '^.+/analysisWorker\\.ts\\?worker&url$': '<rootDir>/src/__mocks__/analysisWorkerUrl.ts',
-    '\\.(css)$': '<rootDir>/src/__mocks__/styleMock.js',
+    '^react$': '<rootDir>/electron/node_modules/react',
+    '^react/(.*)$': '<rootDir>/electron/node_modules/react/$1',
+    '^react-dom$': '<rootDir>/electron/node_modules/react-dom',
+    '^react-dom/(.*)$': '<rootDir>/electron/node_modules/react-dom/$1',
+    '^@/(.*)$': '<rootDir>/electron/src/$1',
+    '^@chematic/contract$': '<rootDir>/packages/chematic-contract/src/index.ts',
+    '^.+/analysisWorker\\.ts\\?worker&url$': '<rootDir>/electron/src/__mocks__/analysisWorkerUrl.ts',
+    '^.+/queryWorker\\.ts\\?worker&url$': '<rootDir>/electron/src/__mocks__/analysisWorkerUrl.ts',
+    '\\.(css)$': '<rootDir>/electron/src/__mocks__/styleMock.js',
   },
-  setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
+  setupFilesAfterEnv: ['<rootDir>/electron/src/test-setup.ts'],
+  coverageDirectory: '<rootDir>/electron/coverage',
   transform: {
-    '^.+\\.tsx?$': ['ts-jest', {
-      tsconfig: {
-        jsx: 'react-jsx',
-        esModuleInterop: true,
-      },
+    '^.+\\.tsx?$': ['<rootDir>/electron/node_modules/ts-jest', {
+      tsconfig: '<rootDir>/electron/tsconfig.json',
     }],
   },
   // Scoped to modules that currently have real, deliberate unit test
@@ -28,17 +34,17 @@ module.exports = {
   // below with their own measured baseline — that keeps this a ratchet
   // (coverage can't silently regress) instead of a number nobody can hit.
   collectCoverageFrom: [
-    'src/renderer/wasm/wasmBridge.ts',
-    'src/renderer/components/sidebar/Viewer3DPanel.tsx',
+    'web/src/renderer/wasm/wasmBridge.ts',
+    'web/src/renderer/components/sidebar/Viewer3DPanel.tsx',
   ],
   coverageThreshold: {
-    'src/renderer/wasm/wasmBridge.ts': {
+    [path.resolve(__dirname, '../web/src/renderer/wasm/wasmBridge.ts')]: {
       branches: 12,
       functions: 21,
       lines: 56,
       statements: 56,
     },
-    'src/renderer/components/sidebar/Viewer3DPanel.tsx': {
+    [path.resolve(__dirname, '../web/src/renderer/components/sidebar/Viewer3DPanel.tsx')]: {
       branches: 64,
       functions: 94,
       lines: 87,
