@@ -5,6 +5,7 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- The browser app can export CDXML.
 - Saving to CDXML keeps radicals. Of 75 files saved by ChemDraw, 61 now keep
   the same structure after save and reopen, up from 53. One unpaired electron
   is written as a ChemDraw radical. A carbene keeps its open valence, but not

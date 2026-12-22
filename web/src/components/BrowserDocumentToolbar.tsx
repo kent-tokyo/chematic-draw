@@ -7,6 +7,7 @@ import * as wasmBridge from '../renderer/wasm/wasmBridge';
 import { browserDocumentHost } from '../lib/documentHost';
 import { confirmBrowserExport } from '../lib/confirmExport';
 import { confirmStructureImport } from '../lib/confirmImport';
+import { exportCdxml } from '../renderer/lib/cdxmlExport';
 import { svgToPngBase64 } from '../renderer/lib/svgToPng';
 import { svgToPdfBase64 } from '../renderer/lib/svgToPdf';
 import { useUIStore } from '../renderer/store/uiStore';
@@ -298,13 +299,15 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     }
   };
 
-  const handleExport = async (format: 'mol' | 'mol-v3000' | 'sdf' | 'cml' | 'smiles' | 'svg' | 'png' | 'pdf') => {
+  const handleExport = async (format: 'mol' | 'mol-v3000' | 'sdf' | 'cml' | 'cdxml' | 'smiles' | 'svg' | 'png' | 'pdf') => {
     if (!confirmBrowserExport(molecule, format, language)) return;
     try {
       if (format === 'svg') {
         browserDocumentHost.download('chematic-structure.svg', wasmBridge.toSvg(molecule), 'image/svg+xml;charset=utf-8');
       } else if (format === 'pdf') {
         browserDocumentHost.downloadBase64('chematic-structure.pdf', svgToPdfBase64(wasmBridge.toSvg(molecule)), 'application/pdf');
+      } else if (format === 'cdxml') {
+        browserDocumentHost.download('chematic-structure.cdxml', exportCdxml(molecule), 'chemical/x-cdxml;charset=utf-8');
       } else if (format === 'png') {
         const png = await svgToPngBase64(wasmBridge.toSvg(molecule), useUIStore.getState().pngDpi);
         browserDocumentHost.downloadBase64('chematic-structure.png', png, 'image/png');
@@ -350,6 +353,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       <button type="button" data-testid="browser-export-mol-v3000" onClick={() => void handleExport('mol-v3000')} style={buttonStyle}>MOL V3000</button>
       <button type="button" data-testid="browser-export-sdf" onClick={() => void handleExport('sdf')} style={buttonStyle}>SDF</button>
       <button type="button" data-testid="browser-export-cml" onClick={() => void handleExport('cml')} style={buttonStyle}>CML</button>
+      <button type="button" data-testid="browser-export-cdxml" onClick={() => void handleExport('cdxml')} style={buttonStyle}>CDXML</button>
       <button type="button" data-testid="browser-export-smiles" onClick={() => void handleExport('smiles')} style={buttonStyle}>SMILES</button>
       <button type="button" data-testid="browser-export-svg" onClick={() => void handleExport('svg')} style={buttonStyle}>SVG</button>
       <button type="button" data-testid="browser-export-png" onClick={() => void handleExport('png')} style={buttonStyle}>PNG</button>
