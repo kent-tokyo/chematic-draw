@@ -4,7 +4,7 @@ import { useCanvasStore } from '../store/canvasStore';
 import { useUIStore } from '../store/uiStore';
 import { useMechanismStore } from '../store/mechanismStore';
 import { Tool, MechanismArrow, MoleculeDto } from '../store/types';
-import { hitTestAtom, hitTestBond, calculateBondedAtomPosition } from '../lib/geometry';
+import { hitTestAtom, hitTestBond, snapRadius, calculateBondedAtomPosition } from '../lib/geometry';
 import { calculateArrowPath, distanceToCurve } from '../lib/arrowGeometry';
 import { getStepBoxAtPosition } from '../lib/schemeLayout';
 import { useReactionSchemeStore } from '../store/reactionSchemeStore';
@@ -99,6 +99,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
     (e: React.MouseEvent<HTMLCanvasElement>) => {
       const { offset, zoom, screenToWorld } = useCanvasStore.getState();
       const canvasState = { offset, zoom };
+      const radius = snapRadius(zoom, (e.nativeEvent as Partial<PointerEvent> | undefined)?.pointerType);
       const rect = (e.target as HTMLCanvasElement).getBoundingClientRect();
       const screenX = e.clientX - rect.left;
       const screenY = e.clientY - rect.top;
@@ -124,7 +125,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
 
       // Handle mechanism arrow selection mode
       if (activeSidebarPanel === 'mechanism' && arrowSelectionMode !== 'idle') {
-        const atomId = hitTestAtom(molecule, screenX, screenY, canvasState);
+        const atomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
         if (atomId !== null) {
           if (arrowSelectionMode === 'awaitingSink' && pendingSourceAtomId === null) {
             // This is the source atom click
@@ -170,8 +171,8 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
 
       // Handle tool-specific logic
       if (activeTool === Tool.Select) {
-        const atomId = hitTestAtom(molecule, screenX, screenY, canvasState);
-        const bondId = atomId === null ? hitTestBond(molecule, screenX, screenY, canvasState) : null;
+        const atomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
+        const bondId = atomId === null ? hitTestBond(molecule, screenX, screenY, canvasState, radius) : null;
         if (atomId !== null) {
           // Context-menu right-clicks must not collapse an existing
           // multi-selection into the atom under the pointer. The dedicated
@@ -213,8 +214,8 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
           showInspector();
         }
       } else if (activeTool === Tool.Eraser) {
-        const atomId = hitTestAtom(molecule, screenX, screenY, canvasState);
-        const bondId = hitTestBond(molecule, screenX, screenY, canvasState);
+        const atomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
+        const bondId = hitTestBond(molecule, screenX, screenY, canvasState, radius);
         const drawingId = hitTestDrawing(molecule, screenX, screenY, canvasState);
         if (drawingId !== null) {
           pushUndo();
@@ -234,7 +235,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         activeTool === Tool.Bond_Wedge ||
         activeTool === Tool.Bond_Dash
       ) {
-        const atomId = hitTestAtom(molecule, screenX, screenY, canvasState);
+        const atomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
         if (atomId !== null) {
           dragStateRef.current = { type: 'bond-drag', startX: screenX, startY: screenY, bondFrom: atomId };
           pushUndo();
@@ -253,7 +254,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
           setStatus(`Unknown element: ${value}`);
           return;
         }
-        const atomId = hitTestAtom(molecule, screenX, screenY, canvasState);
+        const atomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
         pushUndo();
         if (atomId !== null) updateAtom(atomId, { element });
         else {
@@ -277,7 +278,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         };
       } else if (activeTool.startsWith('atom_')) {
         const element = activeTool === Tool.Atom_C ? 'C' : activeTool.split('_')[1].toUpperCase();
-        const atomId = hitTestAtom(molecule, screenX, screenY, canvasState);
+        const atomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
         if (atomId !== null) {
           // Change existing atom
           pushUndo();
@@ -300,6 +301,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
       const screenX = e.clientX - rect.left;
       const screenY = e.clientY - rect.top;
       const canvasState = { offset, zoom };
+      const radius = snapRadius(zoom, (e.nativeEvent as Partial<PointerEvent> | undefined)?.pointerType);
 
       // Show hover feedback for scheme steps
       if (scheme?.viewMode === 'scheme' && schemeLayout) {
@@ -321,8 +323,8 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
       }
 
       // Update hover state
-      setHoverAtom(hitTestAtom(molecule, screenX, screenY, canvasState));
-      setHoverBond(hitTestBond(molecule, screenX, screenY, canvasState));
+      setHoverAtom(hitTestAtom(molecule, screenX, screenY, canvasState, radius));
+      setHoverBond(hitTestBond(molecule, screenX, screenY, canvasState, radius));
 
       // Handle dragging
       const dx = screenX - dragStateRef.current.startX;
@@ -380,9 +382,10 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
       const screenX = e.clientX - rect.left;
       const screenY = e.clientY - rect.top;
       const canvasState = { offset, zoom };
+      const radius = snapRadius(zoom, (e.nativeEvent as Partial<PointerEvent> | undefined)?.pointerType);
 
       if (dragStateRef.current.type === 'bond-drag' && hasBondDragSource(dragStateRef.current.bondFrom)) {
-        const targetAtomId = hitTestAtom(molecule, screenX, screenY, canvasState);
+        const targetAtomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
         if (targetAtomId !== null && targetAtomId !== dragStateRef.current.bondFrom) {
           // Add bond
           const order = activeTool === Tool.Bond_Double ? 2 : activeTool === Tool.Bond_Triple ? 3 : activeTool === Tool.Bond_Aromatic ? 4 : 1;
