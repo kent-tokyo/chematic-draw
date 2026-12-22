@@ -146,7 +146,7 @@ test('viewer warns before importing CDXML document content', async ({ page }) =>
   const cdxml = await readFile(new URL('../src/__tests__/fixtures/chemdraw-cdxml/qatom_MH.cdxml', import.meta.url));
   const file = { name: 'query.cdxml', mimeType: 'application/xml', buffer: cdxml };
   page.once('dialog', async (dialog) => {
-    expect(dialog.message()).toContain('Page text, arrows, layout');
+    expect(dialog.message()).toContain('layout settings are not preserved');
     await dialog.dismiss();
   });
   await viewer.locator('input[type="file"]').setInputFiles(file);
