@@ -5,7 +5,9 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
-- The next major version runs in the browser without an installation. It
+## 2.0.0 — 2026-12-22
+
+- chematic-draw now runs in the browser without an installation. It
   combines a structure viewer and converter with the drawing workspace.
   Desktop app distribution ends with the 1.x line.
 - The browser workspace can save and reopen its session, recover work after
@@ -14,7 +16,6 @@ record remains available through the Git log and release tags.
   searchable text, and the page has the same physical size as the SVG.
   Ctrl/Cmd+E now opens the Playground's Export group; it used to point to a
   File menu that only the desktop app has.
-
 - Structure-to-name now names drawn and imported aromatic rings. Rings
   arrive as alternating single/double bonds, which the naming engine did
   not recognise, so benzene, pyridine and substituted arenes showed an

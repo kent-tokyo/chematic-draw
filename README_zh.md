@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/kent-tokyo/chematic-draw?display_name=tag&sort=semver)](https://github.com/kent-tokyo/chematic-draw/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-documentation-2563eb)](docs/README.md)
 
-下一个主要版本将在浏览器中运行，桌面版的开发和发布将在 1.x 系列结束。请将工作保存为会话文件或适当的结构、反应文件，以便迁移。
+从版本 2 起，chematic-draw 在浏览器中运行，桌面版的开发和发布已随 1.x 系列结束。从 1.x 迁移时，请将工作保存为会话文件或适当的结构、反应文件。
 
 可在浏览器中查看、转换和编辑化学结构的开源应用。输入 SMILES 或打开结构文件后，
 即可导出或继续编辑。化学操作通过 [`crates/chem-wasm`](crates/chem-wasm) 的
@@ -59,6 +59,6 @@ npm run build
 Electron 的嵌入包分别见 [`packages/chematic-contract`](packages/chematic-contract/README.md)
 和 [`packages/chematic-web`](packages/chematic-web/README.md)。
 
-`v1.0.16` 使用 `chematic` v1.2.11。
+`v2.0.0` 使用 `chematic` v1.3.11。
 项目采用 MIT 许可证。贡献请看[Contributing](CONTRIBUTING.md)，安全报告请看
 [Security](SECURITY.md)。

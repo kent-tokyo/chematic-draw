@@ -6,7 +6,7 @@
 [![Release](https://img.shields.io/github/v/release/kent-tokyo/chematic-draw?display_name=tag&sort=semver)](https://github.com/kent-tokyo/chematic-draw/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-documentation-2563eb)](docs/README.md)
 
-The next major release will run in the browser. Desktop development and distribution will end with the 1.x series. Save your work as a session bundle or an appropriate structure or reaction file for migration.
+Version 2 runs in the browser. Desktop development and distribution ended with the 1.x series. To move 1.x work, save it as a session bundle or an appropriate structure or reaction file; see the [migration guide](docs/MIGRATION.md#from-chematic-draw-1x-desktop).
 
 An open-source browser application for viewing, converting, and editing
 chemical structures. Enter SMILES or open a structure file, then export or
@@ -65,7 +65,7 @@ npm run build
 The output is in `web/dist`. See [Quick Start](docs/QUICK_START.md) and
 [Build](docs/BUILD.md) for usage and testing.
 
-## Documentation and current development line
+## Documentation and current release
 
 The [documentation index](docs/README.md) is the starting point for user,
 format, API, and release-boundary documentation. The public data contract and
@@ -73,6 +73,5 @@ Electron-free embedding package are documented in
 [`packages/chematic-contract`](packages/chematic-contract/README.md) and
 [`packages/chematic-web`](packages/chematic-web/README.md).
 
-Version `v1.0.16` uses `chematic` v1.2.11. This development branch uses
-`chematic` v1.3.11. The app is MIT-licensed. See
+Version `v2.0.0` uses `chematic` v1.3.11. The app is MIT-licensed. See
 [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) for project policy.

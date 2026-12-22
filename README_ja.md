@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/kent-tokyo/chematic-draw?display_name=tag&sort=semver)](https://github.com/kent-tokyo/chematic-draw/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-documentation-2563eb)](docs/README.md)
 
-次期メジャーバージョンはブラウザ版となり、デスクトップ版の開発・配布は1.xで終了します。移行に備え、作業内容をセッションファイルや対応する構造・反応ファイルとして保存してください。
+バージョン2からブラウザ版になりました。デスクトップ版の開発・配布は1.xで終了しました。1.xから移行する場合は、作業内容をセッションファイルや対応する構造・反応ファイルとして保存してください。
 
 ブラウザで化学構造式を表示・変換・編集できるオープンソースのアプリです。
 SMILESを入力するか構造ファイルを開き、そのまま書き出しや編集に進めます。
@@ -60,6 +60,6 @@ Node.js 24+、Rust、`wasm32-unknown-unknown` target、`wasm-pack`が必要で�
 [`packages/chematic-contract`](packages/chematic-contract/README.md)と
 [`packages/chematic-web`](packages/chematic-web/README.md)にあります。
 
-`v1.0.16`は`chematic` v1.2.11を使用します。
+`v2.0.0`は`chematic` v1.3.11を使用します。
 MITライセンスです。開発方針は[Contributing](CONTRIBUTING.md)、脆弱性報告は
 [Security](SECURITY.md)を参照してください。

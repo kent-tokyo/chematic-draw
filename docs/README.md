@@ -19,10 +19,10 @@ implementation differ.
 short project introductions. [Discoverability](DISCOVERABILITY.md) is a
 maintainer reference for public copy and metadata.
 
-## Current release and development line
+## Current release
 
-The browser development line uses `chematic` v1.3.11. The `v1.0.16` desktop
-release uses v1.2.11. See the [changelog](../CHANGELOG.md) for release history.
+The `v2.0.0` browser release uses `chematic` v1.3.11. The last desktop release,
+`v1.0.16`, uses v1.2.11. See the [changelog](../CHANGELOG.md) for release history.
 
 ## Boundaries to read before relying on an output
 
