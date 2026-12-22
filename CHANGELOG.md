@@ -5,6 +5,8 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- PDF export keeps the degree and micro signs, Greek letters, arrows and
+  Japanese in labels. They used to be written as `?`.
 - The editor no longer draws wedges on the single bonds next to a double
   bond. Typing `C/C=C/C` used to show two wedges on (E)-2-butene.
 - Double-bond geometry (E/Z) survives saving to MOL, SDF, CML or CDXML and

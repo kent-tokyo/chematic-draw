@@ -52,6 +52,32 @@ describe('svgToPdf', () => {
   });
 });
 
+describe('svgToPdf text outside ASCII', () => {
+  const label = (text: string) => decode(svgToPdf(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="40"><text x="10" y="20" font-size="12">${text}</text></svg>`));
+
+  it('writes the degree and micro signs with Helvetica', () => {
+    const pdf = label('80 °C, 5 µL – 2 h');
+    expect(pdf).toContain('(80 \\260C, 5 \\265L \\226 2 h) Tj');
+    expect(pdf).not.toContain('/BaseFont /Symbol');
+  });
+
+  it('writes Greek letters and arrows with the Symbol font', () => {
+    const pdf = label('Δ, β → α');
+    expect(pdf).toContain('/BaseFont /Symbol');
+    expect(pdf).toContain('(D) Tj');
+    expect(pdf).toContain('(b) Tj');
+    expect(pdf).toContain('(\\256) Tj');
+  });
+
+  it('writes Japanese as UCS-2 with a predefined Japanese font', () => {
+    const pdf = label('加熱');
+    expect(pdf).toContain('/BaseFont /HeiseiKakuGo-W5');
+    expect(pdf).toContain('<52a071b1> Tj');
+    const xref = Number(/startxref\n(\d+)/.exec(pdf)![1]);
+    expect(pdf.slice(xref)).toContain('/Size 10 ');
+  });
+});
+
 describe('svgToPdf helpers', () => {
   it('parses hex, short hex, rgb() and named colours', () => {
     expect(parseColor('#ff0000')).toEqual([1, 0, 0]);
@@ -62,7 +88,7 @@ describe('svgToPdf helpers', () => {
   });
 
   it('splits unicode sub/superscripts into runs', () => {
-    expect(splitScripts('CH₃')).toEqual([{ text: 'CH', shift: 'base' }, { text: '3', shift: 'sub' }]);
-    expect(splitScripts('O⁻')).toEqual([{ text: 'O', shift: 'base' }, { text: '-', shift: 'sup' }]);
+    expect(splitScripts('CH₃')).toEqual([{ text: 'CH', shift: 'base', face: 'latin' }, { text: '3', shift: 'sub', face: 'latin' }]);
+    expect(splitScripts('O⁻')).toEqual([{ text: 'O', shift: 'base', face: 'latin' }, { text: '-', shift: 'sup', face: 'latin' }]);
   });
 });
