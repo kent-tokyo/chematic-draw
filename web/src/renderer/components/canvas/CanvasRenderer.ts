@@ -1,5 +1,6 @@
 import { MoleculeDto, AtomDto, BondDto } from '../../store/types';
 import { ATOM_LABEL_FONT_SIZE, ATOM_RADIUS, atomLabelText } from '../../lib/atomLabel';
+import { directionMarks } from '../../lib/wedges';
 import { CanvasState } from '../../store/types';
 import { calculateArrowPath, getArrowHeadPoints, CanvasState as ArrowCanvasState } from '../../lib/arrowGeometry';
 import { getLabelPosition } from '../../lib/arrowGeometry';
@@ -138,6 +139,7 @@ export class CanvasRenderer {
     this.ctx.lineCap = 'round';
     this.ctx.lineJoin = 'round';
 
+    const marks = directionMarks(molecule);
     for (const bond of molecule.bonds) {
       const from = atomById.get(bond.from);
       const to = atomById.get(bond.to);
@@ -150,7 +152,7 @@ export class CanvasRenderer {
       else if (isHover) this.ctx.strokeStyle = colors.accent;
       else this.ctx.strokeStyle = colors.bond;
 
-      this.drawBond(from, to, bond, state);
+      this.drawBond(from, to, marks.has(bond.id) ? { ...bond, stereo: 0 } : bond, state);
     }
 
     // Draw ghost bond if dragging
