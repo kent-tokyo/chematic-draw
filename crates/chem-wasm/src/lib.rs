@@ -780,7 +780,7 @@ pub fn assign_cip(mol_json: &JsValue) -> Result<JsValue, JsValue> {
         .map_err(|e| JsValue::from_str(&format!("Serialization error: {e}")))
 }
 
-/// Convert molecule to an InChI-like string via chematic_inchi::inchi() — a pure-Rust,
+/// Convert molecule to an InChI-like string via chematic_inchi::approximate_inchi() — a pure-Rust,
 /// FFI-free approximation documented by that crate as not bit-exact with the real
 /// IUPAC reference implementation (which needs the `native-inchi` feature, unavailable
 /// in WASM). Do not expect this to match InChIKeys computed by PubChem/RDKit/ChemSpider.
@@ -793,8 +793,8 @@ pub fn mol_to_inchi(mol_json: &JsValue) -> Result<String, JsValue> {
 
     let chem_mol = dto_to_chem(&dto)?;
 
-    // Call chematic_inchi::inchi() to generate InChI string
-    Ok(chematic_inchi::inchi(&chem_mol))
+    // Call chematic_inchi::approximate_inchi() to generate InChI string
+    Ok(chematic_inchi::approximate_inchi(&chem_mol))
 }
 
 /// Convert an InChI string to its InChIKey (real SHA-256-based hashing, but built
@@ -803,7 +803,7 @@ pub fn mol_to_inchi(mol_json: &JsValue) -> Result<String, JsValue> {
 pub fn inchi_to_inchikey(inchi: &str) -> Result<String, JsValue> {
     use chematic_inchi;
 
-    Ok(chematic_inchi::inchi_key(inchi))
+    Ok(chematic_inchi::approximate_inchi_key(inchi))
 }
 
 /// Get extended properties: sa_score, esol, fsp3, pains, stereocenters.
