@@ -383,8 +383,13 @@ test('built Playground provides the drawing workspace and browser document actio
     name: 'two.sdf', mimeType: 'chemical/x-mdl-sdfile', buffer: Buffer.from(sdf),
   });
   await expect(page.getByRole('status')).toContainText(/record 2 of 2|2件中2件目/, { timeout: 8000 });
-  expect(dialogs).toHaveLength(2);
+  // Only the record prompt: SDF data fields load without a warning.
+  expect(dialogs).toHaveLength(1);
   await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 6b');
+  const sdfDownloadPromise = page.waitForEvent('download');
+  await page.getByTestId('browser-export-sdf').click();
+  const sdfPath = await (await sdfDownloadPromise).path();
+  expect(await readFile(sdfPath!, 'utf8')).toContain('>  <NAME>\nsecond\n');
   await page.getByTestId('browser-copy-smiles').click();
   await expect(page.getByRole('status')).toContainText(/SMILES copied|SMILESをコピーしました/, { timeout: 8000 });
   await page.waitForTimeout(2200);

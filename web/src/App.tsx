@@ -275,7 +275,7 @@ export function App() {
       api.onMenuStructureClean?.(() => {
         const current = useMoleculeStore.getState().molecule;
         pushUndo();
-        setMolecule({ ...wasmBridge.cleanLayout(current), drawing: current.drawing });
+        setMolecule({ ...wasmBridge.cleanLayout(current), drawing: current.drawing, sdf_fields: current.sdf_fields });
         setStatus(language === 'ja' ? '構造を整形しました' : 'Cleaned structure layout.');
       });
 
@@ -356,7 +356,7 @@ export function App() {
   const handleCleanStructure = () => {
     if (molecule.atoms.length === 0) return;
     pushUndo();
-    setMolecule({ ...wasmBridge.cleanLayout(molecule), drawing: molecule.drawing });
+    setMolecule({ ...wasmBridge.cleanLayout(molecule), drawing: molecule.drawing, sdf_fields: molecule.sdf_fields });
     announce('Cleaned structure layout.', '構造を整形しました');
   };
 

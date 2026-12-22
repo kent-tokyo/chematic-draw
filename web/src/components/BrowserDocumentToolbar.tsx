@@ -237,9 +237,6 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
           content = records[index - 1];
           recordDescription = ja ? `（${records.length}件中${index}件目）` : ` (record ${index} of ${records.length})`;
         }
-        if (/^>\s*<[^>]+>/m.test(content) && !window.confirm(ja
-          ? 'SDFの属性データは編集画面に取り込まれません。分子を開きますか？'
-          : 'SDF properties are not imported into the editor. Open the molecule?')) return;
       }
       const session = file.name.toLowerCase().endsWith('.json') ? parseBrowserSession(content) : null;
       if (!session && !confirmStructureImport(content, language)) return;

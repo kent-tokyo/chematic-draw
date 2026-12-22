@@ -30,6 +30,11 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
     losses.push({ code: 'drawing', message: `${drawingCount} drawing annotation${drawingCount === 1 ? '' : 's'} can only be preserved in a session bundle.` });
   }
 
+  const fieldCount = molecule.sdf_fields?.length ?? 0;
+  if (fieldCount > 0 && format !== 'sdf') {
+    losses.push({ code: 'sdf-data', message: `${fieldCount} SDF data field${fieldCount === 1 ? '' : 's'} can only be saved as SDF or in a session bundle.` });
+  }
+
   if (format === 'cdxml') {
     const unsupportedElements = [...new Set(molecule.atoms.filter((atom) => !atom.wildcard && !CDXML_ELEMENTS.has(atom.element)).map((atom) => atom.element))];
     if (unsupportedElements.length > 0) {

@@ -5,6 +5,8 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- SDF data fields (IDs, measured values and so on) are kept when a record is
+  opened and saved as SDF again. They used to be dropped.
 - Opening a CDXML file keeps its text and arrows, and saving to CDXML writes
   text, arrows and brackets.
 
