@@ -5,6 +5,8 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.1.0 — 2026-12-22
+
 - The browser app can export CDXML.
 - Saving to CDXML keeps radicals. Of 75 files saved by ChemDraw, 61 now keep
   the same structure after save and reopen, up from 53. One unpaired electron
