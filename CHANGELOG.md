@@ -5,6 +5,9 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- Opening a CDXML file keeps its text and arrows, and saving to CDXML writes
+  text, arrows and brackets.
+
 ## 2.1.0 — 2026-12-22
 
 - The browser app can export CDXML.

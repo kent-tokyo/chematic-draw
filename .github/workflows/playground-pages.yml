@@ -42,8 +42,7 @@ jobs:
       - run: cargo install wasm-pack --version 0.13.1 --locked
       - run: npm ci
         working-directory: web
-      - run: npx playwright install --with-deps chromium firefox webkit
-        working-directory: web
+      - uses: ./.github/actions/playwright-browsers
       - run: npm run build:wasm
         working-directory: web
       - run: npm run lint

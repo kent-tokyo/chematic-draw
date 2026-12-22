@@ -7,7 +7,7 @@ test('editor keeps its document when CDXML import is cancelled', async ({ page }
   await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 6b');
   const cdxml = await readFile(new URL('../src/__tests__/fixtures/chemdraw-cdxml/qatom_MH.cdxml', import.meta.url));
   page.once('dialog', async (dialog) => {
-    expect(dialog.message()).toContain('Page text, arrows, layout');
+    expect(dialog.message()).toContain('layout settings are not preserved');
     await dialog.dismiss();
   });
   await page.getByTestId('browser-open-input').setInputFiles({ name: 'query.cdxml', mimeType: 'application/xml', buffer: cdxml });

@@ -1,7 +1,7 @@
-/** CDXML import flattens chemical fragments into the molecule editor. */
+/** CDXML import flattens pages and styling into the molecule editor. */
 export function confirmStructureImport(text: string, language: string): boolean {
   if (!/<CDXML(?:\s|>)/.test(text)) return true;
   return window.confirm(language === 'ja'
-    ? 'CDXML から分子構造のみを読み込みます。ページ上の文字、矢印、レイアウトなどは保持されません。続けますか？'
-    : 'Only molecular structures are imported from CDXML. Page text, arrows, layout and other document content are not preserved. Continue?');
+    ? 'CDXML から分子構造、文字、矢印を読み込みます。書式やその他の図形は保持されません。続けますか？'
+    : 'Structures, text and arrows are imported from CDXML. Text styling, other graphics and layout settings are not preserved. Continue?');
 }

@@ -159,8 +159,7 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        working-directory: web
-        run: npx playwright install --with-deps chromium firefox webkit
+        uses: ./.github/actions/playwright-browsers
 
       - name: Build browser application
         working-directory: web
