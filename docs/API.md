@@ -1,7 +1,7 @@
 # API reference
 
 The app-facing surface is [`wasmBridge.ts`](../web/src/renderer/wasm/wasmBridge.ts)
-and `crates/chem-wasm/src/lib.rs`. This page names stable contracts; source and
+and the modules in `crates/chem-wasm/src/`. This page names stable contracts; source and
 focused tests are authoritative for individual arguments and return values.
 
 ## Molecule contract

@@ -1,0 +1,236 @@
+//! Properties, naming, identifiers and checks of one molecule.
+
+use wasm_bindgen::prelude::*;
+use crate::dto::{ExtendedPropertiesDto, MoleculeDto, PropertiesDto, StereoAssignmentDto, ValidationResultDto};
+use crate::js::{from_js, to_js};
+use crate::molecule_conversion::dto_to_chem;
+
+/// Get physicochemical properties of a molecule.
+#[wasm_bindgen]
+pub fn get_properties(mol_json: &JsValue) -> Result<JsValue, JsValue> {
+    use chematic::chem;
+    use chematic::perception;
+
+    let mol: MoleculeDto = from_js(mol_json)?;
+    let chem_mol = dto_to_chem(&mol)?;
+
+    let atom_count = mol.atoms.len() as u32;
+    let bond_count = mol.bonds.len() as u32;
+    let formula = chem_mol.total_formula();
+    let mw = chem::molecular_weight(&chem_mol);
+    let logp = chem::logp_crippen(&chem_mol);
+    let tpsa = chem::tpsa(&chem_mol);
+    let hba = chem::hba_count(&chem_mol) as u32;
+    let hbd = chem::hbd_count(&chem_mol) as u32;
+    let rot_bonds = chem::rotatable_bond_count(&chem_mol) as u32;
+    let lipinski = chem::lipinski_passes(&chem_mol);
+    let ring_count = perception::find_sssr(&chem_mol).ring_count() as u32;
+
+    let valence_errors = perception::validate_valence(&chem_mol)
+        .into_iter()
+        .map(|e| {
+            format!(
+                "Atom #{}: {} bonds (allowed: {:?})",
+                e.atom.0, e.actual, e.allowed
+            )
+        })
+        .collect();
+
+    let props = PropertiesDto {
+        formula,
+        atom_count,
+        bond_count,
+        molecular_weight: mw,
+        logp,
+        tpsa,
+        hba,
+        hbd,
+        rotatable_bonds: rot_bonds,
+        lipinski_pass: lipinski,
+        valence_errors,
+        ring_count,
+    };
+
+    to_js(&props)
+}
+
+/// Get IUPAC name from a molecule (offline, may not cover all structures).
+#[wasm_bindgen]
+pub fn iupac_name(mol_json: &JsValue) -> Result<String, JsValue> {
+    let mol: MoleculeDto = from_js(mol_json)?;
+    let mut chem_mol = dto_to_chem(&mol)?;
+    // MOL/CDXML/drawn rings arrive as Kekulé structures; iupac::name only
+    // recognises aromatic rings, so without this benzene, pyridine and every
+    // substituted arene came back unnamed (kent-tokyo/chematic#1907).
+    chematic::perception::aromatize(&mut chem_mol);
+    match chematic::iupac::name(&chem_mol) {
+        Ok(name) => Ok(name),
+        Err(_) => Ok(String::new()),
+    }
+}
+
+/// Validate molecule: structural checks plus real chemistry (valence,
+/// connectivity, aromaticity, stereo completeness) via chematic-core/
+/// chematic-perception/chematic-chem — not just JSON shape.
+#[wasm_bindgen]
+pub fn validate_molecule(mol_json: &JsValue) -> Result<JsValue, JsValue> {
+    let mol: MoleculeDto = from_js(mol_json)?;
+
+    let mut errors = vec![];
+    let mut warnings = vec![];
+
+    // Check for invalid bonds
+    for bond in &mol.bonds {
+        if !mol.atoms.iter().any(|a| a.id == bond.from) {
+            errors.push(format!("Bond from atom {} not found", bond.from));
+        }
+        if !mol.atoms.iter().any(|a| a.id == bond.to) {
+            errors.push(format!("Bond to atom {} not found", bond.to));
+        }
+    }
+
+    // Chemistry-level checks need a real chematic::core::Molecule. A
+    // dto_to_chem failure (e.g. an unrecognized element symbol) is itself a
+    // real validation error — validate_molecule's whole purpose is to
+    // report on validity, so this is caught and reported like any other
+    // finding rather than propagated as a thrown JsValue, which would stop
+    // the caller from getting a result at all.
+    match dto_to_chem(&mol) {
+        Ok(chem_mol) => {
+            for err in chematic::core::validate_valence(&chem_mol) {
+                errors.push(err.to_string());
+            }
+
+            if mol.atoms.len() > 1 && !chem_mol.is_connected() {
+                warnings.push(format!(
+                    "Disconnected structure: {} separate fragments",
+                    chem_mol.fragments().len()
+                ));
+            }
+
+            let aromaticity = chematic::perception::assign_aromaticity(&chem_mol);
+            if aromaticity.has_antiaromaticity() {
+                warnings.push(format!(
+                    "{} antiaromatic ring(s) detected (4n \u{3c0} electrons)",
+                    aromaticity.antiaromatic_rings().len()
+                ));
+            }
+
+            // NOT surfaced here, deliberately: chematic::chem::num_unspecified_stereocenters
+            // (also used by enumerate_stereoisomers) identifies CANDIDATES —
+            // sp3 carbons with 4 total connections — without checking
+            // whether those 4 substituents are actually distinct, which is
+            // the real definition of a stereocenter. Confirmed empirically:
+            // ethanol (CH3-CH2-OH, zero real stereocenters) reports 2. For
+            // enumerate_stereoisomers this is harmless (false-positive
+            // "isomers" collapse via canonical-SMILES dedup); for a warning
+            // count with no such correction, the false-positive rate is
+            // severe enough (fires on nearly every sp3-containing molecule)
+            // that showing it would be alarm-fatigue noise, not signal. A
+            // real check needs actual substituent-uniqueness comparison
+            // (e.g. via chematic-cip's ranking) — not attempted here.
+        }
+        Err(err) => {
+            let message = err.as_string().unwrap_or_else(|| format!("{err:?}"));
+            errors.push(message);
+        }
+    }
+
+    let result = ValidationResultDto {
+        valid: errors.is_empty(),
+        errors,
+        warnings,
+    };
+
+    to_js(&result)
+}
+
+/// Assign verified CIP descriptors from the molecule's explicit stereo data.
+/// Ambiguous or under-specified centers are omitted rather than guessed.
+#[wasm_bindgen]
+pub fn assign_cip(mol_json: &JsValue) -> Result<JsValue, JsValue> {
+    let dto: MoleculeDto = from_js(mol_json)?;
+    let chem_mol = dto_to_chem(&dto)?;
+    let assignments = chematic::chem::assign_cip(&chem_mol);
+    let result: Vec<StereoAssignmentDto> = assignments
+        .assignments
+        .into_iter()
+        .filter_map(|(idx, code)| {
+            let atom_id = dto.atoms.get(idx.0 as usize)?.id;
+            Some(StereoAssignmentDto {
+                atom_id,
+                code: format!("{code:?}"),
+            })
+        })
+        .collect();
+    to_js(&result)
+}
+
+/// Standard IUPAC InChI from the vendored InChI C library (`native-inchi`).
+/// The 2D coordinates go along, as for a molecule read from a file, so the
+/// library sees the double-bond geometry that was drawn.
+#[wasm_bindgen]
+pub fn mol_to_inchi(mol_json: &JsValue) -> Result<String, JsValue> {
+    let dto: MoleculeDto = from_js(mol_json)?;
+
+    let chem_mol = dto_to_chem(&dto)?;
+    // Canvas units are y-down with 60 per bond; InChI expects y-up angstroms.
+    let positions: Vec<[f64; 3]> = dto
+        .atoms
+        .iter()
+        .map(|atom| [atom.x / 40.0, -atom.y / 40.0, 0.0])
+        .collect();
+
+    chematic_inchi::standard_inchi_with_positions(&chem_mol, &positions)
+        .map_err(|e| JsValue::from_str(&format!("InChI generation failed: {e}")))
+}
+
+/// Standard InChIKey of a standard InChI string.
+#[wasm_bindgen]
+pub fn inchi_to_inchikey(inchi: &str) -> Result<String, JsValue> {
+    chematic_inchi::standard_inchi_key(inchi)
+        .map_err(|e| JsValue::from_str(&format!("InChIKey generation failed: {e}")))
+}
+
+/// Get extended properties: sa_score, esol, fsp3, pains, stereocenters.
+#[wasm_bindgen]
+pub fn get_extended_properties(mol_json: &JsValue) -> Result<JsValue, JsValue> {
+    use chematic::chem;
+
+    let dto: MoleculeDto = from_js(mol_json)?;
+
+    let chem_mol = dto_to_chem(&dto)?;
+
+    let sa_score = chem::sa_score(&chem_mol);
+    let esol_solubility = chem::esol_solubility(&chem_mol);
+    let fsp3 = chem::fsp3(&chem_mol);
+    let pains_violations = !chem::pains_passes(&chem_mol);
+    let num_stereocenters = chem::num_stereocenters(&chem_mol) as u32;
+    let num_unspecified_stereocenters = chem::num_unspecified_stereocenters(&chem_mol) as u32;
+
+    let props = ExtendedPropertiesDto {
+        sa_score,
+        esol_solubility,
+        fsp3,
+        pains_violations,
+        num_stereocenters,
+        num_unspecified_stereocenters,
+    };
+
+    to_js(&props)
+}
+
+/// Identify functional groups in a molecule.
+#[wasm_bindgen]
+pub fn identify_functional_groups_wasm(mol_json: &JsValue) -> Result<JsValue, JsValue> {
+    use chematic::chem;
+
+    let dto: MoleculeDto = from_js(mol_json)?;
+
+    let chem_mol = dto_to_chem(&dto)?;
+
+    let groups = chem::identify_functional_groups(&chem_mol);
+    let names: Vec<String> = groups.iter().map(|g| format!("{:?}", g)).collect();
+
+    to_js(&names)
+}

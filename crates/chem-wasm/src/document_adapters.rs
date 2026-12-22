@@ -1,4 +1,4 @@
-use super::*;
+use wasm_bindgen::prelude::*;
 
 const DOCUMENT_MAX_INPUT_BYTES: usize = 64 * 1024 * 1024;
 const DOCUMENT_MAX_JSON_BYTES: usize = 64 * 1024 * 1024;
