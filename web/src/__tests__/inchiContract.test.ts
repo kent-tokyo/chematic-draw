@@ -21,6 +21,8 @@ const REFERENCE: Array<[string, string, string]> = [
   ["Cn1c(=O)c2c(ncn2C)n(C)c1=O", 'InChI=1S/C8H10N4O2/c1-10-4-9-6-5(10)7(13)12(3)8(14)11(6)2/h4H,1-3H3', 'RYYVLZVUVIJVGH-UHFFFAOYSA-N'],
 ];
 
+const WRITERS = ['to_mol_v2000', 'to_mol_v3000', 'to_sdf', 'to_cml', 'to_smiles'];
+
 describe('standard InChI and InChIKey', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const wasm = require('../renderer/wasm/pkg-node/chem_wasm');
@@ -29,5 +31,17 @@ describe('standard InChI and InChIKey', () => {
     const generated = wasm.mol_to_inchi(wasm.parse_any(smiles));
     expect(generated).toBe(inchi);
     expect(wasm.inchi_to_inchikey(generated)).toBe(key);
+  });
+
+  it.each(WRITERS)('%s round trip keeps the structure, stereo included', (writer) => {
+    for (const [smiles, inchi] of REFERENCE) {
+      const reread = wasm.parse_any(wasm[writer](wasm.parse_any(smiles)));
+      expect([smiles, wasm.mol_to_inchi(reread)]).toEqual([smiles, inchi]);
+    }
+  });
+
+  it('keeps atom map numbers through CML', () => {
+    const reread = wasm.parse_any(wasm.to_cml(wasm.parse_any('[CH3:1][OH:2]')));
+    expect(reread.atoms.map((atom: { atom_map: number }) => atom.atom_map)).toEqual([1, 2]);
   });
 });

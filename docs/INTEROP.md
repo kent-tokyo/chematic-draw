@@ -20,9 +20,9 @@ change.
 | JSON reaction document | ✅ v2; v1 migration | ✅ v2 | ✅ | Unknown future schemas are rejected. |
 | SVG | ❌ | ✅ (`to_svg`) | N/A | Rendering target, not chemical interchange. |
 
-The browser's CML writer does not retain stereo bond information or atom map
-numbers. It warns when the current molecule contains either. CML wildcard
-loss is also confirmed before export.
+The browser's CML writer keeps tetrahedral and double-bond stereo and atom map
+numbers. A molecule with wildcard atoms is written without them: CML turns
+wildcards into carbon, and the export is confirmed first.
 
 Browser CDXML import flattens the molecular fragments into the editor. It
 does not retain the page layout, text, arrows, or other document content, and

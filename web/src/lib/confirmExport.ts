@@ -34,10 +34,12 @@ export function confirmBrowserExport(molecule: MoleculeDto, format: BrowserExpor
     isotope: '同位体の指定は保存されません。',
   };
   const warnings = losses.map((loss) => ja ? (japanese[loss.code] ?? loss.message) : loss.message);
-  if (format === 'cml' && molecule.bonds.some((bond) => bond.stereo !== 0)) {
+  // Wildcard molecules take the plain CML writer, which has no stereo or maps.
+  const plainCml = format === 'cml' && molecule.atoms.some((atom) => atom.wildcard);
+  if (plainCml && molecule.bonds.some((bond) => bond.stereo !== 0)) {
     warnings.push(ja ? '立体化学の指定は CML に保存されません。' : 'Stereochemistry is not preserved in CML.');
   }
-  if (format === 'cml' && molecule.atoms.some((atom) => atom.atom_map !== 0)) {
+  if (plainCml && molecule.atoms.some((atom) => atom.atom_map !== 0)) {
     warnings.push(ja ? '原子マップ番号は CML に保存されません。' : 'Atom mapping numbers are not preserved in CML.');
   }
   if (format === 'smiles' && molecule.atoms.length > 0) {

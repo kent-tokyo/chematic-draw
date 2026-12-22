@@ -246,6 +246,7 @@ fn parse_any_impl(text: &str) -> Result<MoleculeDto, JsValue> {
     {
         let (mol, coords) = mol::parse_cml(sniff)
             .map_err(|e| JsValue::from_str(&format!("CML parse failed: {e}")))?;
+        let mol = read_cml_stereo(sniff, mol.atom_count()).unwrap_or(mol);
         return Ok(chem_to_dto(&mol, Some(&coords)));
     }
 
@@ -389,7 +390,28 @@ pub fn to_cml(mol_json: &JsValue) -> Result<String, JsValue> {
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
     let chem_mol = dto_to_chem(&mol)?;
     let coords = dto_to_coords(&mol);
-    Ok(chematic::mol::write_cml(&chem_mol, Some(&coords)))
+    Ok(write_cml_with_stereo(&chem_mol, &coords))
+}
+
+/// CML with `atomParity` / `bondStereo`, so tetrahedral and double-bond
+/// stereo survive. The conversion hub refuses dummy atoms, so a molecule with
+/// wildcards takes the plain writer (the caller warns about that loss).
+fn write_cml_with_stereo(molecule: &chematic::core::Molecule, coords: &[(f64, f64)]) -> String {
+    use chematic::mol::{hub_write, HubOptions, HubStructure};
+    let positions = coords.iter().map(|&(x, y)| [x, y, 0.0]).collect();
+    let mut structure = HubStructure::from_molecule(molecule.clone(), Some(positions), "");
+    structure.two_dimensional = true;
+    hub_write("cml", &[structure], &HubOptions::default())
+        .unwrap_or_else(|_| chematic::mol::write_cml(molecule, Some(coords)))
+}
+
+/// The CML graph with the stereo the plain reader ignores, if it matches.
+fn read_cml_stereo(text: &str, atom_count: usize) -> Option<chematic::core::Molecule> {
+    use chematic::mol::{hub_read, HubOptions};
+    let options = HubOptions::default();
+    let structure = hub_read("cml", text, &options).ok()?.into_iter().next()?;
+    let molecule = structure.graph(&options).ok()?;
+    (molecule.atom_count() == atom_count).then_some(molecule)
 }
 
 /// Generate SVG string from a molecule (uses canvas coordinates).
