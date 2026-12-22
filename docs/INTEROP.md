@@ -14,15 +14,15 @@ change.
 | CML | ✅ | ✅ | ✅ | |
 | CDXML | ✅ supported subset | ✅ supported subset | ✅ single-fragment corpus; 61 of 75 ChemDraw-saved files round-trip ([corpus](COMPARISON.md#measured-opening-chemdraw-files)) | Pages, text, arrows, basic graphics, documented transforms, and molecule data are covered. Advanced presentation semantics are not. |
 | RXN | ✅ V2000, one step | ✅ V2000, one step | ✅ | Use reaction JSON v2 for agents, coefficients, or multiple steps. |
-| InChI | ❌ | ✅ one-way | N/A | `molToInchi` and `inchiToInchiKey`; there is no `inchiToMol`. |
+| InChI | ❌ | ✅ one-way | N/A | Standard InChI and InChIKey (IUPAC library). A double bond with no stated geometry is read as drawn. There is no `inchiToMol`. |
 | XYZ / PDB | ✅ coordinates only | ❌ | N/A | Import for the 3D viewer; neither supplies molecular connectivity here. |
 | JSON session bundle | ✅ | ✅ | ✅ | Local review bundle, not general chemical interchange. |
 | JSON reaction document | ✅ v2; v1 migration | ✅ v2 | ✅ | Unknown future schemas are rejected. |
 | SVG | ❌ | ✅ (`to_svg`) | N/A | Rendering target, not chemical interchange. |
 
-The browser's CML writer does not retain stereo bond information or atom map
-numbers. It warns when the current molecule contains either. CML wildcard
-loss is also confirmed before export.
+The browser's CML writer keeps tetrahedral and double-bond stereo and atom map
+numbers. A molecule with wildcard atoms is written without them: CML turns
+wildcards into carbon, and the export is confirmed first.
 
 Browser CDXML import flattens the molecular fragments into the editor. It
 does not retain the page layout, text, arrows, or other document content, and

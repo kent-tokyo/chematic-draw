@@ -8,6 +8,8 @@ bridge in `crates/chem-wasm` and shared contracts in `packages/`.
 - Node.js 24 or newer
 - Stable Rust with the `wasm32-unknown-unknown` target
 - `wasm-pack` and Git
+- clang with the WebAssembly target (builds the IUPAC InChI library; Apple's
+  bundled clang lacks it, so use LLVM from Homebrew on macOS)
 
 ```bash
 git clone https://github.com/kent-tokyo/chematic-draw.git

@@ -252,6 +252,7 @@ fn parse_any_impl(text: &str) -> Result<MoleculeDto, JsValue> {
     {
         let (mol, coords) = mol::parse_cml(sniff)
             .map_err(|e| JsValue::from_str(&format!("CML parse failed: {e}")))?;
+        let mol = read_cml_stereo(sniff, mol.atom_count()).unwrap_or(mol);
         return Ok(chem_to_dto(&mol, Some(&coords)));
     }
 
@@ -395,7 +396,28 @@ pub fn to_cml(mol_json: &JsValue) -> Result<String, JsValue> {
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
     let chem_mol = dto_to_chem(&mol)?;
     let coords = dto_to_coords(&mol);
-    Ok(chematic::mol::write_cml(&chem_mol, Some(&coords)))
+    Ok(write_cml_with_stereo(&chem_mol, &coords))
+}
+
+/// CML with `atomParity` / `bondStereo`, so tetrahedral and double-bond
+/// stereo survive. The conversion hub refuses dummy atoms, so a molecule with
+/// wildcards takes the plain writer (the caller warns about that loss).
+fn write_cml_with_stereo(molecule: &chematic::core::Molecule, coords: &[(f64, f64)]) -> String {
+    use chematic::mol::{hub_write, HubOptions, HubStructure};
+    let positions = coords.iter().map(|&(x, y)| [x, y, 0.0]).collect();
+    let mut structure = HubStructure::from_molecule(molecule.clone(), Some(positions), "");
+    structure.two_dimensional = true;
+    hub_write("cml", &[structure], &HubOptions::default())
+        .unwrap_or_else(|_| chematic::mol::write_cml(molecule, Some(coords)))
+}
+
+/// The CML graph with the stereo the plain reader ignores, if it matches.
+fn read_cml_stereo(text: &str, atom_count: usize) -> Option<chematic::core::Molecule> {
+    use chematic::mol::{hub_read, HubOptions};
+    let options = HubOptions::default();
+    let structure = hub_read("cml", text, &options).ok()?.into_iter().next()?;
+    let molecule = structure.graph(&options).ok()?;
+    (molecule.atom_count() == atom_count).then_some(molecule)
 }
 
 /// Generate SVG string from a molecule (uses canvas coordinates).
@@ -786,30 +808,31 @@ pub fn assign_cip(mol_json: &JsValue) -> Result<JsValue, JsValue> {
         .map_err(|e| JsValue::from_str(&format!("Serialization error: {e}")))
 }
 
-/// Convert molecule to an InChI-like string via chematic_inchi::approximate_inchi() — a pure-Rust,
-/// FFI-free approximation documented by that crate as not bit-exact with the real
-/// IUPAC reference implementation (which needs the `native-inchi` feature, unavailable
-/// in WASM). Do not expect this to match InChIKeys computed by PubChem/RDKit/ChemSpider.
+/// Standard IUPAC InChI from the vendored InChI C library (`native-inchi`).
+/// The 2D coordinates go along, as for a molecule read from a file, so the
+/// library sees the double-bond geometry that was drawn.
 #[wasm_bindgen]
 pub fn mol_to_inchi(mol_json: &JsValue) -> Result<String, JsValue> {
-    use chematic_inchi;
-
     let dto: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
 
     let chem_mol = dto_to_chem(&dto)?;
+    // Canvas units are y-down with 60 per bond; InChI expects y-up angstroms.
+    let positions: Vec<[f64; 3]> = dto
+        .atoms
+        .iter()
+        .map(|atom| [atom.x / 40.0, -atom.y / 40.0, 0.0])
+        .collect();
 
-    // Call chematic_inchi::approximate_inchi() to generate InChI string
-    Ok(chematic_inchi::approximate_inchi(&chem_mol))
+    chematic_inchi::standard_inchi_with_positions(&chem_mol, &positions)
+        .map_err(|e| JsValue::from_str(&format!("InChI generation failed: {e}")))
 }
 
-/// Convert an InChI string to its InChIKey (real SHA-256-based hashing, but built
-/// on the approximate InChI above, so it inherits the same non-bit-exactness).
+/// Standard InChIKey of a standard InChI string.
 #[wasm_bindgen]
 pub fn inchi_to_inchikey(inchi: &str) -> Result<String, JsValue> {
-    use chematic_inchi;
-
-    Ok(chematic_inchi::approximate_inchi_key(inchi))
+    chematic_inchi::standard_inchi_key(inchi)
+        .map_err(|e| JsValue::from_str(&format!("InChIKey generation failed: {e}")))
 }
 
 /// Get extended properties: sa_score, esol, fsp3, pains, stereocenters.
