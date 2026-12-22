@@ -41,7 +41,7 @@ it('keeps geometry stated next to a stereocentre in SMILES input', () => {
 });
 
 it('gives every bond of a multi-fragment CDXML file its own id', () => {
-  const file = readFileSync('src/__tests__/fixtures/chemdraw-cdxml/chemdraw_template4.cdxml', 'utf8');
+  const file = readFileSync(`${__dirname}/fixtures/chemdraw-cdxml/chemdraw_template4.cdxml`, 'utf8');
   const ids = (wasm.parse_any(file) as MoleculeDto).bonds.map((bond) => bond.id);
   expect(new Set(ids).size).toBe(ids.length);
 });

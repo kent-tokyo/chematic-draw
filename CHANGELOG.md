@@ -5,6 +5,13 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Fixed
+
+- Clean Layout from the right-click menu or the keyboard shortcut, Standardize
+  and Invert stereocenter keep CDXML text and arrows and SDF data fields. They
+  used to drop them.
+- Menu commands such as Undo and Cut leave multi-line text fields alone.
+
 ## 2.2.0 — 2026-12-22
 
 - SVG, PNG and PDF figures draw aromatic rings with alternating double bonds

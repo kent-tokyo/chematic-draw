@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useUIStore } from '../../store/uiStore';
 import { MAX_NMR_JSON_LENGTH, serializeNmrSpectrum, validateNmrSpectrum, type NmrSpectrum } from '../../../../../packages/chematic-contract/src/index';
 import { parseBrukerPeakList } from '../../lib/nmrBrukerPeakList';
+import { downloadFile } from '../../lib/download';
 
 const EMPTY_SPECTRUM: NmrSpectrum = {
   schema: 'chematic-draw/nmr-spectrum', schema_version: 1, nucleus: '1H', peaks: [],
@@ -85,14 +86,7 @@ export function NmrSpectrumPanel() {
 
   const download = () => {
     if (!spectrum) return;
-    const url = URL.createObjectURL(new Blob([serializeNmrSpectrum(spectrum)], { type: 'application/json' }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'nmr-spectrum.json';
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadFile('nmr-spectrum.json', serializeNmrSpectrum(spectrum), 'application/json');
   };
 
   const updatePeakAnnotation = (peakId: string, field: 'assignment' | 'note', value: string) => {

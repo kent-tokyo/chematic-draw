@@ -226,3 +226,26 @@ describe('wasmBridge', () => {
     });
   });
 });
+
+describe('wasmBridge operations that rebuild the structure', () => {
+  const source = {
+    atoms: [{ id: 0, element: 'C', x: 0, y: 0, charge: 0, atom_map: 0 }],
+    bonds: [],
+    drawing: { texts: [], arrows: [] },
+    sdf_fields: [['ID', '42']] as [string, string][],
+  };
+  const rebuilt = { atoms: source.atoms, bonds: [] };
+
+  afterEach(() => jest.clearAllMocks());
+
+  it.each([
+    ['cleanLayout', 'clean_layout' as const, () => wasmBridge.cleanLayout(source)],
+    ['standardizeMolecule', 'standardize_molecule' as const, () => wasmBridge.standardizeMolecule(source)],
+    ['invertStereocenter', 'invert_stereocenter' as const, () => wasmBridge.invertStereocenter(source, 0)],
+  ])('%s keeps annotations and SDF data fields', (_name, exportName, run) => {
+    (wasmModule[exportName] as jest.Mock).mockReturnValue(rebuilt);
+    const result = run();
+    expect(result.drawing).toBe(source.drawing);
+    expect(result.sdf_fields).toBe(source.sdf_fields);
+  });
+});

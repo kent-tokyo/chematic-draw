@@ -1,3 +1,4 @@
+import { downloadFile } from '../renderer/lib/download';
 /** Narrow host contract for browser-only document controls. */
 export interface DocumentHost {
   readonly kind: 'browser';
@@ -77,22 +78,10 @@ function queueRecoveryWrite(text: string | null): Promise<void> {
 
 export const browserDocumentHost: DocumentHost = {
   kind: 'browser',
-  download: (fileName, content, contentType) => {
-    const url = URL.createObjectURL(new Blob([content], { type: contentType }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = fileName;
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  },
+  download: (fileName, content, contentType) => downloadFile(fileName, content, contentType),
   downloadBase64: (fileName, content, contentType) => {
     const bytes = Uint8Array.from(atob(content), (character) => character.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: contentType }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = fileName;
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadFile(fileName, bytes, contentType);
   },
   writeClipboard: async (text) => {
     if (!navigator.clipboard) throw new Error('Clipboard API not available');

@@ -138,7 +138,8 @@ describe('Viewer3DPanel', () => {
     fireEvent.click(exportButton);
 
     expect(createObjectURL).toHaveBeenCalled();
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:xyz');
+    // The URL is revoked on the next tick, after the browser has taken the file.
+    await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:xyz'));
     expect(click).toHaveBeenCalled();
     click.mockRestore();
   });
