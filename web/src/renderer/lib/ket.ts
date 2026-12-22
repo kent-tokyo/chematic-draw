@@ -4,6 +4,7 @@
  */
 import type { Molecule, MoleculeAtom, MoleculeBond, MoleculeDrawing } from '../../../../packages/chematic-contract/src/index';
 import { ATOMIC_NUMBERS_BY_ELEMENT, IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
+import { directionMarks } from './wedges';
 
 const BOND_LENGTH = 40;
 const WILDCARDS = new Set(['*', 'A', 'AH', 'Q', 'QH', 'M', 'MH', 'X', 'XH', 'R']);
@@ -120,18 +121,11 @@ export function writeKet(molecule: Molecule): string {
         ? { implicitHCount: atom.hydrogen_count } : {}),
     };
   });
-  // The core marks double-bond geometry of SMILES input on neighbouring single
-  // bonds with the wedge codes. Those are not wedges: a stereocentre has at
-  // least three neighbours and, for carbon and nitrogen, no double bond.
-  const isStereocentre = (id: number) => {
-    const attached = molecule.bonds.filter((bond) => bond.from === id || bond.to === id);
-    const element = molecule.atoms[index.get(id)!].element;
-    return attached.length >= 3 && !((element === 'C' || element === 'N') && attached.some((bond) => bond.order === 2));
-  };
+  const marks = directionMarks(molecule);
   const bonds: KetBond[] = molecule.bonds.map((bond) => ({
     type: bond.order,
     atoms: [index.get(bond.from)!, index.get(bond.to)!],
-    ...((bond.stereo === 1 || bond.stereo === 2) && isStereocentre(bond.from) ? { stereo: bond.stereo === 1 ? KET_UP : KET_DOWN } : {}),
+    ...((bond.stereo === 1 || bond.stereo === 2) && !marks.has(bond.id) ? { stereo: bond.stereo === 1 ? KET_UP : KET_DOWN } : {}),
   }));
   const arrows: KetNode[] = (molecule.drawing?.arrows ?? []).map((arrow) => ({
     type: 'arrow',

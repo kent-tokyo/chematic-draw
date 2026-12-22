@@ -5,6 +5,8 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- The editor no longer draws wedges on the single bonds next to a double
+  bond. Typing `C/C=C/C` used to show two wedges on (E)-2-butene.
 - Open and save KET, the format of Ketcher: structures with stereochemistry,
   isotopes, charges and atom maps, plus reaction arrows and plain text.
 ## 2.1.1 — 2026-12-22

@@ -1,3 +1,4 @@
+import { directionMarks } from './wedges';
 import { ReactionSchemeContext, MoleculeDto, AtomMapping, ReactionClassification, GreenChemistryMetrics } from '../store/types';
 import { SchemeLayout } from './schemeLayout';
 import { diagnoseReactionScheme, ReactionDiagnostics } from './reactionSchemeUtils';
@@ -224,7 +225,9 @@ function renderMoleculeSvg(molecule: MoleculeDto, x: number, y: number, width: n
   });
   const byId = new Map(molecule.atoms.map((atom) => [atom.id, atom]));
   let svg = '<g class="molecule" aria-label="Molecule">';
-  for (const bond of molecule.bonds) {
+  const marks = directionMarks(molecule);
+  for (const source of molecule.bonds) {
+    const bond = marks.has(source.id) ? { ...source, stereo: 0 } : source;
     const from = byId.get(bond.from); const to = byId.get(bond.to);
     if (!from || !to) continue;
     const a = position(from); const b = position(to);
