@@ -5,6 +5,17 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- Saving to CDXML keeps radicals. Of 75 files saved by ChemDraw, 61 now keep
+  the same structure after save and reopen, up from 53. One unpaired electron
+  is written as a ChemDraw radical. A carbene keeps its open valence, but not
+  whether it is a singlet or a triplet. Hydrogens on silicon, metals and
+  aromatic N-H are kept too.
+- Saved CDXML files open in other software. Object ids could repeat or be 0
+  and the page was missing, so RDKit rejected or skipped the structure.
+- Editing an opened structure updates its hydrogens. Deleting the oxygen of
+  ethanol used to leave an ethyl radical, and changing a bond order kept the
+  old hydrogen count; both reached SMILES and the other exports.
+
 ## 2.0.0 — 2026-12-22
 
 - chematic-draw now runs in the browser without an installation. It

@@ -76,6 +76,12 @@ pub struct AtomDto {
     /// deserialize, defaulting to "no isotope specified."
     #[serde(default)]
     pub isotope: Option<u16>,
+    /// Unpaired electrons: how many hydrogens `hydrogen_count` is short of
+    /// the normal valence (`1` for a doublet radical, `2` for a carbene).
+    /// Absent when there are none. Output only: chematic has no radical
+    /// field, so `dto_to_chem` reads the radical from `hydrogen_count`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radical: Option<u8>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

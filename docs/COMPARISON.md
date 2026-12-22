@@ -27,14 +27,15 @@ each one. The current results, recorded in
 | Result | Files |
 |---|---|
 | Opens with its structure | 65 / 75 |
-| Save and reopen keeps the same structure (canonical SMILES) | 53 / 75 |
+| Save and reopen keeps the same structure (canonical SMILES) | 61 / 75 |
 
 Generic query atoms (A, Q, X, M and their H variants) and R-group labels open
 with their labels and are saved back as ChemDraw generic labels. Of the 10 files
 that do not open, 6 are intentionally malformed test files; the other 4 use a
 `G` generic label, a `hydrogen` query bond, or an element list (2 files; these
 used to open with a carbon in place of the list). They report an error rather
-than open partially. Radicals are read, but are not saved back to CDXML yet. Stereocentres of the 13 stereo test files open as the
+than open partially. Radicals are read and saved back; the singlet or triplet state of a
+carbene is not kept. Stereocentres of the 13 stereo test files open as the
 drawn stereoisomer (checked against RDKit's CDXML reader). The test fails on
 any change from the recorded results.
 
