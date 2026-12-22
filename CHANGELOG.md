@@ -5,6 +5,10 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- SVG, PNG and PDF figures draw aromatic rings with alternating double bonds
+  instead of dashed lines, and no longer put coloured discs behind atoms.
+- A figure style in Settings draws with the ACS Document 1996 bond length,
+  line width and label size, in black.
 - PNG export offers 1200 dpi and a transparent background (in Settings).
 - PDF export keeps the degree and micro signs, Greek letters, arrows and
   Japanese in labels. They used to be written as `?`.

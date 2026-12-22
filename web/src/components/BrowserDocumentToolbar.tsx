@@ -301,16 +301,16 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     if (!confirmBrowserExport(molecule, format, language)) return;
     try {
       if (format === 'svg') {
-        browserDocumentHost.download('chematic-structure.svg', wasmBridge.toSvg(molecule), 'image/svg+xml;charset=utf-8');
+        browserDocumentHost.download('chematic-structure.svg', wasmBridge.toSvg(molecule, useUIStore.getState().figureStyle), 'image/svg+xml;charset=utf-8');
       } else if (format === 'pdf') {
-        browserDocumentHost.downloadBase64('chematic-structure.pdf', svgToPdfBase64(wasmBridge.toSvg(molecule)), 'application/pdf');
+        browserDocumentHost.downloadBase64('chematic-structure.pdf', svgToPdfBase64(wasmBridge.toSvg(molecule, useUIStore.getState().figureStyle)), 'application/pdf');
       } else if (format === 'cdxml') {
         browserDocumentHost.download('chematic-structure.cdxml', exportCdxml(molecule), 'chemical/x-cdxml;charset=utf-8');
       } else if (format === 'ket') {
         browserDocumentHost.download('chematic-structure.ket', writeKet(molecule), 'application/json;charset=utf-8');
       } else if (format === 'png') {
-        const { pngDpi, pngTransparent } = useUIStore.getState();
-        const png = await svgToPngBase64(wasmBridge.toSvg(molecule), pngDpi, pngTransparent);
+        const { pngDpi, pngTransparent, figureStyle } = useUIStore.getState();
+        const png = await svgToPngBase64(wasmBridge.toSvg(molecule, figureStyle), pngDpi, pngTransparent);
         browserDocumentHost.downloadBase64('chematic-structure.png', png, 'image/png');
       } else {
         const operation = format === 'mol' ? 'mol-v2000' : format === 'smiles' ? 'canonical-smiles' : format;

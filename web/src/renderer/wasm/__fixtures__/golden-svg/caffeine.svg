@@ -1,11 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="217" height="192" viewBox="-20.00 -115.30 217.38 192.17">
   <rect x="-20.00" y="-115.30" width="217.38" height="192.17" fill="white"/>
-  <circle cx="157.38" cy="-27.53" r="16" fill="#3050F8" opacity="0.5"/>
-  <circle cx="137.38" cy="34.03" r="16" fill="#3050F8" opacity="0.5"/>
-  <circle cx="102.97" cy="-95.30" r="16" fill="#FF0D0D" opacity="0.5"/>
-  <circle cx="51.49" cy="-48.94" r="16" fill="#3050F8" opacity="0.5"/>
-  <circle cx="0.00" cy="-2.58" r="16" fill="#FF0D0D" opacity="0.5"/>
-  <circle cx="65.89" cy="18.83" r="16" fill="#3050F8" opacity="0.5"/>
   <line x1="177.38" y1="-62.17" x2="157.38" y2="-27.53" stroke="black" stroke-width="1.5" fill="none"/>
   <line x1="157.38" y1="-27.53" x2="169.74" y2="10.51" stroke="black" stroke-width="1.5" fill="none"/>
   <line x1="170.91" y1="12.13" x2="138.55" y2="35.64" stroke="black" stroke-width="1.5" fill="none"/>

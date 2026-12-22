@@ -9,6 +9,7 @@ use wasm_bindgen::prelude::*;
 
 mod document_adapters;
 mod double_bond;
+mod figure;
 mod fingerprint;
 mod molecule_conversion;
 mod reaction;
@@ -422,23 +423,6 @@ fn read_cml_stereo(text: &str, atom_count: usize) -> Option<chematic::core::Mole
     let structure = hub_read("cml", text, &options).ok()?.into_iter().next()?;
     let molecule = structure.graph(&options).ok()?;
     (molecule.atom_count() == atom_count).then_some(molecule)
-}
-
-/// Generate SVG string from a molecule (uses canvas coordinates).
-#[wasm_bindgen]
-pub fn to_svg(mol_json: &JsValue) -> Result<String, JsValue> {
-    use chematic::depict::{Layout, Point, RenderOptions, render_svg_opts};
-
-    let mol: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
-        .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
-    let chem_mol = dto_to_chem(&mol)?;
-    let coords = dto_to_coords(&mol);
-    let layout = Layout {
-        coords: coords.into_iter().map(|(x, y)| Point { x, y }).collect(),
-    };
-
-    let opts = RenderOptions::with_cpk_colors_for(&chem_mol);
-    Ok(render_svg_opts(&chem_mol, &layout, &opts))
 }
 
 /// Re-layout molecule using chematic's depict engine.
