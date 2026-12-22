@@ -52,6 +52,9 @@ test('reports blocked recovery storage and retries after it becomes available', 
   await page.locator('.browser-smiles-menu summary').click();
   await page.getByLabel('Enter SMILES').fill('CCO');
   await page.getByRole('button', { name: 'Show structure' }).click();
+  // The recovery warning can appear before the structure has loaded. Loading
+  // closes the menu, so wait for it before opening the menu again.
+  await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');
   await expect(page.getByRole('status')).toContainText('Automatic recovery could not update browser storage', { timeout: 10000 });
   await page.evaluate(() => {
     (window as unknown as { blockRecovery: boolean }).blockRecovery = false;
