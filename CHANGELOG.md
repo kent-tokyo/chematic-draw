@@ -15,6 +15,12 @@ record remains available through the Git log and release tags.
 - Editing an opened structure updates its hydrogens. Deleting the oxygen of
   ethanol used to leave an ethyl radical, and changing a bond order kept the
   old hydrogen count; both reached SMILES and the other exports.
+- Clicking in a crowded structure now picks the nearest atom or bond. It
+  used to pick whichever came first in the file.
+- Touch input has a larger pick target, which shrinks when zoomed out so
+  bonds stay selectable. Atoms are also easier to hit when zoomed in.
+- Finding the atom under the pointer is about 8 times faster on large
+  structures.
 
 ## 2.0.0 — 2026-12-22
 
