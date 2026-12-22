@@ -225,7 +225,7 @@ describe('required regressions (item 9)', () => {
 </CDXML>`;
     const mol = wasm.parse_any(cdxml);
     expect(mol.atoms).toHaveLength(3);
-    expect(mol.bonds).toEqual([{ id: 2, from: 1, to: 2, order: 1, stereo: 0 }]);
+    expect(mol.bonds).toEqual([{ id: 3, from: 1, to: 2, order: 1, stereo: 0 }]);
     expect(new Set(mol.atoms.map((atom: { id: number }) => atom.id)).size).toBe(3);
   });
 

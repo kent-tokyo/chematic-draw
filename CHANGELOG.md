@@ -7,6 +7,11 @@ record remains available through the Git log and release tags.
 
 - The editor no longer draws wedges on the single bonds next to a double
   bond. Typing `C/C=C/C` used to show two wedges on (E)-2-butene.
+- Double-bond geometry (E/Z) survives saving to MOL, SDF, CML or CDXML and
+  opening again. It used to be missing from the SMILES of the reopened file, and
+  SMILES input with a stereocentre next to a double bond lost it too.
+- Opening a CDXML file with several structures no longer gives two bonds the
+  same internal number.
 - Open and save KET, the format of Ketcher: structures with stereochemistry,
   isotopes, charges and atom maps, plus reaction arrows and plain text.
 ## 2.1.1 — 2026-12-22
