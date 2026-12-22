@@ -19,6 +19,8 @@ export function SettingsModal() {
   const hideModal = useUIStore((s) => s.hideModal);
   const pngDpi = useUIStore((s) => s.pngDpi);
   const setPngDpi = useUIStore((s) => s.setPngDpi);
+  const pngTransparent = useUIStore((s) => s.pngTransparent);
+  const setPngTransparent = useUIStore((s) => s.setPngTransparent);
   const t = copy[language];
 
   return (
@@ -83,6 +85,15 @@ export function SettingsModal() {
         >
           {PNG_DPI_OPTIONS.map((dpi) => <option key={dpi} value={dpi}>{dpi} dpi{dpi === 300 ? (language === 'ja' ? '（論文向け）' : ' (print)') : ''}</option>)}
         </select>
+        <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}>
+          <input
+            type="checkbox"
+            data-testid="png-transparent"
+            checked={pngTransparent}
+            onChange={(event) => setPngTransparent(event.target.checked)}
+          />
+          {language === 'ja' ? 'PNG の背景を透明にする' : language === 'zh' ? 'PNG 背景透明' : 'Transparent PNG background'}
+        </label>
       </div>
     </Modal>
   );

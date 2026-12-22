@@ -309,7 +309,8 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       } else if (format === 'ket') {
         browserDocumentHost.download('chematic-structure.ket', writeKet(molecule), 'application/json;charset=utf-8');
       } else if (format === 'png') {
-        const png = await svgToPngBase64(wasmBridge.toSvg(molecule), useUIStore.getState().pngDpi);
+        const { pngDpi, pngTransparent } = useUIStore.getState();
+        const png = await svgToPngBase64(wasmBridge.toSvg(molecule), pngDpi, pngTransparent);
         browserDocumentHost.downloadBase64('chematic-structure.png', png, 'image/png');
       } else {
         const operation = format === 'mol' ? 'mol-v2000' : format === 'smiles' ? 'canonical-smiles' : format;

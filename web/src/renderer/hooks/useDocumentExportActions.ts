@@ -30,7 +30,8 @@ export function useDocumentExportActions({ molecule, filePath, setStatus, onExpo
     if (!result || result.canceled || !result.filePath) return;
     try {
       const svg = await runAnalysisInWorker('svg', molecule) as string;
-      const base64 = await svgToPngBase64(svg, useUIStore.getState().pngDpi);
+      const { pngDpi, pngTransparent } = useUIStore.getState();
+      const base64 = await svgToPngBase64(svg, pngDpi, pngTransparent);
       const writeResult = await api.fileWriteBinary(result.filePath, base64);
       setStatus(writeResult.success ? `Exported: ${result.filePath}` : `Export failed: ${writeResult.error}`);
     } catch (error) {
