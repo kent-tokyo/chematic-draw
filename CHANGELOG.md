@@ -19,7 +19,12 @@ record remains available through the Git log and release tags.
   arrive as alternating single/double bonds, which the naming engine did
   not recognise, so benzene, pyridine and substituted arenes showed an
   empty IUPAC name. On a 30-molecule set, 13 are named, up from 7.
-- Chemistry engine updated to chematic v1.3.4 (from v1.2.11).
+- Chemistry engine updated to chematic v1.3.11 (from v1.2.11).
+- CDXML files now open with their radicals. Saving to CDXML does not keep
+  them yet.
+- CDXML files with an element-list query atom, or an abbreviation that has
+  no structure of its own, now report an error. They used to open with a
+  plain carbon in that place.
 - The canvas draws structures the way they print. Skeletal carbons no
   longer sit on grey discs, and atom labels (OH, CH3, N) are drawn on the
   canvas background in a theme-aware colour; on the dark canvas they were

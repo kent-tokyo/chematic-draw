@@ -21,7 +21,7 @@ maintainer reference for public copy and metadata.
 
 ## Current release and development line
 
-The browser development line uses `chematic` v1.3.4. The `v1.0.16` desktop
+The browser development line uses `chematic` v1.3.11. The `v1.0.16` desktop
 release uses v1.2.11. See the [changelog](../CHANGELOG.md) for release history.
 
 ## Boundaries to read before relying on an output
