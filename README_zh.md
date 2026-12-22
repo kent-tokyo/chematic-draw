@@ -59,6 +59,6 @@ npm run build
 Electron 的嵌入包分别见 [`packages/chematic-contract`](packages/chematic-contract/README.md)
 和 [`packages/chematic-web`](packages/chematic-web/README.md)。
 
-`v2.1.1` 使用 `chematic` v1.3.11。
+`v2.2.0` 使用 `chematic` v1.3.11。
 项目采用 MIT 许可证。贡献请看[Contributing](CONTRIBUTING.md)，安全报告请看
 [Security](SECURITY.md)。
