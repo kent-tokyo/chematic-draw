@@ -36,6 +36,8 @@ interface UIStoreState extends UIState {
   shortcutBindings: ShortcutBindings;
   /** Resolution of PNG exports (pixels per inch, written to the PNG pHYs chunk). */
   pngDpi: PngDpi;
+  /** PNG exports without the white background. */
+  pngTransparent: boolean;
 
   // Actions
   setTheme: (theme: 'dark' | 'light') => void;
@@ -72,11 +74,22 @@ interface UIStoreState extends UIState {
   setShortcutBindings: (bindings: ShortcutBindings) => void;
   resetShortcutBindings: () => void;
   setPngDpi: (dpi: PngDpi) => void;
+  setPngTransparent: (transparent: boolean) => void;
 }
 
-export const PNG_DPI_OPTIONS = [96, 150, 300, 600] as const;
+export const PNG_DPI_OPTIONS = [96, 150, 300, 600, 1200] as const;
 export type PngDpi = typeof PNG_DPI_OPTIONS[number];
 const PNG_DPI_STORAGE_KEY = 'chematic-draw/png-dpi-v1';
+
+const PNG_TRANSPARENT_STORAGE_KEY = 'chematic-draw/png-transparent-v1';
+
+function loadPngTransparent(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(PNG_TRANSPARENT_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 function loadPngDpi(): PngDpi {
   try {
@@ -115,6 +128,16 @@ export const useUIStore = create<UIStoreState>((set) => ({
   batchResults: [],
   shortcutBindings: { ...DEFAULT_SHORTCUT_BINDINGS },
   pngDpi: loadPngDpi(),
+  pngTransparent: loadPngTransparent(),
+
+  setPngTransparent: (pngTransparent) => {
+    try {
+      globalThis.localStorage?.setItem(PNG_TRANSPARENT_STORAGE_KEY, String(pngTransparent));
+    } catch {
+      // Storage may be unavailable; the choice still holds for this session.
+    }
+    set({ pngTransparent });
+  },
 
   setPngDpi: (pngDpi) => {
     try {

@@ -5,6 +5,7 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+- PNG export offers 1200 dpi and a transparent background (in Settings).
 - PDF export keeps the degree and micro signs, Greek letters, arrows and
   Japanese in labels. They used to be written as `?`.
 - The editor no longer draws wedges on the single bonds next to a double

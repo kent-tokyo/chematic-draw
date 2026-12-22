@@ -1,8 +1,17 @@
+const MAX_PIXELS = 200_000_000;
+
+/** The depiction SVG without the white rectangle drawn behind it. */
+export function withoutBackground(svgText: string): string {
+  return svgText.replace(/<rect\b[^>]*\bfill="(?:white|#fff|#ffffff)"[^>]*\/>/i, '');
+}
+
 /**
  * Rasterizes an SVG string to a PNG, returned as base64 (no `data:` prefix)
  * so it can go straight to `fileWriteBinary`. Renders the clean WASM `to_svg`
  * output, not a screenshot of the live interactive canvas — the same source
  * the SVG export already uses, so SVG/PNG exports stay visually identical.
+ *
+ * `transparent` leaves out the white background.
  *
  * `dpi` sets the output resolution: the SVG's CSS pixels are 1/96 inch, so
  * 300 dpi rasterizes at 3.125x and records 300 dpi in the PNG `pHYs` chunk so
@@ -12,15 +21,15 @@
  * this app's CSP is `img-src 'self' data:`, which does not allow `blob:` —
  * a blob URL here fails silently (image never loads) under that policy.
  */
-export function svgToPngBase64(svgText: string, dpi = 96): Promise<string> {
+export function svgToPngBase64(svgText: string, dpi = 96, transparent = false): Promise<string> {
   return new Promise((resolve, reject) => {
-    const svgBytes = new TextEncoder().encode(svgText);
+    const svgBytes = new TextEncoder().encode(transparent ? withoutBackground(svgText) : svgText);
     let binary = '';
     svgBytes.forEach((byte) => {
       binary += String.fromCharCode(byte);
     });
     const dataUri = `data:image/svg+xml;base64,${btoa(binary)}`;
-    const scale = Math.max(0.25, Math.min(10, dpi / 96));
+    const scale = Math.max(0.25, Math.min(12.5, dpi / 96));
 
     const img = new Image();
     img.onload = () => {
@@ -29,14 +38,20 @@ export function svgToPngBase64(svgText: string, dpi = 96): Promise<string> {
       const cssHeight = img.naturalHeight || 600;
       canvas.width = Math.round(cssWidth * scale);
       canvas.height = Math.round(cssHeight * scale);
+      // Browsers return an empty image above their canvas limit.
+      if (canvas.width * canvas.height > MAX_PIXELS) {
+        reject(new Error(`The image would be ${canvas.width} × ${canvas.height} pixels; choose a lower resolution`));
+        return;
+      }
       const ctx = canvas.getContext('2d');
       if (!ctx) {
         reject(new Error('Canvas 2D context unavailable'));
         return;
       }
-      // PNG needs an opaque background — the SVG itself has none.
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (!transparent) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const pngDataUrl = canvas.toDataURL('image/png');
       resolve(withPngDpi(pngDataUrl.slice(pngDataUrl.indexOf(',') + 1), dpi));
