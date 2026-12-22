@@ -5,7 +5,7 @@ import { executeReaction, SMIRKS_TEMPLATES } from '../../lib/reactions';
 import { useReactionSchemeStore } from '../../store/reactionSchemeStore';
 import { MechanismStep, MoleculeDto, ReactionCondition } from '../../store/types';
 import { exportSchemeAsJSON, importSchemeFromJSON, exportSchemeAsSVG, exportSchemeAsCSV, SchemeFontScale, SchemePageSize, SchemeSvgPreset } from '../../lib/schemeExport';
-import { exportRxnViaDocumentAdapter, importRxnViaDocumentAdapter, rxnSchemeV2000Losses, rxnV2000Losses } from '../../lib/rxnExport';
+import { exportRxn, importRxn, lacksCoordinates, rxnSchemeV2000Losses, rxnV2000Losses } from '../../lib/rxnExport';
 import { assertPublicationLayout } from '../../lib/layoutMetrics';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
 import * as wasmBridge from '../../wasm/wasmBridge';
@@ -442,7 +442,7 @@ export function ReactionPanel() {
       setStatus(isJapanese ? 'RXN出力をキャンセルしました' : 'RXN export cancelled');
       return;
     }
-    const rxn = exportRxnViaDocumentAdapter({ reactants, products }, wasmBridge.toSmiles, wasmBridge.rxnDocumentToRxn);
+    const rxn = exportRxn({ reactants, products }, wasmBridge.toMolV2000);
     downloadFile(rxn, `${scheme.title || 'reaction'}_export.rxn`, 'chemical/x-mdl-rxn');
     setStatus(isJapanese ? 'RXN V2000として出力しました' : 'Exported as RXN V2000');
   };
@@ -455,7 +455,10 @@ export function ReactionPanel() {
       const text = await file.text();
       const importedScheme = file.name.toLowerCase().endsWith('.rxn')
         ? (() => {
-          const rxn = importRxnViaDocumentAdapter(text, wasmBridge.rxnDocumentFromRxn, wasmBridge.parseMolecule);
+          const rxn = importRxn(text, (block) => {
+            const molecule = wasmBridge.parseMolecule(block);
+            return lacksCoordinates(molecule) ? wasmBridge.cleanLayout(molecule) : molecule;
+          });
           return {
             id: `scheme-${Date.now()}`,
             title: file.name.replace(/\.rxn$/i, ''),
