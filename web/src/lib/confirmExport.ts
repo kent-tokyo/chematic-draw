@@ -2,7 +2,7 @@ import { exportLosses } from '../renderer/lib/exportLoss';
 import type { MoleculeDto } from '../renderer/store/types';
 import * as wasm from '../renderer/wasm/wasmBridge';
 
-type BrowserExportFormat = 'mol' | 'mol-v3000' | 'sdf' | 'cml' | 'cdxml' | 'smiles' | 'svg' | 'png' | 'pdf';
+type BrowserExportFormat = 'mol' | 'mol-v3000' | 'sdf' | 'cml' | 'cdxml' | 'ket' | 'smiles' | 'svg' | 'png' | 'pdf';
 
 export function confirmBrowserExport(molecule: MoleculeDto, format: BrowserExportFormat, language: string): boolean {
   const ja = language === 'ja';
@@ -12,8 +12,8 @@ export function confirmBrowserExport(molecule: MoleculeDto, format: BrowserExpor
       : 'MOL V2000 and SDF cannot represent more than 999 atoms or bonds. Choose MOL V3000.');
     return false;
   }
-  const chemical = format === 'mol' || format === 'mol-v3000' || format === 'sdf' || format === 'cml' || format === 'cdxml' || format === 'smiles';
-  let losses = exportLosses(molecule, format === 'sdf' || format === 'cml' || format === 'cdxml' ? format : format === 'mol' || format === 'mol-v3000' ? 'mol-v2000' : 'smiles')
+  const chemical = format === 'mol' || format === 'mol-v3000' || format === 'sdf' || format === 'cml' || format === 'cdxml' || format === 'ket' || format === 'smiles';
+  let losses = exportLosses(molecule, format === 'sdf' || format === 'cml' || format === 'cdxml' || format === 'ket' ? format : format === 'mol' || format === 'mol-v3000' ? 'mol-v2000' : 'smiles')
     .filter((loss) => chemical || loss.code === 'drawing');
   if ((format === 'mol' || format === 'mol-v3000' || format === 'sdf') && losses.some((loss) => loss.code === 'wildcard' || loss.code === 'isotope')) {
     try {
