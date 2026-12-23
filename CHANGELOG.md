@@ -5,6 +5,11 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Changed
+
+- Figures write the hydrogens first on a label at the left end of a chain
+  (HO, H₂N).
+
 ## 2.5.0 — 2026-12-23
 
 ### Changed
