@@ -5,6 +5,8 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.5.0 — 2026-12-23
+
 ### Changed
 
 - The journal preset of the reaction export draws the scheme as printed in a
@@ -12,6 +14,8 @@ record remains available through the Git log and release tags.
   reagents and conditions around the arrow. Previously it drew boxes with
   component counts.
 - Reaction schemes can be exported as PDF in the browser.
+- A reaction step lists the bonds formed, broken and changed between
+  atom-mapped reactants and products.
 
 ## 2.4.0 — 2026-12-23
 
