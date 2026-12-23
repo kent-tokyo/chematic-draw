@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MoleculeDto } from '../renderer/store/types';
+import { moleculeFingerprint } from '../renderer/lib/moleculeKey';
 import { writeKet } from '../renderer/lib/ket';
 import { parsePastedContent } from '../renderer/lib/clipboard';
 import { createSessionBundle, serializeSessionBundle, parseSessionBundle } from '../renderer/lib/sessionBundle';
@@ -11,7 +12,7 @@ import { confirmStructureImport } from '../lib/confirmImport';
 import { readStructureFile } from '../lib/readStructureFile';
 import { canPreserveCdxml, captureRichCdxmlSession, cdxmlLossSummary, serializeCdxmlForPath, type RichCdxmlSession } from '../renderer/lib/cdxmlWorkflow';
 import { exportCdxml } from '../renderer/lib/cdxmlExport';
-import { svgToPngBase64 } from '../renderer/lib/svgToPng';
+import { svgToPngBytes } from '../renderer/lib/svgToPng';
 import { figurePdf } from '../renderer/lib/figurePdf';
 import { useUIStore } from '../renderer/store/uiStore';
 import { exportSchemeAsJSON, importSchemeFromJSON } from '../renderer/lib/schemeExport';
@@ -28,17 +29,10 @@ interface BrowserDocumentToolbarProps {
   onStatus: (message: string) => void;
 }
 
-function moleculeFingerprint(molecule: MoleculeDto): string {
-  return JSON.stringify({
-    ...molecule,
-    atoms: molecule.atoms.map(({ selected: _selected, ...atom }) => atom),
-    bonds: molecule.bonds.map(({ selected: _selected, ...bond }) => bond),
-  });
-}
-
 function documentFingerprint(molecule: MoleculeDto, scheme: ReactionSchemeContext | null): string {
   const authoredScheme = scheme && (scheme.title || scheme.description || scheme.steps.length > 0) ? scheme : null;
-  return JSON.stringify([moleculeFingerprint(molecule), authoredScheme]);
+  // Joined by hand: stringifying the molecule text again would escape all of it on every drag frame.
+  return `[${moleculeFingerprint(molecule)},${JSON.stringify(authoredScheme)}]`;
 }
 
 function serializeBrowserSession(molecule: MoleculeDto, scheme: ReactionSchemeContext | null): string {
@@ -333,8 +327,8 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
         browserDocumentHost.download('chematic-structure.ket', writeKet(molecule), 'application/json;charset=utf-8');
       } else if (format === 'png') {
         const { pngDpi, pngTransparent, figureStyle } = useUIStore.getState();
-        const png = await svgToPngBase64(wasmBridge.toSvg(molecule, figureStyle), pngDpi, pngTransparent);
-        browserDocumentHost.downloadBase64('chematic-structure.png', png, 'image/png');
+        const png = await svgToPngBytes(wasmBridge.toSvg(molecule, figureStyle), pngDpi, pngTransparent);
+        browserDocumentHost.download('chematic-structure.png', png, 'image/png');
       } else {
         const operation = format === 'mol' ? 'mol-v2000' : format === 'smiles' ? 'canonical-smiles' : format;
         const content = await runAnalysisInWorker(operation, molecule) as string;

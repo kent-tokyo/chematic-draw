@@ -5,6 +5,18 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Performance
+
+Measured on production builds in Chromium (4 cores), before and after.
+
+| Operation | Before | After |
+| --- | --- | --- |
+| PNG export, about 1,000 atoms (main thread) | 370-510 ms | about 200 ms |
+| Drag one atom, about 1,000 atoms (main thread, 40 moves) | 374-393 ms | 329-341 ms |
+
+- Only the atoms that moved are serialized again while dragging.
+- PNG export no longer passes the image through base64.
+
 ## 2.10.0 — 2026-12-24
 
 ### Added
