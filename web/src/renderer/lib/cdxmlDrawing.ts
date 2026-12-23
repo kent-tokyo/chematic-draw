@@ -41,10 +41,11 @@ function numbers(value: string | undefined, count: number): number[] | null {
 
 /** Drop chemistry and object tags, whose text is not a page annotation. */
 function pageLevel(xml: string): string {
-  let body = xml.replace(/<objecttag\b[^>]*?(?:\/>|>[\s\S]*?<\/objecttag\s*>)/g, '');
+  let body = xml.replace(/<objecttag\b[^<>]*?(?:\/>|>(?:(?!<objecttag\b)[\s\S])*?<\/objecttag\s*>)/g, '');
   // Fragments nest (abbreviations), so remove the innermost ones first.
-  const innermost = /<fragment\b[^>]*?(?:\/>|>(?:(?!<fragment\b)[\s\S])*?<\/fragment\s*>)/g;
-  for (let previous = ''; previous !== body;) {
+  // Abbreviations nest a few deep; the limit bounds the work for a damaged file.
+  const innermost = /<fragment\b[^<>]*?(?:\/>|>(?:(?!<fragment\b)[\s\S])*?<\/fragment\s*>)/g;
+  for (let previous = '', depth = 0; previous !== body && depth < 64; depth += 1) {
     previous = body;
     body = body.replace(innermost, '');
   }
@@ -52,7 +53,7 @@ function pageLevel(xml: string): string {
 }
 
 const REPEAT: Record<string, SruUnit['connect']> = { HeadToTail: 'ht', HeadToHead: 'hh', EitherUnknown: 'eu' };
-const SRU_GROUP = /<bracketedgroup\b([^>]*\bBracketUsage\s*=\s*["']SRU["'][^>]*?)(?:\/>|>([\s\S]*?)<\/bracketedgroup\s*>)/g;
+const SRU_GROUP = /<bracketedgroup\b([^<>]*\bBracketUsage\s*=\s*["']SRU["'][^<>]*?)(?:\/>|>((?:(?!<bracketedgroup\b)[\s\S])*?)<\/bracketedgroup\s*>)/g;
 
 /**
  * Repeating units of a CDXML document. Their members are node ids; atoms are
@@ -60,7 +61,7 @@ const SRU_GROUP = /<bracketedgroup\b([^>]*\bBracketUsage\s*=\s*["']SRU["'][^>]*?
  */
 export function withCdxmlSru<M extends { atoms: Array<{ id: number; x: number; y: number }> }>(xml: string, molecule: M): M & { sru?: SruUnit[] } {
   const places = new Map<number, number[]>();
-  for (const match of xml.matchAll(/<n\b([^>]*?)\/?>/g)) {
+  for (const match of xml.matchAll(/<n\b([^<>]*?)\/?>/g)) {
     const a = attributes(match[1]);
     const p = numbers(a.p, 2);
     if (p) places.set(Number(a.id), p);
@@ -83,13 +84,13 @@ export function parseCdxmlDrawing(xml: string): MoleculeDrawing {
   const addArrow = (tail: number[], head: number[], kind: Kind) =>
     drawing.arrows.push({ id: `cdxml-arrow-${drawing.arrows.length + 1}`, x1: tail[0], y1: tail[1], x2: head[0], y2: head[1], kind });
 
-  for (const match of body.matchAll(/<t\b([^>]*?)(?<!\/)>([\s\S]*?)<\/t\s*>/g)) {
+  for (const match of body.matchAll(/<t\b([^<>]*?)(?<!\/)>((?:(?!<t\b)[\s\S])*?)<\/t\s*>/g)) {
     const position = numbers(attributes(match[1]).p, 2);
-    const text = [...match[2].matchAll(/<s\b[^>]*>([\s\S]*?)<\/s\s*>/g)].map((run) => decodeXml(run[1])).join('');
+    const text = [...match[2].matchAll(/<s\b[^<>]*>((?:(?!<s\b)[\s\S])*?)<\/s\s*>/g)].map((run) => decodeXml(run[1])).join('');
     if (position && text.trim()) drawing.texts.push({ id: `cdxml-text-${drawing.texts.length + 1}`, x: position[0], y: position[1], text });
   }
 
-  for (const match of body.matchAll(/<arrow\b([^>]*)>/g)) {
+  for (const match of body.matchAll(/<arrow\b([^<>]*)>/g)) {
     const a = attributes(match[1]);
     const head = numbers(a.Head3D ?? a.End, 2);
     const tail = numbers(a.Tail3D ?? a.Begin, 2);
@@ -101,7 +102,7 @@ export function parseCdxmlDrawing(xml: string): MoleculeDrawing {
   const unitGraphics = new Set([...xml.matchAll(SRU_GROUP)].flatMap((match) =>
     [...(match[2] ?? '').matchAll(/\bGraphicID\s*=\s*["'](\d+)["']/g)].map((graphic) => graphic[1])));
 
-  for (const match of body.matchAll(/<graphic\b([^>]*)>/g)) {
+  for (const match of body.matchAll(/<graphic\b([^<>]*)>/g)) {
     const a = attributes(match[1]);
     if (unitGraphics.has(a.id)) continue;
     const box = numbers(a.BoundingBox, 4);

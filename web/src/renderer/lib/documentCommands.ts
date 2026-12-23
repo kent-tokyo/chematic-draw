@@ -70,6 +70,13 @@ export function validateMoleculeDocument(molecule: MoleculeDto): string[] {
     && molecule.sdf_fields.every((field) => field && typeof field.name === 'string' && typeof field.value === 'string'))) {
     errors.push('SDF fields must be name and value strings');
   }
+  // A label is written into one line of a MOL file.
+  if (molecule.sru !== undefined && !(Array.isArray(molecule.sru) && molecule.sru.every((unit) => unit
+    && typeof unit.id === 'string' && Array.isArray(unit.atoms) && unit.atoms.every(Number.isInteger)
+    && typeof unit.label === 'string' && unit.label.length <= 1_024 && !/[\u0000-\u001f]/.test(unit.label)
+    && ['ht', 'hh', 'eu'].includes(unit.connect)))) {
+    errors.push('Repeating units are invalid');
+  }
   if (molecule.drawing !== undefined) {
     const drawing = molecule.drawing;
     const finite = (...values: number[]) => values.every(Number.isFinite);

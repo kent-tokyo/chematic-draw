@@ -5,6 +5,7 @@
 import type { KetExtras, Molecule, MoleculeAtom, MoleculeBond, MoleculeDrawing } from '../../../../packages/chematic-contract/src/index';
 import { ATOMIC_NUMBERS_BY_ELEMENT, IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
 import { directionMarks } from './wedges';
+import { validateMoleculeDocument } from './documentCommands';
 
 const BOND_LENGTH = 40;
 const WILDCARDS = new Set(['*', 'A', 'AH', 'Q', 'QH', 'M', 'MH', 'X', 'XH', 'R',
@@ -80,7 +81,7 @@ export function parseKet(text: string): Molecule {
         const hydrogenIsotope = written === 'D' ? 2 : written === 'T' ? 3 : undefined;
         const label = hydrogenIsotope ? 'H' : written;
         const wildcard = typed || WILDCARDS.has(label);
-        if (!wildcard && ATOMIC_NUMBERS_BY_ELEMENT[label] === undefined) throw new Error(`KET atom "${label}" is not supported`);
+        if (!wildcard && !Object.hasOwn(ATOMIC_NUMBERS_BY_ELEMENT, label)) throw new Error(`KET atom "${label}" is not supported`);
         const [x = 0, y = 0] = atom.location ?? [];
         const kept = others(atom, ATOM_KEYS);
         atoms.push({
@@ -155,7 +156,10 @@ export function parseKet(text: string): Molecule {
   bonds.forEach((bond) => { bond.id += atoms.length; });
   const annotated = drawing.texts.length + drawing.arrows.length > 0;
   const kept = Object.keys(extras.molecules).length + extras.sgroups.length + extras.nodes.length > 0;
-  return { atoms, bonds, ...(annotated ? { drawing } : {}), ...(kept ? { ket: extras } : {}), ...(sru.length ? { sru } : {}) };
+  const molecule = { atoms, bonds, ...(annotated ? { drawing } : {}), ...(kept ? { ket: extras } : {}), ...(sru.length ? { sru } : {}) };
+  const errors = validateMoleculeDocument(molecule);
+  if (errors.length > 0) throw new Error(`KET file is invalid: ${errors[0]}`);
+  return molecule;
 }
 
 /**

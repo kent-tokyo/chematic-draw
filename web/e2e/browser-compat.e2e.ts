@@ -255,3 +255,25 @@ test('opens SMILES and round-trips MOL in the browser', async ({ page }) => {
   expect(reopenedPath).not.toBeNull();
   expect(await readFile(reopenedPath!, 'utf8')).toBe(editedMol);
 });
+
+test('the pages work within their Content Security Policy', async ({ page }) => {
+  await page.addInitScript(() => {
+    const violations: string[] = [];
+    (window as unknown as { cspViolations: string[] }).cspViolations = violations;
+    window.addEventListener('securitypolicyviolation', (event) => violations.push(`${event.violatedDirective} ${event.blockedURI}`));
+  });
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.goto('./');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1);
+  const viewer = page.getByTestId('browser-viewer');
+  await viewer.getByLabel('SMILES', { exact: true }).fill('CCO');
+  await viewer.getByRole('button', { name: 'Show structure' }).click();
+  await viewer.getByRole('button', { name: 'Edit structure' }).click();
+  for (const format of ['svg', 'png', 'pdf']) {
+    const download = page.waitForEvent('download');
+    await page.getByTestId(`browser-export-${format}`).click();
+    await download;
+  }
+  expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual([]);
+});

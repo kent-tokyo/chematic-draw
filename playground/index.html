@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="description" content="View, convert, and edit chemical structures in your browser with chematic-draw." />
     <meta name="keywords" content="chemical structure editor, molecule editor, SMILES editor, chemistry drawing" />
     <meta property="og:title" content="chematic-draw" />
     <meta property="og:description" content="View, convert, and edit chemical structures in your browser." />
     <title>chematic-draw</title>
-    <script>window.__CHEMATIC_PLAYGROUND__ = true;</script>
   </head>
   <body>
     <div id="root"></div>
