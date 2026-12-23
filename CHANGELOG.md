@@ -5,6 +5,8 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.2.1 — 2026-12-23
+
 ### Fixed
 
 - Clean Layout from the right-click menu or the keyboard shortcut, Standardize
