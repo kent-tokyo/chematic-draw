@@ -33,6 +33,14 @@ for (const path of paths) {
   check(!/actions\/download-artifact@v[1-7]\b/.test(workflow), `${path} must use download-artifact v8 or later.`);
   check(!/softprops\/action-gh-release@v[1-2]\b/.test(workflow), `${path} must use the maintained release action.`);
 }
+// A tag can be moved to other code; a commit cannot.
+for (const path of [...paths, '.github/actions/playwright-browsers/action.yml']) {
+  const workflow = read(path);
+  for (const [, action] of workflow.matchAll(/^\s*(?:- )?uses:\s*(\S+)/gm)) {
+    check(/^\.\/|@[0-9a-f]{40}$|^docker:\/\/.+@sha256:[0-9a-f]{64}$/.test(action), `${path} must pin ${action} to a commit.`);
+  }
+  if (path.includes('/workflows/')) check(/^permissions:/m.test(workflow), `${path} must limit its token permissions.`);
+}
 const pages = read('.github/workflows/playground-pages.yml');
 check(pages.includes('actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d'), 'Pages must use the Node 24-compatible configure-pages revision.');
 check(pages.includes("- 'index.html'") && pages.includes('path: web/dist'), 'Pages must deploy the browser root entry.');
