@@ -5,15 +5,7 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
-### Security
-
-- Imported reaction documents in the older layout are checked like current ones,
-  and coefficients are escaped in exported SVG.
-- The browser pages set a Content Security Policy.
-- Files over 50 MB are refused, and damaged CDXML files no longer stall the tab.
-- KET files with invalid values are refused.
-
-## 3.0.0 — 2026-12-23
+## 2.8.0 — 2026-12-23
 
 ### Added
 
@@ -26,6 +18,14 @@ record remains available through the Git log and release tags.
 
 - SRU brackets of opened CDXML and MOL files are no longer lost (the four
   repeating units in the test ChemDraw files: 0 kept before, 4 now).
+
+### Security
+
+- Imported reaction documents in the older layout are checked like current ones,
+  and coefficients are escaped in exported SVG.
+- The browser pages set a Content Security Policy.
+- Files over 50 MB are refused, and damaged CDXML files no longer stall the tab.
+- KET files with invalid values are refused.
 
 ## 2.7.0 — 2026-12-23
 
