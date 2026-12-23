@@ -145,11 +145,14 @@ test('viewer warns before importing CDXML document content', async ({ page }) =>
   const original = await preview.evaluate((svg) => svg.outerHTML);
   const cdxml = await readFile(new URL('../src/__tests__/fixtures/chemdraw-cdxml/qatom_MH.cdxml', import.meta.url));
   const file = { name: 'query.cdxml', mimeType: 'application/xml', buffer: cdxml };
-  page.once('dialog', async (dialog) => {
-    expect(dialog.message()).toContain('layout settings are not preserved');
+  // The file is read asynchronously: wait for the first dialog before arming the second.
+  const warned = page.waitForEvent('dialog').then(async (dialog) => {
+    const message = dialog.message();
     await dialog.dismiss();
+    return message;
   });
   await viewer.locator('input[type="file"]').setInputFiles(file);
+  expect(await warned).toContain('layout settings are not preserved');
   await expect(preview).toHaveJSProperty('outerHTML', original);
   page.once('dialog', (dialog) => void dialog.accept());
   await viewer.locator('input[type="file"]').setInputFiles(file);
