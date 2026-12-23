@@ -1,11 +1,11 @@
-import { isKet, ketDropsContent } from '../renderer/lib/ket';
+import { isKet, ketSimplifiesContent } from '../renderer/lib/ket';
 
 /** CDXML import flattens pages and styling into the molecule editor. */
 export function confirmStructureImport(text: string, language: string): boolean {
-  if (isKet(text) && ketDropsContent(text)) {
+  if (isKet(text) && ketSimplifiesContent(text)) {
     return window.confirm(language === 'ja'
-      ? 'KET の拡張立体ラベル、S グループ、一部の図形や結合の立体指定は読み込まれません。続けますか？'
-      : 'Enhanced stereo labels, S-groups, some graphics and some bond stereo in this KET file are not imported. Continue?');
+      ? 'この KET のクエリ結合、配位結合、原子リストなどは単純な形で表示します。KET で保存すれば元のまま残ります。続けますか？'
+      : 'Query and coordination bonds and atom lists in this KET file are shown in a simpler form. Saving as KET keeps them. Continue?');
   }
   if (!/<CDXML(?:\s|>)/.test(text)) return true;
   return window.confirm(language === 'ja'

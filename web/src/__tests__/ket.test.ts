@@ -3,7 +3,7 @@
  *
  * KET exchange. SAMPLE has the layout Indigo 1.49 writes.
  */
-import { isKet, ketDropsContent, parseKet, writeKet } from '../renderer/lib/ket';
+import { isKet, ketSimplifiesContent, parseKet, writeKet } from '../renderer/lib/ket';
 import { exportLosses } from '../renderer/lib/exportLoss';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -70,22 +70,31 @@ it('keeps arrows and text, and reports brackets and dropped content', () => {
   expect(exportLosses(molecule, 'ket')).toEqual([]);
   const bracketed = { ...molecule, drawing: { ...molecule.drawing, brackets: [{ id: 'b', x1: 0, y1: 0, x2: 1, y2: 1 }] } };
   expect(exportLosses(bracketed, 'ket').map((loss) => loss.code)).toEqual(['drawing']);
-  expect(ketDropsContent(SAMPLE)).toBe(false);
-  expect(ketDropsContent('{"root":{"nodes":[{"type":"ellipse"}]}}')).toBe(true);
+  expect(ketSimplifiesContent(SAMPLE)).toBe(false);
 });
 
 it('rejects content it would otherwise misread', () => {
   const bad = (atom: object, type = 1) => JSON.stringify({ root: { nodes: [{ $ref: 'mol0' }] }, mol0: { type: 'molecule', atoms: [atom, atom], bonds: [{ type, atoms: [0, 1] }] } });
-  expect(() => parseKet(bad({ type: 'atom-list' }))).toThrow(/not supported/);
-  expect(() => parseKet(bad({ label: 'C' }, 8))).toThrow(/query bond/);
+  expect(() => parseKet(bad({ label: 'Zz' }))).toThrow(/not supported/);
+  expect(() => parseKet(bad({ label: 'C' }, 11))).toThrow(/bond type/);
   expect(() => parseKet('{"root":{"nodes":[{"$ref":"rg0"}]},"rg0":{"type":"rgroup"}}')).toThrow(/not supported/);
 });
 
-it('reports enhanced stereo labels and unsupported bond stereo', () => {
-  const file = (atoms: unknown[], bonds: unknown[]) => JSON.stringify({ root: { nodes: [{ $ref: 'mol0' }] }, mol0: { type: 'molecule', atoms, bonds } });
-  const atoms = [{ label: 'C', location: [0, 0, 0] }, { label: 'C', location: [1, 0, 0] }];
-  for (const label of ['abs', '&1', 'or1']) expect(ketDropsContent(file([{ ...atoms[0], stereoLabel: label }, atoms[1]], []))).toBe(true);
-  expect(ketDropsContent(file(atoms, [{ type: 1, atoms: [0, 1], stereo: 4 }]))).toBe(true);
-  expect(ketDropsContent(file(atoms, [{ type: 1, atoms: [0, 1], stereo: 6 }]))).toBe(false);
-  expect(ketDropsContent(file(atoms, [{ type: 2, atoms: [0, 1], stereo: 3 }]))).toBe(false);
+it('keeps separate molecules, stereo labels, S-groups, query bonds and other nodes', () => {
+  const atom = (x: number, extra = {}) => ({ label: 'C', location: [x, 0, 0], ...extra });
+  const file = {
+    root: { nodes: [{ $ref: 'mol0' }, { $ref: 'mol1' }, { type: 'plus', location: [1.5, 0, 0], prop: {} }] },
+    mol0: {
+      type: 'molecule', stereoFlagPosition: { x: 1, y: 2, z: 0 },
+      atoms: [atom(0, { stereoLabel: 'or1' }), atom(1)], bonds: [{ type: 5, atoms: [0, 1], topology: 1 }],
+      sgroups: [{ type: 'SRU', atoms: [0, 1], connectivity: 'HT', subscript: 'n' }],
+    },
+    mol1: { type: 'molecule', atoms: [atom(3), atom(4)], bonds: [{ type: 1, atoms: [0, 1], stereo: 4 }] },
+  };
+  const molecule = parseKet(JSON.stringify(file));
+  expect(JSON.parse(writeKet(molecule))).toEqual(file);
+  expect(ketSimplifiesContent(JSON.stringify(file))).toBe(true);
+  // Deleting an atom drops the S-group that described it.
+  const cut = { ...molecule, atoms: molecule.atoms.slice(1), bonds: molecule.bonds.slice(1) };
+  expect(JSON.parse(writeKet(cut)).mol0.sgroups).toBeUndefined();
 });

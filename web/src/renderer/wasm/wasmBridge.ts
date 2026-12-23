@@ -153,12 +153,29 @@ export function editCdxmlDocumentJson(text: string, edit: unknown): string {
 
 /**
  * The WASM DTO carries atoms and bonds only. Page annotations (CDXML text and
- * arrows) and SDF data fields belong to the document, so an operation that
- * rebuilds the structure must carry them over.
+ * arrows), SDF data fields and KET content belong to the document, so an
+ * operation that rebuilds the structure must carry them over. The structure
+ * keeps its atom and bond order, which is how KET data finds its atom again.
  */
 function keepDocumentFields(source: MoleculeDto, result: MoleculeDto): MoleculeDto {
+  const sameAtoms = source.atoms.length === result.atoms.length
+    && source.atoms.every((atom, i) => atom.element === result.atoms[i].element);
+  const sameBonds = sameAtoms && source.bonds.length === result.bonds.length;
+  const ids = new Map(source.atoms.map((atom, i) => [atom.id, result.atoms[i]?.id]));
   return {
     ...result,
+    ...(sameAtoms && {
+      atoms: result.atoms.map((atom, i) => {
+        const { ket, ket_node } = source.atoms[i];
+        return { ...atom, ...(ket && { ket }), ...(ket_node !== undefined && { ket_node }) };
+      }),
+    }),
+    ...(sameBonds && {
+      bonds: result.bonds.map((bond, i) => (source.bonds[i].ket ? { ...bond, ket: source.bonds[i].ket } : bond)),
+    }),
+    ...(sameAtoms && source.ket && {
+      ket: { ...source.ket, sgroups: source.ket.sgroups.map((sgroup) => ({ ...sgroup, atoms: sgroup.atoms.map((id) => ids.get(id) ?? -1) })) },
+    }),
     ...(source.drawing !== undefined && { drawing: source.drawing }),
     ...(source.sdf_fields !== undefined && { sdf_fields: source.sdf_fields }),
   };

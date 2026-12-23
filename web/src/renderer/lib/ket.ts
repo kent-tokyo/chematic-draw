@@ -2,12 +2,17 @@
  * Ketcher's KET format: molecules, reaction arrows and plain text. KET has a
  * bond length of 1 and y pointing up; the editor uses 40 units and y down.
  */
-import type { Molecule, MoleculeAtom, MoleculeBond, MoleculeDrawing } from '../../../../packages/chematic-contract/src/index';
+import type { KetExtras, Molecule, MoleculeAtom, MoleculeBond, MoleculeDrawing } from '../../../../packages/chematic-contract/src/index';
 import { ATOMIC_NUMBERS_BY_ELEMENT, IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
 import { directionMarks } from './wedges';
 
 const BOND_LENGTH = 40;
-const WILDCARDS = new Set(['*', 'A', 'AH', 'Q', 'QH', 'M', 'MH', 'X', 'XH', 'R']);
+const WILDCARDS = new Set(['*', 'A', 'AH', 'Q', 'QH', 'M', 'MH', 'X', 'XH', 'R',
+  // Ketcher's generic groups (any group, acyclic, cyclic, alkyl and so on).
+  'G', 'GH', 'G*', 'GH*', 'ACY', 'ACH', 'ABC', 'ABH', 'AYL', 'AYH', 'ALK', 'ALH', 'AEL', 'AEH', 'AHC', 'AHH', 'AOX', 'AOH',
+  'CYC', 'CYH', 'CAL', 'CAH', 'CBC', 'CBH', 'CEL', 'CEH', 'CHC', 'CHH', 'CXX', 'CXH', 'HAR', 'HAH', 'ARY', 'ARH',
+  // Ketcher's special atoms.
+  'H+', 'Pol', 'Mod']);
 /** KET stereo codes for a wedge and a hash; `from` is the narrow end in both formats. */
 /** Elements outside the core's implicit-hydrogen set that KET readers still fill. */
 const OTHER_VALENCES: Readonly<Record<string, number>> = { Si: 4, Ge: 4, As: 3, Se: 2 };
@@ -17,10 +22,20 @@ const KET_DOWN = 6;
 /** A double bond whose cis/trans is left open. */
 const KET_EITHER_DOUBLE = 3;
 
-interface KetAtom { label?: string; type?: string; location?: number[]; charge?: number; isotope?: number; radical?: number; mapping?: number; implicitHCount?: number }
-interface KetBond { type: number; atoms: number[]; stereo?: number }
+interface KetAtom { label?: string; type?: string; location?: number[]; charge?: number; isotope?: number; radical?: number; mapping?: number; implicitHCount?: number; [key: string]: unknown }
+interface KetBond { type?: number; atoms: number[]; stereo?: number; [key: string]: unknown }
+interface KetSgroup { atoms?: number[]; [key: string]: unknown }
+interface KetMolecule { type?: string; atoms?: KetAtom[]; bonds?: KetBond[]; sgroups?: KetSgroup[]; [key: string]: unknown }
 interface KetPoint { x: number; y: number }
 interface KetNode { $ref?: string; type?: string; data?: { pos?: KetPoint[]; content?: string; position?: KetPoint; mode?: string } }
+
+/** Atom keys the editor reads itself; every other key is kept as it is. */
+const ATOM_KEYS = new Set(['label', 'location', 'charge', 'isotope', 'radical', 'mapping', 'implicitHCount', 'selected']);
+const BOND_KEYS = new Set(['type', 'atoms', 'stereo', 'selected']);
+/** KET query and special bond types, and the order the editor draws them with. */
+const BOND_ORDERS: Readonly<Record<number, number>> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 1, 6: 1, 7: 2, 8: 1, 9: 1, 10: 1 };
+
+const others = (source: object, known: ReadonlySet<string>) => Object.fromEntries(Object.entries(source).filter(([key]) => !known.has(key)));
 
 export function isKet(text: string): boolean {
   return /^\s*\{/.test(text) && /"root"\s*:/.test(text) && /"nodes"\s*:/.test(text);
@@ -35,24 +50,33 @@ export function parseKet(text: string): Molecule {
   const drawing: MoleculeDrawing = { texts: [], arrows: [], brackets: [] };
   const toX = (x: number) => x * BOND_LENGTH;
   const toY = (y: number) => (y === 0 ? 0 : -y * BOND_LENGTH);
+  const extras: KetExtras = { molecules: {}, sgroups: [], nodes: [] };
+  let molecules = 0;
 
   for (const node of nodes) {
     if (node.$ref !== undefined) {
-      const molecule = document[node.$ref] as { type?: string; atoms?: KetAtom[]; bonds?: KetBond[] } | undefined;
+      const molecule = document[node.$ref] as KetMolecule | undefined;
       if (molecule?.type !== 'molecule') throw new Error(`KET ${molecule?.type ?? 'object'} is not supported`);
+      const ketNode = molecules++;
+      const settings = others(molecule, new Set(['type', 'atoms', 'bonds', 'sgroups']));
+      if (Object.keys(settings).length) extras.molecules[ketNode] = settings;
       const offset = atoms.length;
       const count = molecule.atoms?.length ?? 0;
       for (const atom of molecule.atoms ?? []) {
-        const written = atom.label ?? atom.type ?? '?';
+        // An atom list or R-group label has a type and no element.
+        const typed = atom.type === 'atom-list' || atom.type === 'rg-label';
+        const written = atom.label ?? (typed ? (atom.type === 'rg-label' ? 'R' : 'A') : atom.type) ?? '?';
         const hydrogenIsotope = written === 'D' ? 2 : written === 'T' ? 3 : undefined;
         const label = hydrogenIsotope ? 'H' : written;
-        const wildcard = WILDCARDS.has(label);
+        const wildcard = typed || WILDCARDS.has(label);
         if (!wildcard && ATOMIC_NUMBERS_BY_ELEMENT[label] === undefined) throw new Error(`KET atom "${label}" is not supported`);
         const [x = 0, y = 0] = atom.location ?? [];
+        const kept = others(atom, ATOM_KEYS);
         atoms.push({
           id: atoms.length, element: wildcard ? 'C' : label, x: toX(x), y: toY(y),
-          charge: atom.charge ?? 0, atom_map: atom.mapping ?? 0,
+          charge: atom.charge ?? 0, atom_map: atom.mapping ?? 0, ket_node: ketNode,
           ...(wildcard ? { wildcard: true, wildcard_label: label, display_label: label } : {}),
+          ...(Object.keys(kept).length ? { ket: kept } : {}),
           ...(atom.isotope || hydrogenIsotope ? { isotope: atom.isotope || hydrogenIsotope } : {}),
           ...(atom.implicitHCount !== undefined ? { hydrogen_count: atom.implicitHCount } : {}),
           // KET: 1 singlet, 2 doublet, 3 triplet. The editor counts unpaired electrons.
@@ -61,13 +85,24 @@ export function parseKet(text: string): Molecule {
       }
       for (const bond of molecule.bonds ?? []) {
         const [from, to] = bond.atoms;
-        if (![1, 2, 3, 4].includes(bond.type)) throw new Error(`KET query bond type ${bond.type} is not supported`);
+        // A custom query bond states its query instead of a type.
+        const custom = bond.type === undefined && bond.customQuery !== undefined;
+        const order = custom ? 1 : BOND_ORDERS[bond.type ?? 0];
+        if (order === undefined) throw new Error(`KET bond type ${bond.type} is not supported`);
         if (!(from >= 0 && from < count && to >= 0 && to < count)) throw new Error('KET bond refers to a missing atom');
+        const stereo = bond.type === 1 ? (bond.stereo === KET_UP ? 1 : bond.stereo === KET_DOWN ? 2 : 0) : 0;
+        const either = bond.type === 2 && bond.stereo === KET_EITHER_DOUBLE;
+        const kept: Record<string, unknown> = others(bond, BOND_KEYS);
+        if (!custom && bond.type !== order) kept.type = bond.type;
+        if (bond.stereo && !stereo && !either) kept.stereo = bond.stereo;
         bonds.push({
-          id: bonds.length, from: offset + from, to: offset + to, order: bond.type,
-          stereo: bond.stereo === KET_UP ? 1 : bond.stereo === KET_DOWN ? 2 : 0,
-          ...(bond.type === 2 && bond.stereo === KET_EITHER_DOUBLE ? { either: true } : {}),
+          id: bonds.length, from: offset + from, to: offset + to, order, stereo,
+          ...(either ? { either: true } : {}),
+          ...(Object.keys(kept).length ? { ket: kept } : {}),
         });
+      }
+      for (const { atoms: members = [], ...data } of molecule.sgroups ?? []) {
+        extras.sgroups.push({ node: ketNode, atoms: members.map((i) => offset + i), data });
       }
     } else if (node.type === 'arrow' && node.data?.pos?.length === 2) {
       const [start, end] = node.data.pos;
@@ -80,8 +115,14 @@ export function parseKet(text: string): Molecule {
       const content = JSON.parse(node.data.content) as { blocks?: Array<{ text?: string }> };
       const value = (content.blocks ?? []).map((block) => block.text ?? '').join('\n');
       if (value) drawing.texts.push({ id: `text-${drawing.texts.length + 1}`, x: toX(node.data.position.x), y: toY(node.data.position.y), text: value });
+    } else {
+      // Plus signs, images and shapes are not drawn here, only kept.
+      extras.nodes.push(node);
     }
   }
+  // A wedge beside a double bond is drawn as such here, not a direction mark.
+  const drawn = directionMarks({ atoms, bonds });
+  for (const bond of bonds) if (drawn.has(bond.id)) bond.ket = { ...bond.ket, wedge: true };
   // The core has no radical field: a radical is an atom with fewer hydrogens.
   for (const atom of atoms) {
     if (atom.hydrogen_count !== undefined || atom.wildcard || atom.charge) continue;
@@ -93,42 +134,66 @@ export function parseKet(text: string): Molecule {
   // Bond ids must not collide with atom ids, as in molecules from the core.
   bonds.forEach((bond) => { bond.id += atoms.length; });
   const annotated = drawing.texts.length + drawing.arrows.length > 0;
-  return { atoms, bonds, ...(annotated ? { drawing } : {}) };
+  const kept = Object.keys(extras.molecules).length + extras.sgroups.length + extras.nodes.length > 0;
+  return { atoms, bonds, ...(annotated ? { drawing } : {}), ...(kept ? { ket: extras } : {}) };
 }
 
-interface KetMolecule { atoms?: Array<{ stereoLabel?: string }>; bonds?: KetBond[]; sgroups?: unknown[] }
-
-/** S-groups, enhanced stereo labels (ABS, AND, OR) and bond stereo codes other than a wedge, a hash or "either" on a double bond. */
-function moleculeDropsContent(molecule: KetMolecule | undefined): boolean {
-  return Boolean(molecule?.sgroups?.length)
-    || Boolean(molecule?.atoms?.some((atom) => atom.stereoLabel))
-    || Boolean(molecule?.bonds?.some((bond) => bond.stereo
-      && !(bond.type === 1 && (bond.stereo === KET_UP || bond.stereo === KET_DOWN))
-      && !(bond.type === 2 && bond.stereo === KET_EITHER_DOUBLE)));
-}
-
-/** Whether a KET file holds content the editor does not keep. */
-export function ketDropsContent(text: string): boolean {
+/**
+ * Whether a KET file holds bonds or atoms that the editor shows as something
+ * simpler (query, coordination and hydrogen bonds, atom lists). They are kept
+ * when saving KET, but chemistry treats them as the simpler form.
+ */
+export function ketSimplifiesContent(text: string): boolean {
   try {
-    const document = JSON.parse(text) as { root?: { nodes?: KetNode[] } } & Record<string, unknown>;
-    return (document.root?.nodes ?? []).some((node) => (node.$ref !== undefined
-      ? moleculeDropsContent(document[node.$ref] as KetMolecule | undefined)
-      : node.type !== 'arrow' && node.type !== 'text'));
+    const molecule = parseKet(text);
+    return molecule.bonds.some((bond) => bond.ket?.type !== undefined || bond.ket?.customQuery !== undefined) || molecule.atoms.some((atom) => atom.ket?.type !== undefined);
   } catch {
     return false;
   }
 }
 
+/**
+ * Atoms grouped into the KET molecules to write: each connected structure, and
+ * structures that shared a molecule in the opened file stay together.
+ */
+function ketGroups(molecule: Molecule): MoleculeAtom[][] {
+  const parent = new Map(molecule.atoms.map((atom) => [atom.id, atom.id]));
+  const find = (id: number): number => {
+    let root = id;
+    while (parent.get(root) !== root) root = parent.get(root)!;
+    parent.set(id, root);
+    return root;
+  };
+  const join = (a: number, b: number) => parent.set(find(a), find(b));
+  for (const bond of molecule.bonds) join(bond.from, bond.to);
+  const first = new Map<number, number>();
+  for (const atom of molecule.atoms) {
+    if (atom.ket_node === undefined) continue;
+    if (first.has(atom.ket_node)) join(atom.id, first.get(atom.ket_node)!);
+    else first.set(atom.ket_node, atom.id);
+  }
+  const groups = new Map<number, MoleculeAtom[]>();
+  for (const atom of molecule.atoms) {
+    const root = find(atom.id);
+    if (!groups.has(root)) groups.set(root, []);
+    groups.get(root)!.push(atom);
+  }
+  return [...groups.values()];
+}
+
 export function writeKet(molecule: Molecule): string {
   const toX = (x: number) => x / BOND_LENGTH;
   const toY = (y: number) => (y === 0 ? 0 : -y / BOND_LENGTH);
-  const index = new Map(molecule.atoms.map((atom, i) => [atom.id, i]));
   const aromatic = new Set(molecule.bonds.filter((bond) => bond.order === 4).flatMap((bond) => [bond.from, bond.to]));
-  const atoms: KetAtom[] = molecule.atoms.map((atom) => {
+  const writeAtom = (atom: MoleculeAtom): KetAtom => {
     // Only state hydrogens that a reader would not infer by itself.
     const inferred = IMPLICIT_HYDROGEN_ELEMENTS.has(atom.element) && !(aromatic.has(atom.id) && atom.element !== 'C') && !atom.radical;
+    const kept = atom.ket ?? {};
+    // A list or R-group label stands in place of the element while the atom is still a wildcard.
+    const typed = atom.wildcard && kept.type !== undefined;
     return {
-      label: atom.wildcard ? (atom.wildcard_label && WILDCARDS.has(atom.wildcard_label) ? atom.wildcard_label : 'A') : atom.element,
+      ...(typed ? {} : { label: atom.wildcard ? (atom.wildcard_label && WILDCARDS.has(atom.wildcard_label) ? atom.wildcard_label : 'A') : atom.element }),
+      ...(typed ? kept : others(kept, new Set(['type', 'elements', '$refs']))),
       location: [toX(atom.x), toY(atom.y), 0],
       ...(atom.charge ? { charge: atom.charge } : {}),
       ...(atom.isotope !== undefined ? { isotope: atom.isotope } : {}),
@@ -137,14 +202,37 @@ export function writeKet(molecule: Molecule): string {
       ...(!atom.wildcard && !inferred && atom.hydrogen_count !== undefined && atom.hydrogen_count !== null && (atom.hydrogen_count > 0 || atom.radical)
         ? { implicitHCount: atom.hydrogen_count } : {}),
     };
-  });
+  };
   const marks = directionMarks(molecule);
-  const bonds: KetBond[] = molecule.bonds.map((bond) => ({
-    type: bond.order,
-    atoms: [index.get(bond.from)!, index.get(bond.to)!],
-    ...((bond.stereo === 1 || bond.stereo === 2) && !marks.has(bond.id) ? { stereo: bond.stereo === 1 ? KET_UP : KET_DOWN } : {}),
-    ...(bond.order === 2 && bond.either ? { stereo: KET_EITHER_DOUBLE } : {}),
-  }));
+  const writeBond = (bond: MoleculeBond, index: Map<number, number>): KetBond => {
+    const { type, stereo, wedge: drawnWedge, ...kept } = (bond.ket ?? {}) as { type?: number; stereo?: number; wedge?: boolean; [key: string]: unknown };
+    // A kept type or stereo applies until the user changes the bond.
+    const sameType = type !== undefined && BOND_ORDERS[type] === bond.order;
+    const wedge = (bond.stereo === 1 || bond.stereo === 2) && (drawnWedge || !marks.has(bond.id)) ? (bond.stereo === 1 ? KET_UP : KET_DOWN) : undefined;
+    const written = wedge ?? (bond.order === 2 && bond.either ? KET_EITHER_DOUBLE : bond.stereo === 0 ? stereo : undefined);
+    return {
+      ...kept,
+      ...(kept.customQuery === undefined ? { type: sameType ? type : bond.order } : {}),
+      atoms: [index.get(bond.from)!, index.get(bond.to)!],
+      ...(written ? { stereo: written } : {}),
+    };
+  };
+  const molecules: Record<string, KetMolecule> = {};
+  ketGroups(molecule).forEach((group, i) => {
+    const index = new Map(group.map((atom, at) => [atom.id, at]));
+    const source = group.find((atom) => atom.ket_node !== undefined)?.ket_node;
+    // An S-group that lost an atom no longer describes anything.
+    const sgroups = (molecule.ket?.sgroups ?? [])
+      .filter((sgroup) => sgroup.atoms.length && sgroup.atoms.every((id) => index.has(id)))
+      .map((sgroup) => ({ ...sgroup.data, atoms: sgroup.atoms.map((id) => index.get(id)!) }));
+    molecules[`mol${i}`] = {
+      type: 'molecule',
+      ...(source === undefined ? {} : molecule.ket?.molecules[source]),
+      atoms: group.map(writeAtom),
+      bonds: molecule.bonds.filter((bond) => index.has(bond.from)).map((bond) => writeBond(bond, index)),
+      ...(sgroups.length ? { sgroups } : {}),
+    };
+  });
   const arrows: KetNode[] = (molecule.drawing?.arrows ?? []).map((arrow) => ({
     type: 'arrow',
     data: {
@@ -160,7 +248,7 @@ export function writeKet(molecule: Molecule): string {
     return { type: 'text', data: { content: JSON.stringify({ blocks, entityMap: {} }), position } };
   });
   return JSON.stringify({
-    root: { nodes: [...(atoms.length ? [{ $ref: 'mol0' }] : []), ...arrows, ...texts] },
-    ...(atoms.length ? { mol0: { type: 'molecule', atoms, bonds } } : {}),
+    root: { nodes: [...Object.keys(molecules).map(($ref) => ({ $ref })), ...arrows, ...texts, ...(molecule.ket?.nodes ?? [])] },
+    ...molecules,
   }, null, 2);
 }
