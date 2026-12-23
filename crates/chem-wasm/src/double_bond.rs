@@ -2,7 +2,9 @@
 //! the single bonds next to a double bond carry direction codes (stereo 1/2).
 //! These functions derive those codes from the 2D coordinates.
 
-use std::collections::VecDeque;
+use std::collections::hash_map::DefaultHasher;
+use std::collections::{HashMap, VecDeque};
+use std::hash::{Hash, Hasher};
 
 use crate::MoleculeDto;
 
@@ -47,6 +49,38 @@ impl<'a> Graph<'a> {
         }
     }
 
+    /// The single bonds at one end of a double bond.
+    fn singles(&self, end: u32) -> Vec<usize> {
+        self.bonds(end)
+            .iter()
+            .copied()
+            .filter(|&s| self.dto.bonds[s].order == 1)
+            .collect()
+    }
+
+    /// Whether double bond `i` can be E or Z at all: C or N at both ends, a
+    /// substituent on each, no allene, not in a small ring, and no end with
+    /// two identical substituents. `classes` tells atoms apart.
+    fn can_be_e_or_z(&self, i: usize, classes: &HashMap<u32, u64>) -> bool {
+        let bond = &self.dto.bonds[i];
+        let end_ok = |end: u32| {
+            let singles = self.singles(end);
+            let class = |s: usize| classes.get(&self.other(s, end));
+            self.doubles_at(end) == 1
+                && self
+                    .dto
+                    .atoms
+                    .iter()
+                    .any(|a| a.id == end && matches!(a.element.as_str(), "C" | "N"))
+                && match singles[..] {
+                    [] => false,
+                    [one] => class(one).is_some(),
+                    [one, two, ..] => class(one) != class(two),
+                }
+        };
+        bond.order == 2 && end_ok(bond.from) && end_ok(bond.to) && !self.in_small_ring(i)
+    }
+
     fn point(&self, atom: u32) -> Option<(f64, f64)> {
         self.dto
             .atoms
@@ -60,6 +94,25 @@ impl<'a> Graph<'a> {
             .iter()
             .filter(|&&i| self.dto.bonds[i].order == 2)
             .count()
+    }
+
+    /// Whether a stereocentre of the same molecule has a wedge or hash, which
+    /// may tell apart two substituents that are equal in the graph.
+    fn wedge_in_molecule(&self, atom: u32) -> bool {
+        let mut seen = std::collections::HashSet::from([atom]);
+        let mut queue = vec![atom];
+        while let Some(id) = queue.pop() {
+            for &i in self.bonds(id) {
+                if self.is_real_wedge(i) {
+                    return true;
+                }
+                let next = self.other(i, id);
+                if seen.insert(next) {
+                    queue.push(next);
+                }
+            }
+        }
+        false
     }
 
     /// A wedge or hash of a stereocentre, which must not be reused.
@@ -114,6 +167,64 @@ impl<'a> Graph<'a> {
             }
         }
         false
+    }
+}
+
+/// A number for each atom that is equal for atoms in equivalent positions of
+/// the graph (colour refinement; stereo is not looked at).
+fn atom_classes(graph: &Graph<'_>) -> HashMap<u32, u64> {
+    fn hash(value: impl Hash) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        value.hash(&mut hasher);
+        hasher.finish()
+    }
+    let dto = graph.dto;
+    let mut classes: HashMap<u32, u64> = dto
+        .atoms
+        .iter()
+        .map(|a| {
+            let key = (&a.element, a.charge, a.isotope, a.hydrogen_count, &a.wildcard_label);
+            (a.id, hash((key, graph.bonds(a.id).len())))
+        })
+        .collect();
+    for _ in 0..dto.atoms.len().min(32) {
+        classes = classes
+            .iter()
+            .map(|(&id, &class)| {
+                let mut around: Vec<(u8, Option<u64>)> = graph
+                    .bonds(id)
+                    .iter()
+                    .map(|&i| (dto.bonds[i].order, classes.get(&graph.other(i, id)).copied()))
+                    .collect();
+                around.sort_unstable();
+                (id, hash((class, around)))
+            })
+            .collect();
+    }
+    classes
+}
+
+/// Leave open every double bond that can be E or Z but has no direction mark
+/// on both sides. For SMILES input, where writing no mark states nothing; a
+/// layout must not turn into a configuration when the molecule is saved.
+pub(crate) fn mark_unstated(dto: &mut MoleculeDto) {
+    let graph = Graph::new(dto);
+    let classes = atom_classes(&graph);
+    let marked = |end: u32| {
+        graph
+            .singles(end)
+            .iter()
+            .any(|&s| dto.bonds[s].stereo != 0)
+    };
+    let open: Vec<usize> = dto
+        .bonds
+        .iter()
+        .enumerate()
+        .filter(|(i, b)| graph.can_be_e_or_z(*i, &classes) && !(marked(b.from) && marked(b.to)))
+        .map(|(i, _)| i)
+        .collect();
+    for i in open {
+        dto.bonds[i].either = true;
     }
 }
 
@@ -229,6 +340,11 @@ pub(crate) fn mirror_end(dto: &mut MoleculeDto, atom: u32) -> bool {
             a.y = 2.0 * (py + t * dy) - a.y;
         }
     }
+    for b in &mut dto.bonds {
+        if b.order == 2 && (b.from == atom || b.to == atom) {
+            b.either = false;
+        }
+    }
     // A mirror image turns the wedges inside the branch over.
     for b in &mut dto.bonds {
         if b.order == 1 && (branch.contains(&b.from) || branch.contains(&b.to)) && b.stereo != 0 {
@@ -242,8 +358,16 @@ pub(crate) fn code_double_bonds(dto: &mut MoleculeDto, which: Which<'_>) {
     let graph = Graph::new(dto);
     let mut codes: Vec<u8> = dto.bonds.iter().map(|b| b.stereo).collect();
     let mut targets = Vec::new();
+    // Ends with two identical substituents have no E/Z to read from a drawing.
+    // A wedge elsewhere may make them differ, so then nothing is skipped.
+    let classes = matches!(which, Which::All).then(|| atom_classes(&graph));
     for (i, bond) in dto.bonds.iter().enumerate() {
-        if bond.order != 2 {
+        if bond.order != 2
+            || bond.either
+            || classes.as_ref().is_some_and(|classes| {
+                !graph.can_be_e_or_z(i, classes) && !graph.wedge_in_molecule(bond.from)
+            })
+        {
             continue;
         }
         let (a, b) = (bond.from, bond.to);

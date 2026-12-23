@@ -92,3 +92,7 @@ describe('svgToPdf helpers', () => {
     expect(splitScripts('O⁻')).toEqual([{ text: 'O', shift: 'base', face: 'latin' }, { text: '-', shift: 'sup', face: 'latin' }]);
   });
 });
+
+it('writes the composed temperature signs', () => {
+  expect(splitScripts('25 ℃ ℉').map((run) => run.text).join('')).toBe('25 °C °F');
+});

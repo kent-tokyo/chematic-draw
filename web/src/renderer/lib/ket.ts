@@ -14,6 +14,8 @@ const OTHER_VALENCES: Readonly<Record<string, number>> = { Si: 4, Ge: 4, As: 3, 
 const RADICAL_VALENCES: Readonly<Record<string, number>> = { ...OTHER_VALENCES, B: 3, C: 4, N: 3, O: 2, P: 3, S: 2, F: 1, Cl: 1, Br: 1, I: 1 };
 const KET_UP = 1;
 const KET_DOWN = 6;
+/** A double bond whose cis/trans is left open. */
+const KET_EITHER_DOUBLE = 3;
 
 interface KetAtom { label?: string; type?: string; location?: number[]; charge?: number; isotope?: number; radical?: number; mapping?: number; implicitHCount?: number }
 interface KetBond { type: number; atoms: number[]; stereo?: number }
@@ -61,7 +63,11 @@ export function parseKet(text: string): Molecule {
         const [from, to] = bond.atoms;
         if (![1, 2, 3, 4].includes(bond.type)) throw new Error(`KET query bond type ${bond.type} is not supported`);
         if (!(from >= 0 && from < count && to >= 0 && to < count)) throw new Error('KET bond refers to a missing atom');
-        bonds.push({ id: bonds.length, from: offset + from, to: offset + to, order: bond.type, stereo: bond.stereo === KET_UP ? 1 : bond.stereo === KET_DOWN ? 2 : 0 });
+        bonds.push({
+          id: bonds.length, from: offset + from, to: offset + to, order: bond.type,
+          stereo: bond.stereo === KET_UP ? 1 : bond.stereo === KET_DOWN ? 2 : 0,
+          ...(bond.type === 2 && bond.stereo === KET_EITHER_DOUBLE ? { either: true } : {}),
+        });
       }
     } else if (node.type === 'arrow' && node.data?.pos?.length === 2) {
       const [start, end] = node.data.pos;
@@ -90,12 +96,23 @@ export function parseKet(text: string): Molecule {
   return { atoms, bonds, ...(annotated ? { drawing } : {}) };
 }
 
+interface KetMolecule { atoms?: Array<{ stereoLabel?: string }>; bonds?: KetBond[]; sgroups?: unknown[] }
+
+/** S-groups, enhanced stereo labels (ABS, AND, OR) and bond stereo codes other than a wedge, a hash or "either" on a double bond. */
+function moleculeDropsContent(molecule: KetMolecule | undefined): boolean {
+  return Boolean(molecule?.sgroups?.length)
+    || Boolean(molecule?.atoms?.some((atom) => atom.stereoLabel))
+    || Boolean(molecule?.bonds?.some((bond) => bond.stereo
+      && !(bond.type === 1 && (bond.stereo === KET_UP || bond.stereo === KET_DOWN))
+      && !(bond.type === 2 && bond.stereo === KET_EITHER_DOUBLE)));
+}
+
 /** Whether a KET file holds content the editor does not keep. */
 export function ketDropsContent(text: string): boolean {
   try {
     const document = JSON.parse(text) as { root?: { nodes?: KetNode[] } } & Record<string, unknown>;
     return (document.root?.nodes ?? []).some((node) => (node.$ref !== undefined
-      ? Boolean((document[node.$ref] as { sgroups?: unknown[] } | undefined)?.sgroups?.length)
+      ? moleculeDropsContent(document[node.$ref] as KetMolecule | undefined)
       : node.type !== 'arrow' && node.type !== 'text'));
   } catch {
     return false;
@@ -126,6 +143,7 @@ export function writeKet(molecule: Molecule): string {
     type: bond.order,
     atoms: [index.get(bond.from)!, index.get(bond.to)!],
     ...((bond.stereo === 1 || bond.stereo === 2) && !marks.has(bond.id) ? { stereo: bond.stereo === 1 ? KET_UP : KET_DOWN } : {}),
+    ...(bond.order === 2 && bond.either ? { stereo: KET_EITHER_DOUBLE } : {}),
   }));
   const arrows: KetNode[] = (molecule.drawing?.arrows ?? []).map((arrow) => ({
     type: 'arrow',

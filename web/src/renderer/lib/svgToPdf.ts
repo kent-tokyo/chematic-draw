@@ -55,6 +55,7 @@ function encode(ch: string): { face: Face; text: string } {
   const code = ch.codePointAt(0)!;
   if ((code >= 32 && code <= 126) || (code >= 160 && code <= 255)) return { face: 'latin', text: ch };
   if (ch === '−') return { face: 'latin', text: '-' };
+  if (ch === '℃' || ch === '℉') return { face: 'latin', text: `°${ch === '℃' ? 'C' : 'F'}` };
   if (WIN_ANSI[ch]) return { face: 'latin', text: String.fromCharCode(WIN_ANSI[ch]) };
   if (SYMBOL[ch]) return { face: 'symbol', text: String.fromCharCode(SYMBOL[ch]) };
   // Japanese punctuation, kana, kanji and full-width forms.

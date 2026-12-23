@@ -5,6 +5,7 @@
  */
 import { readFileSync } from 'fs';
 import { exportCdxml } from '../renderer/lib/cdxmlExport';
+import { parseKet, writeKet } from '../renderer/lib/ket';
 import type { MoleculeDto } from '../renderer/store/types';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -59,4 +60,22 @@ it('adds no geometry to a ring or to a terminal alkene', () => {
     const reopened = wasm.parse_any(wasm.to_mol_v2000(wasm.parse_any(smiles))) as MoleculeDto;
     expect(canonical(reopened)).not.toMatch(/[/\\]/);
   }
+});
+
+// Writing no direction mark states nothing: a layout must not become E or Z.
+const OPEN = ['CC=CC', 'FC=CF', 'CC=CC(=O)O', 'CC=CC=CC', 'C1=CCCCC1', 'CC=C', 'CC(C)=CC', 'CC=NO'];
+
+describe.each(['to_mol_v2000', 'to_mol_v3000', 'to_sdf', 'to_cml', 'cdxml', 'ket'])('%s', (writer) => {
+  const save = (molecule: MoleculeDto): string => {
+    if (writer === 'cdxml') return exportCdxml(molecule);
+    if (writer === 'ket') return writeKet(molecule);
+    return wasm[writer](molecule);
+  };
+  const open = (text: string): MoleculeDto => (writer === 'ket' ? parseKet(text) as MoleculeDto : wasm.parse_any(text));
+
+  it.each(OPEN)('adds no geometry to %s', (smiles) => {
+    const reopened = open(save(wasm.parse_any(smiles)));
+    expect(canonical(reopened)).not.toMatch(/[/\\]/);
+    expect(canonical(open(save(reopened)))).not.toMatch(/[/\\]/);
+  });
 });

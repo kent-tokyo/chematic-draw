@@ -80,3 +80,12 @@ it('rejects content it would otherwise misread', () => {
   expect(() => parseKet(bad({ label: 'C' }, 8))).toThrow(/query bond/);
   expect(() => parseKet('{"root":{"nodes":[{"$ref":"rg0"}]},"rg0":{"type":"rgroup"}}')).toThrow(/not supported/);
 });
+
+it('reports enhanced stereo labels and unsupported bond stereo', () => {
+  const file = (atoms: unknown[], bonds: unknown[]) => JSON.stringify({ root: { nodes: [{ $ref: 'mol0' }] }, mol0: { type: 'molecule', atoms, bonds } });
+  const atoms = [{ label: 'C', location: [0, 0, 0] }, { label: 'C', location: [1, 0, 0] }];
+  for (const label of ['abs', '&1', 'or1']) expect(ketDropsContent(file([{ ...atoms[0], stereoLabel: label }, atoms[1]], []))).toBe(true);
+  expect(ketDropsContent(file(atoms, [{ type: 1, atoms: [0, 1], stereo: 4 }]))).toBe(true);
+  expect(ketDropsContent(file(atoms, [{ type: 1, atoms: [0, 1], stereo: 6 }]))).toBe(false);
+  expect(ketDropsContent(file(atoms, [{ type: 2, atoms: [0, 1], stereo: 3 }]))).toBe(false);
+});
