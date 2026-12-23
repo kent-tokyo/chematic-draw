@@ -37,6 +37,16 @@ const BOND_ORDERS: Readonly<Record<number, number>> = { 1: 1, 2: 2, 3: 3, 4: 4, 
 
 const others = (source: object, known: ReadonlySet<string>) => Object.fromEntries(Object.entries(source).filter(([key]) => !known.has(key)));
 
+function arrowKind(mode: unknown): 'forward' | 'equilibrium' | 'retro' {
+  const name = typeof mode === 'string' ? mode : '';
+  return name.includes('equilibrium') ? 'equilibrium' : name === 'retrosynthetic' ? 'retro' : 'forward';
+}
+
+function plainText(content: string): string {
+  const parsed = JSON.parse(content) as { blocks?: Array<{ text?: string }> };
+  return (parsed.blocks ?? []).map((block) => block.text ?? '').join('\n');
+}
+
 export function isKet(text: string): boolean {
   return /^\s*\{/.test(text) && /"root"\s*:/.test(text) && /"nodes"\s*:/.test(text);
 }
@@ -106,15 +116,15 @@ export function parseKet(text: string): Molecule {
       }
     } else if (node.type === 'arrow' && node.data?.pos?.length === 2) {
       const [start, end] = node.data.pos;
-      const mode = node.data.mode ?? '';
+      const { pos: _pos, ...kept } = node.data as Record<string, unknown>;
       drawing.arrows.push({
         id: `arrow-${drawing.arrows.length + 1}`, x1: toX(start.x), y1: toY(start.y), x2: toX(end.x), y2: toY(end.y),
-        kind: mode.includes('equilibrium') ? 'equilibrium' : mode === 'retrosynthetic' ? 'retro' : 'forward',
+        kind: arrowKind(node.data.mode),
+        ket: kept,
       });
     } else if (node.type === 'text' && node.data?.content && node.data.position) {
-      const content = JSON.parse(node.data.content) as { blocks?: Array<{ text?: string }> };
-      const value = (content.blocks ?? []).map((block) => block.text ?? '').join('\n');
-      if (value) drawing.texts.push({ id: `text-${drawing.texts.length + 1}`, x: toX(node.data.position.x), y: toY(node.data.position.y), text: value });
+      const value = plainText(node.data.content);
+      if (value) drawing.texts.push({ id: `text-${drawing.texts.length + 1}`, x: toX(node.data.position.x), y: toY(node.data.position.y), text: value, ket: node.data.content });
     } else {
       // Plus signs, images and shapes are not drawn here, only kept.
       extras.nodes.push(node);
@@ -236,12 +246,17 @@ export function writeKet(molecule: Molecule): string {
   const arrows: KetNode[] = (molecule.drawing?.arrows ?? []).map((arrow) => ({
     type: 'arrow',
     data: {
-      mode: arrow.kind === 'equilibrium' ? 'equilibrium-filled-half-bow' : arrow.kind === 'retro' ? 'retrosynthetic' : 'open-angle',
+      // The opened file's arrow style applies until the user changes the kind.
+      ...(arrow.ket && arrowKind(arrow.ket.mode) === arrow.kind
+        ? arrow.ket
+        : { mode: arrow.kind === 'equilibrium' ? 'equilibrium-filled-half-bow' : arrow.kind === 'retro' ? 'retrosynthetic' : 'open-angle' }),
       pos: [{ x: toX(arrow.x1), y: toY(arrow.y1) }, { x: toX(arrow.x2), y: toY(arrow.y2) }].map((point) => ({ ...point, z: 0 })),
     },
   }));
   const texts: KetNode[] = (molecule.drawing?.texts ?? []).map((item, i) => {
     const position = { x: toX(item.x), y: toY(item.y), z: 0 };
+    // Keep the opened file's formatting while the words are the same.
+    if (item.ket !== undefined && plainText(item.ket) === item.text) return { type: 'text', data: { content: item.ket, position } };
     const blocks = item.text.split('\n').map((line, row) => ({
       key: `t${i}-${row}`, text: line, type: 'unstyled', depth: 0, inlineStyleRanges: [], entityRanges: [], data: {},
     }));
