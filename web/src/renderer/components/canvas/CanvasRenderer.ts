@@ -1,5 +1,5 @@
 import { MoleculeDto, AtomDto, BondDto } from '../../store/types';
-import { ATOM_LABEL_FONT_SIZE, ATOM_RADIUS, atomLabelText } from '../../lib/atomLabel';
+import { ATOM_LABEL_FONT_SIZE, ATOM_RADIUS, atomLabelText, withDerivedLabels } from '../../lib/atomLabel';
 import { sruBrackets } from '../../lib/sru';
 import { directionMarks } from '../../lib/wedges';
 import { CanvasState } from '../../store/types';
@@ -131,7 +131,8 @@ export class CanvasRenderer {
     options: RenderOptions
   ) {
     const colors = COLORS[options.theme];
-    const atomById = new Map(molecule.atoms.map((atom) => [atom.id, atom]));
+    const atoms = withDerivedLabels(molecule);
+    const atomById = new Map(atoms.map((atom) => [atom.id, atom]));
     const selectedAtomIds = new Set(options.selectedAtomIds ?? []);
     const selectedBondIds = new Set(options.selectedBondIds ?? []);
 
@@ -182,7 +183,7 @@ export class CanvasRenderer {
     }
 
     // Draw atoms
-    for (const atom of molecule.atoms) {
+    for (const atom of atoms) {
       if (atom.x < left || atom.x > right || atom.y < top || atom.y > bottom) continue;
       const isSelected = selectedAtomIds.has(atom.id);
       const isHover = atom.id === options.hoverAtomId;

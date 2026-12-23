@@ -362,6 +362,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
           if (event.isPrimary) interactionHandlers.onMouseUp(event);
         }}
         onPointerCancel={interactionHandlers.onPointerCancel}
+        onPointerLeave={interactionHandlers.onPointerLeave}
         onContextMenu={handleContextMenu}
         onDragOver={handleDragOver}
         onDrop={handleDrop}
