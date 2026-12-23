@@ -8,6 +8,7 @@ import * as wasmBridge from '../renderer/wasm/wasmBridge';
 import { browserDocumentHost } from '../lib/documentHost';
 import { confirmBrowserExport } from '../lib/confirmExport';
 import { confirmStructureImport } from '../lib/confirmImport';
+import { readStructureFile } from '../lib/readStructureFile';
 import { exportCdxml } from '../renderer/lib/cdxmlExport';
 import { svgToPngBase64 } from '../renderer/lib/svgToPng';
 import { svgToPdfBase64 } from '../renderer/lib/svgToPdf';
@@ -221,7 +222,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     if (!file || !guardUnsaved()) return;
     const startedWith = currentFingerprint.current;
     try {
-      let content = await file.text();
+      let content = await readStructureFile(file);
       let recordDescription = '';
       if (file.name.toLowerCase().endsWith('.sdf')) {
         const records = content.split(/^[ \t]*\$\$\$\$[ \t]*\r?(?:\n|$)/m).filter((record) => record.trim());

@@ -127,6 +127,13 @@ fn merge_fragment_dtos(
     Ok(merged)
 }
 
+/// A ChemDraw binary CDX file as CDXML text. Graphics and reaction arrows are
+/// not carried over.
+#[wasm_bindgen]
+pub fn cdx_to_cdxml(bytes: &[u8]) -> Result<String, JsValue> {
+    chematic::mol::cdx_to_cdxml(bytes).map_err(|e| JsValue::from_str(&format!("CDX read failed: {e}")))
+}
+
 /// Generate SMILES string from a molecule.
 #[wasm_bindgen]
 pub fn to_smiles(mol_json: &JsValue) -> Result<String, JsValue> {

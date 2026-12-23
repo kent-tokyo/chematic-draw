@@ -143,6 +143,11 @@ export function rxnDocumentToRxn(document: unknown): string {
   return wasmModule.rxn_document_to_rxn(JSON.stringify(document));
 }
 
+/** A ChemDraw binary CDX file as CDXML text. */
+export function cdxToCdxml(bytes: Uint8Array): string {
+  return wasmModule.cdx_to_cdxml(bytes);
+}
+
 export function cdxmlDocumentJson(text: string): unknown {
   return JSON.parse(wasmModule.cdxml_document_json(text));
 }
