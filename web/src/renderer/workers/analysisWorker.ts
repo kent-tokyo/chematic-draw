@@ -1,6 +1,7 @@
+import { addMolSru, withMolSru } from '../lib/sru';
 import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, iupac_name, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, to_svg } from '../../../../web/src/wasm/pkg/chem_wasm';
 import { MoleculeDto } from '../store/types';
-import { parseCdxmlDrawing } from '../lib/cdxmlDrawing';
+import { parseCdxmlDrawing, withCdxmlSru } from '../lib/cdxmlDrawing';
 import { parseSdfFields, withSdfFields } from '../lib/sdfData';
 import { parseSessionBundle, serializeSessionBundle } from '../lib/sessionBundle';
 
@@ -30,6 +31,7 @@ self.onmessage = (event: MessageEvent<AnalysisTask>) => {
           if (value && text?.includes('<CDXML')) (value as MoleculeDto).drawing = parseCdxmlDrawing(text);
           const fields = parseSdfFields(text ?? '');
           if (value && fields.length > 0) (value as MoleculeDto).sdf_fields = fields;
+          if (value) value = text?.includes('<CDXML') ? withCdxmlSru(text, value as MoleculeDto) : withMolSru(text ?? '', value as MoleculeDto);
         } else {
           if (!molecule) throw new Error('Molecule is required for this analysis operation');
           switch (operation) {
@@ -42,9 +44,9 @@ self.onmessage = (event: MessageEvent<AnalysisTask>) => {
               break;
             }
             case 'canonical-smiles': value = to_canonical_smiles(molecule); break;
-            case 'mol-v2000': value = to_mol_v2000(molecule); break;
-            case 'mol-v3000': value = to_mol_v3000(molecule); break;
-            case 'sdf': value = withSdfFields(to_sdf(molecule), molecule.sdf_fields); break;
+            case 'mol-v2000': value = addMolSru(to_mol_v2000(molecule), molecule); break;
+            case 'mol-v3000': value = addMolSru(to_mol_v3000(molecule), molecule); break;
+            case 'sdf': value = withSdfFields(addMolSru(to_sdf(molecule), molecule), molecule.sdf_fields); break;
             case 'cml': value = to_cml(molecule); break;
             case 'svg': value = to_svg(molecule); break;
             case 'iupac': value = iupac_name(molecule); break;

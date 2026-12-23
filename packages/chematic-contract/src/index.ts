@@ -14,10 +14,12 @@ export interface DrawingArrow { id: string; x1: number; y1: number; x2: number; 
   ket?: Record<string, unknown>; }
 export interface DrawingBracket { id: string; x1: number; y1: number; x2: number; y2: number; }
 export interface MoleculeDrawing { texts: DrawingText[]; arrows: DrawingArrow[]; brackets: DrawingBracket[]; }
+/** A structural repeating unit: the atoms inside polymer brackets. `connect`: head-to-tail, head-to-head or either. */
+export interface SruUnit { id: string; atoms: number[]; label: string; connect: 'ht' | 'hh' | 'eu'; }
 export interface SdfField { name: string; value: string; }
 /** KET content kept for saving as KET again: S-groups (by atom id), molecule settings and other root nodes. */
 export interface KetExtras { molecules: Record<number, Record<string, unknown>>; sgroups: Array<{ node: number; atoms: number[]; data: Record<string, unknown> }>; nodes: unknown[]; }
-export interface Molecule { atoms: MoleculeAtom[]; bonds: MoleculeBond[]; drawing?: MoleculeDrawing; sdf_fields?: SdfField[]; ket?: KetExtras; }
+export interface Molecule { atoms: MoleculeAtom[]; bonds: MoleculeBond[]; drawing?: MoleculeDrawing; sdf_fields?: SdfField[]; ket?: KetExtras; sru?: SruUnit[]; }
 export type ToolName = 'select' | 'atom_c' | 'atom_n' | 'atom_o' | 'atom_s' | 'atom_p' | 'atom_label' | 'bond_single' | 'bond_double' | 'bond_triple' | 'bond_aromatic' | 'bond_wedge' | 'bond_dash' | 'ring_5' | 'ring_6' | 'ring_aromatic' | 'reaction_arrow' | 'text' | 'bracket' | 'eraser';
 export interface CanvasState { offset: { x: number; y: number }; zoom: number; activeTool: ToolName; hoverAtomId: number | null; hoverBondId: number | null; selectedAtomIds: Set<number>; selectedBondIds: Set<number>; }
 export type AppLanguage = 'en' | 'ja' | 'zh';
@@ -340,6 +342,7 @@ export function validateMolecule(molecule: Molecule): string[] {
   }
   const bondIds = new Set<number>();
   for (const bond of molecule.bonds) if (!bond || typeof bond !== 'object' || !Number.isInteger(bond.id) || bondIds.has(bond.id) || !ids.has(bond.from) || !ids.has(bond.to) || bond.from === bond.to || ![1, 2, 3, 4].includes(bond.order) || ![0, 1, 2].includes(bond.stereo)) return [`Invalid bond: ${bond?.id ?? 'unknown'}`]; else bondIds.add(bond.id);
+  if (molecule.sru !== undefined && !(Array.isArray(molecule.sru) && molecule.sru.every((unit) => unit && typeof unit.id === 'string' && typeof unit.label === 'string' && unit.label.length <= 64 && ['ht', 'hh', 'eu'].includes(unit.connect) && Array.isArray(unit.atoms) && unit.atoms.every(Number.isInteger)))) return ['Invalid repeating unit'];
   if (molecule.drawing !== undefined) {
     const drawing = molecule.drawing;
     if (!drawing || !Array.isArray(drawing.texts) || !Array.isArray(drawing.arrows) || !Array.isArray(drawing.brackets)) return ['Invalid drawing layer'];

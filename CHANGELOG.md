@@ -5,6 +5,20 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 3.0.0 — 2026-12-23
+
+### Added
+
+- Polymer repeating units: select atoms and bracket them with a label such
+  as n. The brackets follow the structure, appear in SVG, PNG and PDF
+  figures, and are saved in MOL, SDF, CDXML, KET and sessions. SMILES and
+  CML drop them, with a warning.
+
+### Fixed
+
+- SRU brackets of opened CDXML and MOL files are no longer lost (the four
+  repeating units in the test ChemDraw files: 0 kept before, 4 now).
+
 ## 2.7.0 — 2026-12-23
 
 ### Added

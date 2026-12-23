@@ -1,5 +1,6 @@
 import { MoleculeDto, AtomDto, BondDto } from '../../store/types';
 import { ATOM_LABEL_FONT_SIZE, ATOM_RADIUS, atomLabelText } from '../../lib/atomLabel';
+import { sruBrackets } from '../../lib/sru';
 import { directionMarks } from '../../lib/wedges';
 import { CanvasState } from '../../store/types';
 import { calculateArrowPath, getArrowHeadPoints, CanvasState as ArrowCanvasState } from '../../lib/arrowGeometry';
@@ -181,7 +182,32 @@ export class CanvasRenderer {
       });
     }
 
+    this.drawRepeatUnits(molecule, state, options.theme);
     this.drawDocumentGraphics(molecule, state, options.theme);
+  }
+
+  private drawRepeatUnits(molecule: MoleculeDto, state: Pick<CanvasState, 'offset' | 'zoom'>, theme: 'dark' | 'light') {
+    if (!molecule.sru?.length) return;
+    this.ctx.save();
+    this.ctx.strokeStyle = COLORS[theme].bond;
+    this.ctx.fillStyle = COLORS[theme].atomLabel;
+    this.ctx.lineWidth = bondLineWidth(state.zoom);
+    this.ctx.font = `italic ${ATOM_LABEL_FONT_SIZE * state.zoom}px Arial`;
+    this.ctx.textAlign = 'left';
+    this.ctx.textBaseline = 'middle';
+    for (const unit of molecule.sru) {
+      const brackets = sruBrackets(molecule, unit);
+      if (!brackets) continue;
+      for (const line of brackets.lines) {
+        this.ctx.beginPath();
+        line.forEach(([x, y], i) => {
+          this.ctx[i ? 'lineTo' : 'moveTo'](x * state.zoom + state.offset.x, y * state.zoom + state.offset.y);
+        });
+        this.ctx.stroke();
+      }
+      this.ctx.fillText(unit.label, brackets.label[0] * state.zoom + state.offset.x, brackets.label[1] * state.zoom + state.offset.y);
+    }
+    this.ctx.restore();
   }
 
   private drawDocumentGraphics(
