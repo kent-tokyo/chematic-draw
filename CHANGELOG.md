@@ -5,6 +5,14 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Changed
+
+- The journal preset of the reaction export draws the scheme as printed in a
+  paper: molecules at the ACS bond length with plus signs and coefficients, and
+  reagents and conditions around the arrow. Previously it drew boxes with
+  component counts.
+- Reaction schemes can be exported as PDF in the browser.
+
 ## 2.4.0 — 2026-12-23
 
 ### Added

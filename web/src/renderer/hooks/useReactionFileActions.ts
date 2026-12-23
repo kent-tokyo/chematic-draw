@@ -1,5 +1,8 @@
 import type React from 'react';
 import { useReactionSchemeStore } from '../store/reactionSchemeStore';
+import { toSvg } from '../wasm/wasmBridge';
+import { svgToPdfBase64 } from '../lib/svgToPdf';
+import { browserDocumentHost } from '../../lib/documentHost';
 import { exportSchemeAsJSON, importSchemeFromJSON, exportSchemeAsSVG, exportSchemeAsCSV, SchemeFontScale, SchemePageSize, SchemeSvgPreset } from '../lib/schemeExport';
 import { exportRxn, importRxn, lacksCoordinates, rxnSchemeV2000Losses, rxnV2000Losses } from '../lib/rxnExport';
 import { assertPublicationLayout } from '../lib/layoutMetrics';
@@ -49,7 +52,7 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
         schemeLayout,
         useReactionSchemeStore.getState().atomMappings,
         useReactionSchemeStore.getState().greenMetrics,
-        { preset: svgPreset, pageSize, fontScale }
+        { preset: svgPreset, pageSize, fontScale, renderMolecule: (molecule) => toSvg(molecule, 'acs') }
       );
       downloadFile(`${scheme.title || 'scheme'}_diagram.svg`, svg, 'image/svg+xml');
       setStatus(isJapanese ? 'SVGとして出力しました' : 'Exported as SVG');
@@ -60,12 +63,9 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
 
   const handleExportPDF = async () => {
     const api = getElectronApi();
-    if (!api) {
-      setStatus(isJapanese ? 'PDF出力はElectronアプリで利用できます' : 'PDF export is available in the Electron app');
-      return;
-    }
-    const result = await api.fileSaveDialog(`${scheme.title || 'scheme'}_publication.pdf`);
-    if (result.canceled || !result.filePath) return;
+    const fileName = `${scheme.title || 'scheme'}_publication.pdf`;
+    const result = api ? await api.fileSaveDialog(fileName) : null;
+    if (result && (result.canceled || !result.filePath)) return;
     try {
       if (!schemeLayout) throw new Error('Reaction layout is not ready');
       assertPublicationLayout(schemeLayout);
@@ -74,8 +74,16 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
         schemeLayout,
         useReactionSchemeStore.getState().atomMappings,
         useReactionSchemeStore.getState().greenMetrics,
-        { preset: svgPreset, pageSize, fontScale }
+        { preset: svgPreset, pageSize, fontScale, renderMolecule: (molecule) => toSvg(molecule, 'acs') }
       );
+      if (!api || !result?.filePath) {
+        // The browser has no print dialog for this; write the vector PDF here.
+        // It supports no scaling transforms, which only the screen preset uses.
+        if (svgPreset !== 'journal') throw new Error(isJapanese ? 'PDFは「論文（モノクロ）」で出力してください' : 'Choose the Journal preset for PDF');
+        browserDocumentHost.downloadBase64(fileName, svgToPdfBase64(svg), 'application/pdf');
+        setStatus(isJapanese ? '出版用PDFとして出力しました' : 'Exported publication PDF');
+        return;
+      }
       const writeResult = await api.exportPdf(result.filePath, svg);
       setStatus(writeResult.success
         ? (isJapanese ? '出版用PDFとして出力しました' : 'Exported publication PDF')

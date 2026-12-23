@@ -1,6 +1,7 @@
 import { directionMarks } from './wedges';
 import { ReactionSchemeContext, MoleculeDto, AtomMapping, ReactionClassification, GreenChemistryMetrics } from '../store/types';
 import { SchemeLayout } from './schemeLayout';
+import { renderSchemeFigure, type RenderMolecule } from './schemeFigure';
 import { diagnoseReactionScheme, ReactionDiagnostics } from './reactionSchemeUtils';
 import { validateMoleculeDocument } from './documentCommands';
 import { ENGINE_ID, isCompatibleEngineId } from '../../engineMetadata';
@@ -192,7 +193,9 @@ export function importSchemeFromJSON(jsonString: string): ReactionSchemeContext 
 export type SchemeSvgPreset = 'screen' | 'journal';
 export type SchemePageSize = 'auto' | 'a4' | 'letter';
 export type SchemeFontScale = 'compact' | 'standard' | 'large';
-export interface SchemeSvgOptions { preset?: SchemeSvgPreset; pageSize?: SchemePageSize; margin?: number; fontScale?: SchemeFontScale; }
+export interface SchemeSvgOptions { preset?: SchemeSvgPreset; pageSize?: SchemePageSize; margin?: number; fontScale?: SchemeFontScale;
+  /** With the journal preset, draw the scheme itself using this depiction. */
+  renderMolecule?: RenderMolecule; }
 
 const PUBLICATION_PAGE_SIZES: Record<Exclude<SchemePageSize, 'auto'>, { width: number; height: number }> = {
   a4: { width: 794, height: 1123 },
@@ -316,6 +319,10 @@ export function exportSchemeAsSVG(
   greenMetrics: GreenChemistryMetrics | null,
   options: SchemeSvgOptions = {}
 ): string {
+  if (options.preset === 'journal' && options.renderMolecule) {
+    const pageSize = options.pageSize && options.pageSize !== 'auto' ? PUBLICATION_PAGE_SIZES[options.pageSize] : undefined;
+    return renderSchemeFigure(scheme, options.renderMolecule, { pageSize, margin: options.margin });
+  }
   assertPublicationLayout(schemeLayout);
   const fontScale = options.fontScale === 'compact' ? 0.85 : options.fontScale === 'large' ? 1.2 : 1;
   const font = (size: number): string => `${(size * fontScale).toFixed(2)}px`;
