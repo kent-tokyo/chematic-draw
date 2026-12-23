@@ -1,7 +1,7 @@
-import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
+import { disposeAnalysisWorkers, runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
 
 describe('analysis worker client', () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => { disposeAnalysisWorkers(); jest.restoreAllMocks(); });
 
   it('dispatches a WASM analysis request and resolves its result', async () => {
     const worker = { terminate: jest.fn(), postMessage: jest.fn(), onmessage: null, onerror: null };
@@ -10,7 +10,45 @@ describe('analysis worker client', () => {
     const task = worker.postMessage.mock.calls[0][0] as { id: string; operation: string };
     worker.onmessage!({ data: { id: task.id, operation: task.operation, value: { molecular_weight: 0 } } } as MessageEvent);
     await expect(promise).resolves.toEqual({ molecular_weight: 0 });
-    expect(worker.terminate).toHaveBeenCalledTimes(1);
+    expect(worker.terminate).not.toHaveBeenCalled();
+  });
+
+  it('reuses a finished worker and starts another only while it is busy', async () => {
+    const workers: { terminate: jest.Mock; postMessage: jest.Mock; onmessage: ((event: MessageEvent) => void) | null; onerror: null }[] = [];
+    (globalThis as unknown as { Worker: typeof Worker }).Worker = jest.fn(() => {
+      const worker = { terminate: jest.fn(), postMessage: jest.fn(), onmessage: null, onerror: null };
+      workers.push(worker);
+      return worker;
+    }) as unknown as typeof Worker;
+    const answer = (index: number) => {
+      const task = workers[index].postMessage.mock.calls.at(-1)![0] as { id: string };
+      workers[index].onmessage!({ data: { id: task.id, value: index } } as MessageEvent);
+    };
+    const first = runAnalysisInWorker('properties', { atoms: [], bonds: [] });
+    answer(0);
+    await first;
+    const second = runAnalysisInWorker('properties', { atoms: [], bonds: [] });
+    const third = runAnalysisInWorker('properties', { atoms: [], bonds: [] });
+    expect(workers).toHaveLength(2);
+    answer(0);
+    answer(1);
+    await expect(Promise.all([second, third])).resolves.toEqual([0, 1]);
+  });
+
+  it('terminates an aborted worker and starts a fresh one next time', async () => {
+    const workers: { terminate: jest.Mock; postMessage: jest.Mock; onmessage: null; onerror: null }[] = [];
+    (globalThis as unknown as { Worker: typeof Worker }).Worker = jest.fn(() => {
+      const worker = { terminate: jest.fn(), postMessage: jest.fn(), onmessage: null, onerror: null };
+      workers.push(worker);
+      return worker;
+    }) as unknown as typeof Worker;
+    const controller = new AbortController();
+    const aborted = runAnalysisInWorker('properties', { atoms: [], bonds: [] }, controller.signal);
+    controller.abort();
+    await expect(aborted).rejects.toThrow('aborted');
+    expect(workers[0].terminate).toHaveBeenCalledTimes(1);
+    void runAnalysisInWorker('properties', { atoms: [], bonds: [] }).catch(() => undefined);
+    expect(workers).toHaveLength(2);
   });
 
   it('rejects an analysis error and aborts before posting', async () => {

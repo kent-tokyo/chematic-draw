@@ -43,6 +43,8 @@ interface MoleculeStore {
   selectAll: () => void;
   selectRegion: (rect: { left: number; top: number; right: number; bottom: number }, canvasState: { offset: { x: number; y: number }; zoom: number }, additive: boolean) => void;
   translateSelectedAtoms: (dx: number, dy: number) => void;
+  /** Place several atoms at once, in one store update. */
+  moveAtoms: (positions: ReadonlyArray<{ id: number; x: number; y: number }>) => void;
   deselectAll: () => void;
   getSelectedAtoms: () => AtomDto[];
   getSelectedBonds: () => BondDto[];
@@ -325,6 +327,19 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
       molecule: {
         ...state.molecule,
         atoms: state.molecule.atoms.map((atom) => atom.selected ? { ...atom, x: atom.x + dx, y: atom.y + dy } : atom),
+      },
+    }));
+  },
+
+  moveAtoms: (positions) => {
+    const byId = new Map(positions.map((position) => [position.id, position]));
+    set((state) => ({
+      molecule: {
+        ...state.molecule,
+        atoms: state.molecule.atoms.map((atom) => {
+          const position = byId.get(atom.id);
+          return position ? { ...atom, x: position.x, y: position.y } : atom;
+        }),
       },
     }));
   },

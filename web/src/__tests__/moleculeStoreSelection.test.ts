@@ -62,4 +62,18 @@ describe('moleculeStore.selectAll', () => {
     useMoleculeStore.getState().translateSelectedAtoms(3, -4);
     expect(useMoleculeStore.getState().molecule.atoms.map(({ x, y }) => [x, y])).toEqual([[4, -2], [10, 20]]);
   });
+
+  it('moves several atoms in one store update', () => {
+    useMoleculeStore.setState({ molecule: { atoms: [
+      { id: 1, element: 'C', x: 1, y: 2, charge: 0, atom_map: 0 },
+      { id: 2, element: 'O', x: 10, y: 20, charge: 0, atom_map: 0 },
+      { id: 3, element: 'N', x: 5, y: 5, charge: 0, atom_map: 0 },
+    ], bonds: [] } });
+    let updates = 0;
+    const unsubscribe = useMoleculeStore.subscribe(() => { updates += 1; });
+    useMoleculeStore.getState().moveAtoms([{ id: 1, x: 3, y: 4 }, { id: 3, x: 7, y: 8 }]);
+    unsubscribe();
+    expect(updates).toBe(1);
+    expect(useMoleculeStore.getState().molecule.atoms.map(({ x, y }) => [x, y])).toEqual([[3, 4], [10, 20], [7, 8]]);
+  });
 });

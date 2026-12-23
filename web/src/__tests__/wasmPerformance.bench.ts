@@ -240,4 +240,15 @@ describe('Real WASM performance (smoke gate + report)', () => {
       Math.max(...report.filter((r) => r.operation === 'generate_3d_coords').map((r) => r.maxMs))
     ).toBeLessThan(GENEROUS_CEILING_MS);
   });
+
+  // PAINS matching once grew steeply with size: a structure of this size took
+  // several seconds, and the property panel gives up after ten.
+  it('extended properties of a 400-atom structure stay well inside the panel timeout', () => {
+    const large = wasm.parse_any('CCOc1ccccc1'.repeat(44));
+    const properties = measure('get_extended_properties', { name: 'aryl_ether_396', molecule: large }, () =>
+      wasm.get_extended_properties(large)
+    );
+    expect(properties.pains_violations).toBe(false);
+    expect(report.at(-1)!.maxMs).toBeLessThan(3000);
+  });
 });

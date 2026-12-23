@@ -5,6 +5,35 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.9.0 — 2026-12-23
+
+### Performance
+
+Measured on production builds of 2.8.0 and 2.9.0 in Chromium (4 cores),
+on generated chains of aryl ether units.
+
+| Operation | 2.8.0 | 2.9.0 |
+| --- | --- | --- |
+| Analysis worker request, 200 atoms | about 47 ms | about 12 ms |
+| Drag all atoms, 1,000 atoms (main thread per frame) | 18 ms | 7 ms |
+| Pan, 5,000 atoms (main thread per frame) | 9 ms | 5 ms |
+
+- Analysis and query workers are kept for the next request, so the chemistry
+  engine is no longer loaded again for each one.
+- Dragging a selection updates the structure once per pointer move instead of
+  once per atom.
+- Only the atoms and bonds in view are drawn.
+- Property prediction of large structures is far faster: matching the PAINS
+  alerts took seconds on a few hundred atoms, and is now well under a second
+  at 400 atoms (chematic 1.3.12).
+
+### Changed
+
+- Chemistry engine updated to chematic v1.3.12 (from v1.3.11). It writes
+  different InChIKeys and canonical SMILES for some ring stereocentres on S,
+  Se, P, As or N, and fixes stereo lost when writing MOL, SDF or CDXML. The
+  chemistry engine download grows by about 4%.
+
 ## 2.8.0 — 2026-12-23
 
 ### Added
