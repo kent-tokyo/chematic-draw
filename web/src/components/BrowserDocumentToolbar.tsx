@@ -245,7 +245,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
         }
       }
       const session = file.name.toLowerCase().endsWith('.json') ? parseBrowserSession(content) : null;
-      if (!session && !confirmStructureImport(content, language)) return;
+      if (!session && !confirmStructureImport(content, language, true)) return;
       const loaded = session ? session.molecule : await parsePastedContent(content);
       if (!guardChangesDuringLoad(startedWith)) return;
       const savedScheme = session ? session.scheme : savedFingerprint ? JSON.parse(savedFingerprint)[1] : null;
