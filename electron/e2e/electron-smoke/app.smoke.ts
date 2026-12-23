@@ -292,6 +292,11 @@ test.describe('Electron Smoke', () => {
     expect(await electronApp.windows()).toHaveLength(1);
     expect(await window.url()).toBe(appUrl);
 
+    // Another local page must not take over the window that has the preload API.
+    await window.evaluate(() => { location.href = new URL('playground.html', location.href).href; });
+    await window.waitForTimeout(250);
+    expect(await window.url()).toBe(appUrl);
+
     await electronApp.close();
   });
 

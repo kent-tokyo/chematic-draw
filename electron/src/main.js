@@ -1,6 +1,7 @@
 import { app, BrowserWindow, Menu, dialog, ipcMain, shell } from 'electron';
 import { readFileSync, writeFileSync, existsSync, unlinkSync, renameSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import started from 'electron-squirrel-startup';
 import { createSettingsStore } from './lib/settingsStore';
 import { buildRecentFilesSubmenu } from './lib/recentFilesMenu';
@@ -185,12 +186,13 @@ const createWindow = () => {
     width: 1200,
     height: 800,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
     },
   });
 
+  const appIndexPath = path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`);
   const appDevOrigin = MAIN_WINDOW_VITE_DEV_SERVER_URL
     ? new URL(MAIN_WINDOW_VITE_DEV_SERVER_URL).origin
     : null;
@@ -202,7 +204,8 @@ const createWindow = () => {
         return false;
       }
     }
-    return url.startsWith('file://');
+    // Only the app's own page: any other local file would get the preload API.
+    return url.split(/[?#]/)[0] === pathToFileURL(appIndexPath).href;
   };
 
   // The renderer is the trusted app UI, but links and document content can
@@ -237,7 +240,7 @@ const createWindow = () => {
     // first BrowserWindow Playwright's _electron.firstWindow() observed.
     mainWindow.webContents.openDevTools();
   } else {
-    mainWindow.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`));
+    mainWindow.loadFile(appIndexPath);
   }
 };
 
