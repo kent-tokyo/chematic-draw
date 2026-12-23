@@ -16,6 +16,8 @@ module.exports = {
     '^@chematic/contract$': '<rootDir>/packages/chematic-contract/src/index.ts',
     '^.+/analysisWorker\\.ts\\?worker&url$': '<rootDir>/web/src/__mocks__/analysisWorkerUrl.ts',
     '^.+/queryWorker\\.ts\\?worker&url$': '<rootDir>/web/src/__mocks__/analysisWorkerUrl.ts',
+    '\\.ttf\\?url$': '<rootDir>/web/src/__mocks__/analysisWorkerUrl.ts',
+    '^.+/wasm/pdf/pdf_wasm$': '<rootDir>/web/src/__mocks__/pdfWasm.ts',
     '\\.(css)$': '<rootDir>/web/src/__mocks__/styleMock.js',
   },
   setupFilesAfterEnv: ['<rootDir>/web/src/test-setup.ts'],

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/chem-wasm"]
+members = ["crates/chem-wasm", "crates/pdf-wasm"]
 resolver = "2"
 
 [workspace.dependencies]

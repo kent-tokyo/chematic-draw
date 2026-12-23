@@ -1,0 +1,15 @@
+[package]
+name = "pdf-wasm"
+version = "2.5.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Figure PDF export with embedded fonts, loaded only when a PDF is made"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+harumi = { version = "1.32.0", default-features = false, features = ["svg"] }
+ttf-parser = "0.25"
+wasm-bindgen = "0.2"

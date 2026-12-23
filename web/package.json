@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:wasm": "cd .. && wasm-pack build crates/chem-wasm --target web --release --out-dir ../../web/src/wasm/pkg --out-name chem_wasm",
-    "build:wasm:test": "cd .. && wasm-pack build crates/chem-wasm --target nodejs --out-dir ../../web/src/renderer/wasm/pkg-node --out-name chem_wasm && cd web && npm pkg set name=chem-wasm-node-test --prefix src/renderer/wasm/pkg-node",
+    "build:wasm": "cd .. && wasm-pack build crates/chem-wasm --target web --release --out-dir ../../web/src/wasm/pkg --out-name chem_wasm && wasm-pack build crates/pdf-wasm --target web --release --out-dir ../../web/src/wasm/pdf --out-name pdf_wasm",
+    "build:wasm:test": "cd .. && wasm-pack build crates/chem-wasm --target nodejs --out-dir ../../web/src/renderer/wasm/pkg-node --out-name chem_wasm && cd web && npm pkg set name=chem-wasm-node-test --prefix src/renderer/wasm/pkg-node && cd .. && wasm-pack build crates/pdf-wasm --target nodejs --out-dir ../../web/src/renderer/wasm/pdf-node --out-name pdf_wasm && cd web && npm pkg set name=pdf-wasm-node-test --prefix src/renderer/wasm/pdf-node",
     "build": "vite build",
     "preview": "node scripts/serve-playground.mjs",
     "test:e2e": "playwright test",
@@ -17,6 +17,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@expo-google-fonts/arimo": "0.4.3",
+    "@expo-google-fonts/m-plus-1p": "0.4.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zustand": "5.0.15"
