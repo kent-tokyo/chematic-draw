@@ -94,12 +94,13 @@ function loadPngTransparent(): boolean {
   }
 }
 
-export type FigureStyle = 'default' | 'acs';
+export type FigureStyle = 'default' | 'acs' | 'nature';
 const FIGURE_STYLE_STORAGE_KEY = 'chematic-draw/figure-style-v1';
 
 function loadFigureStyle(): FigureStyle {
   try {
-    return globalThis.localStorage?.getItem(FIGURE_STYLE_STORAGE_KEY) === 'acs' ? 'acs' : 'default';
+    const stored = globalThis.localStorage?.getItem(FIGURE_STYLE_STORAGE_KEY);
+    return stored === 'acs' || stored === 'nature' ? stored : 'default';
   } catch {
     return 'default';
   }

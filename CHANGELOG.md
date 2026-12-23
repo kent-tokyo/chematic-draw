@@ -5,6 +5,18 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.6.0 — 2026-12-23
+
+### Added
+
+- A Nature figure style (0.381 cm bonds, 0.6 pt lines, 6 pt labels), from
+  the Nature Research chemical structures guide.
+
+### Fixed
+
+- The journal reaction scheme drew molecules 20% larger than the ACS bond
+  length and label size.
+
 ### Changed
 
 - PDF exports embed their fonts, as journals ask: Arimo (the metrics of
