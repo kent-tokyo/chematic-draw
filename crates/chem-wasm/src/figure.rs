@@ -48,9 +48,116 @@ fn render(dto: &MoleculeDto, scale: f64, padding: f64, black: bool) -> Result<St
             labels = labels.with_atom(idx, "#000000");
         }
     }
-    Ok(render_svg_with_label_colors(
-        &molecule, &layout, &options, &labels,
-    ))
+    let svg = render_svg_with_label_colors(&molecule, &layout, &options, &labels);
+    Ok(hydrogens_outward(&svg, &left_end_atoms(dto, scale)))
+}
+
+/// Positions of chain ends whose only bond leaves to the right: their
+/// hydrogens are written first (HO, H₂N), as a chemist writes them.
+fn left_end_atoms(dto: &MoleculeDto, scale: f64) -> Vec<(f64, f64)> {
+    let coords = dto_to_coords(dto);
+    let index = |id: u32| dto.atoms.iter().position(|a| a.id == id);
+    let mut neighbours = vec![Vec::new(); dto.atoms.len()];
+    for bond in &dto.bonds {
+        if let (Some(from), Some(to)) = (index(bond.from), index(bond.to)) {
+            neighbours[from].push(to);
+            neighbours[to].push(from);
+        }
+    }
+    let Some(length) = median_bond_length(dto) else {
+        return Vec::new();
+    };
+    neighbours
+        .iter()
+        .enumerate()
+        .filter(|(atom, others)| {
+            others.len() == 1 && coords[others[0]].0 - coords[*atom].0 > 0.3 * length
+        })
+        .map(|(atom, _)| (coords[atom].0 * scale, coords[atom].1 * scale))
+        .collect()
+}
+
+/// "OH" as "HO", "NH₂⁺" as "H₂N⁺"; other labels are left alone.
+fn hydrogen_first(label: &str) -> Option<(String, usize)> {
+    let h = label.find('H').filter(|&at| at > 0)?;
+    let after = label[h + 1..]
+        .find(|c: char| !('₀'..='₉').contains(&c))
+        .map_or(label.len(), |at| h + 1 + at);
+    let (element, hydrogens, charge) = (&label[..h], &label[h..after], &label[after..]);
+    // The element and charge stay at the atom's end of the text.
+    let anchored = element.chars().filter(char::is_ascii_alphabetic).count() + charge.chars().count();
+    Some((format!("{hydrogens}{element}{charge}"), anchored))
+}
+
+/// Rewrite the labels at `atoms` so that they grow to the left, keeping the
+/// element where the bond ends. The white box before a label moves with it.
+fn hydrogens_outward(svg: &str, atoms: &[(f64, f64)]) -> String {
+    let mut lines: Vec<String> = svg.split('\n').map(str::to_string).collect();
+    let mut leftmost = f64::MAX;
+    for i in 0..lines.len() {
+        let line = lines[i].clone();
+        if !line.trim_start().starts_with("<text") {
+            continue;
+        }
+        let number = |name: &str| attribute(&line, name).and_then(|v| v.parse::<f64>().ok());
+        let (Some(x), Some(y)) = (number("x"), number("y")) else {
+            continue;
+        };
+        if !atoms.iter().any(|&(ax, ay)| (ax - x).abs() < 0.02 && (ay - y).abs() < 0.02) {
+            continue;
+        }
+        let Some(label) = line.split('>').nth(1).and_then(|t| t.split('<').next()) else {
+            continue;
+        };
+        let Some((text, anchored)) = hydrogen_first(label) else {
+            continue;
+        };
+        // Half a 12 px capital for the first anchored character, whole for the rest.
+        let end = x + 4.5 + 8.0 * anchored.saturating_sub(1) as f64;
+        let moved = with_attribute(&line, "x", &format!("{end:.2}"));
+        let moved = with_attribute(&moved, "text-anchor", "end");
+        lines[i] = moved.replacen(&format!(">{label}<"), &format!(">{text}<"), 1);
+        leftmost = leftmost.min(end - 9.0 * label.chars().count() as f64);
+        if i > 0 && lines[i - 1].trim_start().starts_with("<rect") {
+            if let Some(width) = attribute(&lines[i - 1], "width").and_then(|v| v.parse::<f64>().ok())
+            {
+                lines[i - 1] = with_attribute(&lines[i - 1], "x", &format!("{:.2}", end - width));
+            }
+        }
+    }
+    widen_to(&mut lines, leftmost - 2.0);
+    lines.join("\n")
+}
+
+/// Extend the page to the left so that a label moved there is not cut off.
+fn widen_to(lines: &mut [String], left: f64) {
+    let Some(root) = lines.iter().position(|line| line.trim_start().starts_with("<svg")) else {
+        return;
+    };
+    let Some(view) = attribute(&lines[root], "viewBox") else {
+        return;
+    };
+    let parts: Vec<f64> = view.split_whitespace().filter_map(|v| v.parse().ok()).collect();
+    let [x, y, width, height] = parts[..] else {
+        return;
+    };
+    if left >= x {
+        return;
+    }
+    let wider = width + x - left;
+    let view = format!("{left:.2} {y:.2} {wider:.2} {height:.2}");
+    let mut tag = with_attribute(&lines[root], "viewBox", &view);
+    if let Some(shown) = attribute(&tag, "width").and_then(|v| v.parse::<f64>().ok()) {
+        tag = with_attribute(&tag, "width", &format!("{:.2}", shown * wider / width));
+    }
+    lines[root] = tag;
+    // The first box after the root is the page background.
+    if let Some(background) = lines.get_mut(root + 1)
+        && background.trim_start().starts_with("<rect")
+    {
+        let moved = with_attribute(background, "x", &format!("{left:.2}"));
+        *background = with_attribute(&moved, "width", &format!("{wider:.2}"));
+    }
 }
 
 /// The value of `name="…"` in an SVG tag.
@@ -102,7 +209,12 @@ fn acs_finish(svg: &str, units_per_bond: f64) -> String {
             let (width, height) = ((8.0 * chars as f64).max(9.0), 10.0);
             let centre =
                 |name: &str| attribute(text, name).and_then(|v| v.parse::<f64>().ok());
-            if let (Some(x), Some(y)) = (centre("x"), centre("y")) {
+            let shift = if attribute(text, "text-anchor") == Some("end") {
+                width / 2.0
+            } else {
+                0.0
+            };
+            if let (Some(x), Some(y)) = (centre("x").map(|x| x - shift), centre("y")) {
                 let mut tag = with_attribute(tag, "x", &format!("{:.2}", x - width / 2.0));
                 tag = with_attribute(&tag, "y", &format!("{:.2}", y - height / 2.0));
                 tag = with_attribute(&tag, "width", &format!("{width:.2}"));
@@ -136,4 +248,22 @@ pub fn to_svg_acs(mol_json: &JsValue) -> Result<String, JsValue> {
     let units = LABEL_UNITS * ACS_BOND_PT / ACS_LABEL_PT;
     let scale = median_bond_length(&dto).map_or(1.0, |length| units / length);
     Ok(acs_finish(&render(&dto, scale, 10.0, true)?, units))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn writes_hydrogens_first_at_the_left_end() {
+        assert_eq!(hydrogen_first("OH"), Some(("HO".to_string(), 1)));
+        assert_eq!(hydrogen_first("NH₂"), Some(("H₂N".to_string(), 1)));
+        assert_eq!(hydrogen_first("NH₃⁺"), Some(("H₃N⁺".to_string(), 2)));
+        assert_eq!(hydrogen_first("H₂O"), None);
+        assert_eq!(hydrogen_first("Cl"), None);
+        let svg = "<rect x=\"-8.00\" y=\"0\" width=\"16.00\"/>\n<text x=\"0.00\" y=\"0.00\" text-anchor=\"middle\">OH</text>";
+        let out = hydrogens_outward(svg, &[(0.0, 0.0)]);
+        assert!(out.contains(">HO<") && out.contains("text-anchor=\"end\""), "{out}");
+        assert!(out.contains("x=\"-11.50\""), "{out}");
+    }
 }
