@@ -87,6 +87,7 @@ export function SettingsModal() {
         >
           <option value="default">{language === 'ja' ? '標準（元素ごとの色）' : language === 'zh' ? '标准（元素颜色）' : 'Standard (element colours)'}</option>
           <option value="acs">ACS Document 1996</option>
+          <option value="nature">Nature</option>
         </select>
         <label htmlFor="png-dpi" style={{ marginTop: '10px', fontWeight: 600, fontSize: '13px' }}>
           {language === 'ja' ? 'PNG 書き出し解像度' : language === 'zh' ? 'PNG 导出分辨率' : 'PNG export resolution'}

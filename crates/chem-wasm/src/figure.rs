@@ -6,10 +6,26 @@ use wasm_bindgen::prelude::*;
 
 /// Font size, in SVG units, that the renderer gives atom labels.
 const LABEL_UNITS: f64 = 12.0;
-// ACS Document 1996: fixed bond length, line width and label size in points.
-const ACS_BOND_PT: f64 = 14.4;
-const ACS_LINE_PT: f64 = 0.6;
-const ACS_LABEL_PT: f64 = 10.0;
+/// Bond length, line width and label size of a journal, in points.
+struct JournalStyle {
+    bond: f64,
+    line: f64,
+    label: f64,
+}
+
+/// ACS Document 1996.
+const ACS: JournalStyle = JournalStyle {
+    bond: 14.4,
+    line: 0.6,
+    label: 10.0,
+};
+/// Nature Research chemical structures guide: 0.381 cm bonds, 0.021 cm lines
+/// and 6 pt labels.
+const NATURE: JournalStyle = JournalStyle {
+    bond: 10.8,
+    line: 0.6,
+    label: 6.0,
+};
 
 fn median_bond_length(dto: &MoleculeDto) -> Option<f64> {
     let at = |id: u32| dto.atoms.iter().find(|a| a.id == id);
@@ -177,12 +193,12 @@ fn with_attribute(tag: &str, name: &str, value: &str) -> String {
     }
 }
 
-/// Apply the ACS line width, font and physical size. The white boxes behind
+/// Apply a journal's line width, font and physical size. The white boxes behind
 /// labels are sized for longer bonds, so they are fitted to the text.
-fn acs_finish(svg: &str, units_per_bond: f64) -> String {
-    let line = ACS_LINE_PT / ACS_BOND_PT * units_per_bond;
-    // CSS pixels per SVG unit that make a label 10 pt (1 pt = 4/3 px).
-    let pixels = ACS_LABEL_PT * 4.0 / 3.0 / LABEL_UNITS;
+fn journal_finish(svg: &str, style: &JournalStyle, units_per_bond: f64) -> String {
+    let line = style.line / style.bond * units_per_bond;
+    // CSS pixels per SVG unit that give the label its size (1 pt = 4/3 px).
+    let pixels = style.label * 4.0 / 3.0 / LABEL_UNITS;
     let lines: Vec<&str> = svg.split('\n').collect();
     let mut out = Vec::with_capacity(lines.len());
     for (i, tag) in lines.iter().enumerate() {
@@ -243,11 +259,21 @@ pub fn to_svg(mol_json: &JsValue) -> Result<String, JsValue> {
 /// The depiction with the ACS Document 1996 drawing settings, in black.
 #[wasm_bindgen]
 pub fn to_svg_acs(mol_json: &JsValue) -> Result<String, JsValue> {
+    journal_svg(mol_json, &ACS)
+}
+
+/// The depiction with Nature's drawing settings, in black.
+#[wasm_bindgen]
+pub fn to_svg_nature(mol_json: &JsValue) -> Result<String, JsValue> {
+    journal_svg(mol_json, &NATURE)
+}
+
+fn journal_svg(mol_json: &JsValue, style: &JournalStyle) -> Result<String, JsValue> {
     let dto: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
-    let units = LABEL_UNITS * ACS_BOND_PT / ACS_LABEL_PT;
+    let units = LABEL_UNITS * style.bond / style.label;
     let scale = median_bond_length(&dto).map_or(1.0, |length| units / length);
-    Ok(acs_finish(&render(&dto, scale, 10.0, true)?, units))
+    Ok(journal_finish(&render(&dto, scale, 10.0, true)?, style, units))
 }
 
 #[cfg(test)]

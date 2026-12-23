@@ -131,7 +131,8 @@ export function toCml(mol: MoleculeDto): string {
 }
 
 /** `acs` draws with the ACS Document 1996 settings, in black. */
-export function toSvg(mol: MoleculeDto, style: 'default' | 'acs' = 'default'): string {
+export function toSvg(mol: MoleculeDto, style: 'default' | 'acs' | 'nature' = 'default'): string {
+  if (style === 'nature') return wasmModule.to_svg_nature(mol);
   return style === 'acs' ? wasmModule.to_svg_acs(mol) : wasmModule.to_svg(mol);
 }
 

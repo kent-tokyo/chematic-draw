@@ -11,8 +11,6 @@ export type RenderMolecule = (molecule: MoleculeDto) => string;
 
 interface Drawing { width: number; height: number; draw: (x: number, y: number) => string; }
 
-// SVG user units are CSS px; this prints the depiction's points at true size.
-const PX_PER_PT = 4 / 3;
 const FONT = 'Arial, Helvetica, sans-serif';
 const INK = '#000000';
 const FONT_SIZE = 13.33;
@@ -42,10 +40,13 @@ function line(x1: number, y1: number, x2: number, y2: number): string {
   return `<line x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}" stroke="${INK}" stroke-width="1.33"/>`;
 }
 
-/** Place a depiction at `scale`, rewriting its coordinates. */
-function embed(svg: string, scale: number): Drawing {
+/** Place a depiction at `factor` times its printed size, rewriting its coordinates. */
+function embed(svg: string, factor: number): Drawing {
   const box = /viewBox="([^"]*)"/.exec(svg)?.[1]?.trim().split(/\s+/).map(Number) ?? [0, 0, 0, 0];
   const [minX = 0, minY = 0, width = 0, height = 0] = box;
+  // The root's width is the printed size in CSS px of the viewBox.
+  const printed = Number(/<svg\b[^>]*?\bwidth="([\d.]+)"/.exec(svg)?.[1] ?? width);
+  const scale = width > 0 ? (printed / width) * factor : factor;
   // The first rectangle is the page background.
   const body = svg.replace(/^[\s\S]*?<svg\b[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<rect\b[^>]*\/>/, '');
   return {
@@ -70,7 +71,7 @@ function embed(svg: string, scale: number): Drawing {
 /** Molecules side by side, joined by plus signs, each with its coefficient. */
 function species(molecules: MoleculeDto[], coefficients: number[] | undefined, render: RenderMolecule): Drawing {
   const items = molecules.map((molecule, index) => {
-    const drawing = embed(render(molecule), PX_PER_PT);
+    const drawing = embed(render(molecule), 1);
     const coefficient = coefficients?.[index];
     const prefix = coefficient !== undefined && coefficient !== 1 ? String(coefficient) : '';
     return { drawing, prefix, prefixWidth: prefix ? textWidth(prefix, FONT_SIZE) + 4 : 0 };
@@ -129,7 +130,7 @@ function conditionLines(step: MechanismStep): { above: string[]; below: string[]
 function stepRow(step: MechanismStep, render: RenderMolecule): Drawing {
   const reactants = species(step.reactants, step.reactantCoefficients, render);
   const products = species(step.products, step.productCoefficients, render);
-  const agents = (step.agents ?? []).map((molecule) => embed(render(molecule), PX_PER_PT * AGENT_SCALE));
+  const agents = (step.agents ?? []).map((molecule) => embed(render(molecule), AGENT_SCALE));
   const { above, below } = conditionLines(step);
   const agentsWidth = agents.reduce((sum, agent) => sum + agent.width + GAP, -GAP);
   const agentsHeight = Math.max(0, ...agents.map((agent) => agent.height));
