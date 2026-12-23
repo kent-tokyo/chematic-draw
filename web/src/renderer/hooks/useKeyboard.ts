@@ -7,6 +7,7 @@ import * as clipboard from '../lib/clipboard';
 import * as wasmBridge from '../wasm/wasmBridge';
 import { runAnalysisInWorker } from '../lib/analysisWorkerClient';
 import { isEditableTarget, matchesShortcut } from '../lib/shortcuts';
+import { promptLabel } from '../lib/groups';
 import { HOVER_ELEMENT_KEYS, pasteInto, placeRing, sproutBond } from '../lib/drawing';
 
 export function useKeyboard(openSidebar?: () => void) {
@@ -38,7 +39,15 @@ export function useKeyboard(openSidebar?: () => void) {
       const atom = current.atoms.find((candidate) => candidate.id === hoverAtomId);
       const bond = atom ? undefined : current.bonds.find((candidate) => candidate.id === hoverBondId);
       const order = key === '1' ? 1 : key === '2' ? 2 : key === '3' ? 3 : null;
-      if (atom && HOVER_ELEMENT_KEYS[key]) {
+      if (atom && key === 'Enter') {
+        const applied = promptLabel(current, { atomId: atom.id }, wasmBridge.parseMolecule);
+        if (!applied) return true;
+        if (applied.molecule) {
+          pushUndo();
+          setMolecule(applied.molecule);
+        }
+        setStatus(applied.message);
+      } else if (atom && HOVER_ELEMENT_KEYS[key]) {
         pushUndo();
         useMoleculeStore.getState().updateAtom(atom.id, {
           element: HOVER_ELEMENT_KEYS[key], wildcard: false, wildcard_label: null, display_label: undefined,

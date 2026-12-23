@@ -5,6 +5,14 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.11.0 — 2026-12-24
+
+### Added
+
+- Group abbreviations: with the element tool, or Enter while pointing at an
+  atom, type Ph, Me, OMe, CO2Et, Boc, Ts and similar. The group is drawn as
+  real atoms, so exports, names and properties see the whole structure.
+
 ### Performance
 
 Measured on production builds in Chromium (4 cores), before and after.

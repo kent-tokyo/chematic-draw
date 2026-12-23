@@ -8,8 +8,9 @@ import { hitTestAtom, hitTestBond, snapRadius } from '../lib/geometry';
 import { calculateArrowPath, distanceToCurve } from '../lib/arrowGeometry';
 import { getStepBoxAtPosition } from '../lib/schemeLayout';
 import { useReactionSchemeStore } from '../store/reactionSchemeStore';
+import { promptLabel } from '../lib/groups';
+import { parseMolecule } from '../wasm/wasmBridge';
 import { bondKindForTool, clickBond, dragBond, freeBond, placeRing, sproutBond } from '../lib/drawing';
-import { ATOMIC_NUMBERS_BY_ELEMENT } from '../lib/chemicalElements';
 
 const DRAG_THRESHOLD = 4;
 
@@ -252,21 +253,15 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         setMolecule(placeRing(molecule, target, { sides, aromatic: activeTool === Tool.Ring_Aromatic }));
         setStatus(`Inserted ${sides}-membered ${activeTool === Tool.Ring_Aromatic ? 'aromatic ' : ''}ring.`);
       } else if (activeTool === Tool.Atom_Label) {
-        const value = window.prompt('Element symbol', 'Cl')?.trim();
-        if (!value) return;
-        const element = value[0].toUpperCase() + value.slice(1).toLowerCase();
-        if (!(element in ATOMIC_NUMBERS_BY_ELEMENT)) {
-          setStatus(`Unknown element: ${value}`);
-          return;
-        }
         const atomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
-        pushUndo();
-        if (atomId !== null) updateAtom(atomId, { element });
-        else {
-          const worldPos = screenToWorld(screenX, screenY);
-          addAtom(element, worldPos.x, worldPos.y);
+        const target = atomId !== null ? { atomId } : { point: screenToWorld(screenX, screenY) };
+        const applied = promptLabel(molecule, target, parseMolecule);
+        if (!applied) return;
+        if (applied.molecule) {
+          pushUndo();
+          setMolecule(applied.molecule);
         }
-        setStatus(`Set element to ${element}.`);
+        setStatus(applied.message);
       } else if (activeTool === Tool.Text) {
         const text = window.prompt('Text')?.trim();
         if (!text) return;
@@ -560,7 +555,8 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
       }
 
       // Enter: start bond mode from the currently focused atom.
-      if (e.key === 'Enter' && selectedId !== null) {
+      // With the pointer on an atom, Enter types its label instead (useKeyboard).
+      if (e.key === 'Enter' && selectedId !== null && useCanvasStore.getState().hoverAtomId === null) {
         const others = sortedAtomIds.filter((id) => id !== selectedId);
         if (others.length === 0) {
           setStatus('No other atoms to bond to.');
