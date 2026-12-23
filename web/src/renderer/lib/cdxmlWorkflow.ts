@@ -12,6 +12,20 @@ export interface RichCdxmlSession {
 
 const SUPPORTED_CDXML_TAGS = new Set(['CDXML', 'page', 'fragment', 'n', 'b', 't', 's', 'graphic', 'arrow']);
 
+/** What a plain CDXML export drops from the opened document, with counts. */
+export function cdxmlLossSummary(source: string, language: string): string[] {
+  const ja = language === 'ja';
+  const count = (pattern: RegExp) => source.match(pattern)?.length ?? 0;
+  const items: Array<[number, string, string]> = [
+    [count(/<page\b/g) > 1 ? count(/<page\b/g) : 0, 'ページ区切り', 'pages'],
+    [count(/<t\b/g), '文字とラベルの書式', 'text and label styling'],
+    [count(/<(?:curve|graphic|bracketedgroup)\b/g), '曲線、図形、括弧', 'curves, shapes and brackets'],
+    [count(/<n\b[^>]*[^/]>\s*(?:<t\b[\s\S]{0,400}?)?<fragment\b/g), '省略表記（Boc など）', 'abbreviations such as Boc'],
+    [count(/<b\b[^>]*\bDisplay="(?:Bold|Dash|Hash|Wavy)"/g), '結合の線種', 'bond line styles'],
+  ];
+  return items.filter(([n]) => n > 0).map(([n, japanese, english]) => (ja ? `${japanese}: ${n} 件` : `${english}: ${n}`));
+}
+
 /** Explain presentation data that the molecule-only fallback writer cannot retain. */
 export function cdxmlSessionLossWarnings(session: RichCdxmlSession | null): string[] {
   if (!session) return [];

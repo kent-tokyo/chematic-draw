@@ -1,4 +1,4 @@
-import { captureRichCdxmlSession, cdxmlSessionLossWarnings, serializeCdxmlForPath } from '../renderer/lib/cdxmlWorkflow';
+import { captureRichCdxmlSession, cdxmlSessionLossWarnings, cdxmlLossSummary, serializeCdxmlForPath } from '../renderer/lib/cdxmlWorkflow';
 
 const molecule = (element = 'C') => ({
   atoms: [{ id: 1, element, x: 0, y: 0, charge: 0, atom_map: 0 }],
@@ -156,4 +156,10 @@ describe('rich CDXML workflow preservation', () => {
     const source = '<CDXML><page id="p1"><graphic id="g1" GraphicType="Line"/><fragment id="1"><n id="1" p="0 0" Element="6"/></fragment></page></CDXML>';
     expect(cdxmlSessionLossWarnings(captureRichCdxmlSession(source, '/tmp/source.cdxml', molecule()))).toEqual([]);
   });
+});
+
+it('summarizes what a plain CDXML export would drop', () => {
+  const source = '<CDXML><page><t/><curve/><b Display="Bold"/></page><page/></CDXML>';
+  expect(cdxmlLossSummary(source, 'en')).toEqual(['pages: 2', 'text and label styling: 1', 'curves, shapes and brackets: 1', 'bond line styles: 1']);
+  expect(cdxmlLossSummary('<CDXML><page/></CDXML>', 'ja')).toEqual([]);
 });

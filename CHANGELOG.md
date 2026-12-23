@@ -5,6 +5,8 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.4.0 — 2026-12-23
+
 ### Added
 
 - Open ChemDraw binary (CDX) files. Structures and text are read; graphics and
@@ -12,7 +14,7 @@ record remains available through the Git log and release tags.
 
 ### Changed
 
-- Exporting CDXML after editing an opened ChemDraw (CDXML or CDX) file keeps the original document (pages, colors, fonts, labels) instead of rebuilding it from the molecule. On 65 ChemDraw-saved files, moving the structure kept the document in 53 (previously 0); the rest hold abbreviations the editor expands.
+- Exporting CDXML after editing an opened ChemDraw (CDXML or CDX) file keeps the original document (pages, colors, fonts, labels) instead of rebuilding it from the molecule. On 65 ChemDraw-saved files, moving the structure kept the document in 53 (previously 0); the rest hold abbreviations the editor expands. When edits cannot be written into the original, export lists what will be lost.
 
 ## 2.3.0 — 2026-12-23
 
