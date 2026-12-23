@@ -532,3 +532,24 @@ test('draws with bonds, rings and element keys on the canvas', async ({ page }) 
   expect(text).toContain('O');
   await page.screenshot({ path: '/tmp/drawing.png' });
 });
+
+test('expands a typed group on the atom under the pointer', async ({ page }) => {
+  page.on('dialog', (dialog) => void dialog.accept(dialog.type() === 'prompt' ? 'Boc' : undefined));
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByTestId('browser-new').click();
+  const summary = page.getByTestId('toolbar-summary');
+  await expect(summary).toContainText('0a • 0b');
+  const box = (await page.getByTestId('molecule-canvas').boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.getByRole('button', { name: 'Aromatic six-membered ring', exact: true }).click();
+  await page.mouse.click(x, y);
+  await page.getByRole('button', { name: 'Single bond', exact: true }).click();
+  await page.mouse.click(x, y - 40);
+  await expect(summary).toContainText('7a • 7b');
+  await page.mouse.move(x, y - 80);
+  await page.keyboard.press('Enter');
+  await expect(summary).toContainText('13a • 13b');
+  await page.screenshot({ path: '/tmp/group.png' });
+});
