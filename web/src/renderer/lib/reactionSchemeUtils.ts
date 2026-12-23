@@ -2,11 +2,6 @@ import { ReactionSchemeContext, MechanismStep, MoleculeDto } from '../store/type
 import type { ReactionDiagnostics as ContractReactionDiagnostics } from '../../../../packages/chematic-contract/src/index';
 export type { ReactionDiagnostics, ValidationResult } from '../../../../packages/chematic-contract/src/index';
 
-/**
- * Validation result for reaction scheme
- */
-import type { ValidationResult } from '../../../../packages/chematic-contract/src/index';
-
 type ReactionDiagnostics = ContractReactionDiagnostics;
 
 export interface ReactionCoefficientSuggestion {
@@ -369,57 +364,6 @@ function moleculesMatch(mol1: MoleculeDto, mol2: MoleculeDto): boolean {
 }
 
 /**
- * Validate a reaction scheme for consistency
- * Checks that products of step N match reactants of step N+1
- */
-export function validateReactionScheme(scheme: ReactionSchemeContext): ValidationResult {
-  const issues: string[] = [];
-
-  if (!scheme || scheme.steps.length === 0) {
-    return { valid: false, issues: ['Reaction scheme has no steps'] };
-  }
-
-  // Check each step's products match next step's reactants
-  for (let i = 0; i < scheme.steps.length - 1; i++) {
-    const currentStep = scheme.steps[i];
-    const nextStep = scheme.steps[i + 1];
-
-    if (currentStep.products.length === 0) {
-      issues.push(`Step ${i + 1}: No products defined`);
-      continue;
-    }
-
-    if (nextStep.reactants.length === 0) {
-      issues.push(`Step ${i + 2}: No reactants defined`);
-      continue;
-    }
-
-    // Try to match products to reactants
-    let matched = false;
-    for (const product of currentStep.products) {
-      for (const reactant of nextStep.reactants) {
-        if (moleculesMatch(product, reactant)) {
-          matched = true;
-          break;
-        }
-      }
-      if (matched) break;
-    }
-
-    if (!matched) {
-      issues.push(
-        `Step ${i + 1} → Step ${i + 2}: Products don't match reactants (consider adding reagents)`
-      );
-    }
-  }
-
-  return {
-    valid: issues.length === 0,
-    issues,
-  };
-}
-
-/**
  * Get intermediates between two consecutive steps
  * Returns molecules that are products of step N and reactants of step N+1
  */
@@ -442,40 +386,4 @@ export function getIntermediates(
   }
 
   return intermediates;
-}
-
-/**
- * Get external reagents for a step (reactants not from previous step)
- */
-export function getExternalReagents(
-  step: MechanismStep,
-  previousStep: MechanismStep | null
-): MoleculeDto[] {
-  if (!previousStep) {
-    // First step: all reactants are external
-    return step.reactants;
-  }
-
-  // Filter out intermediates from previous step
-  const intermediates = getIntermediates(previousStep, step);
-  return step.reactants.filter(
-    (reactant) => !intermediates.some((inter) => moleculesMatch(inter, reactant))
-  );
-}
-
-/**
- * Get a human-readable summary of a reaction scheme
- */
-export function getSchemeDescription(scheme: ReactionSchemeContext): string {
-  if (!scheme || scheme.steps.length === 0) {
-    return 'Empty reaction scheme';
-  }
-
-  const steps = scheme.steps.map((step, i) => {
-    const reactantsStr = step.reactants.map((r) => r.atoms[0]?.element || '?').join('/');
-    const productsStr = step.products.map((p) => p.atoms[0]?.element || '?').join('/');
-    return `Step ${i + 1}: ${reactantsStr} → ${productsStr}`;
-  });
-
-  return steps.join(' → ');
 }

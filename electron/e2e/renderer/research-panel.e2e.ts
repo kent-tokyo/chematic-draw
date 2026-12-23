@@ -53,6 +53,6 @@ test.describe('Research panel', () => {
     await expect(page.getByTestId('research-inchi')).not.toHaveText('Unavailable');
     await expect(page.getByTestId('research-inchi')).toContainText('InChI=');
     await expect(page.getByTestId('research-inchikey')).not.toHaveText('Unavailable');
-    await expect(identifiers).toContainText('approximation');
+    await expect(identifiers).toContainText('IUPAC InChI library');
   });
 });

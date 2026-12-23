@@ -1,33 +1,24 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useUIStore } from '../../store/uiStore';
-import { useMoleculeStore } from '../../store/moleculeStore';
-import { executeReaction, SMIRKS_TEMPLATES } from '../../lib/reactions';
 import { useReactionSchemeStore } from '../../store/reactionSchemeStore';
 import { MechanismStep, MoleculeDto, ReactionCondition } from '../../store/types';
-import { exportSchemeAsJSON, importSchemeFromJSON, exportSchemeAsSVG, exportSchemeAsCSV, SchemeFontScale, SchemePageSize, SchemeSvgPreset } from '../../lib/schemeExport';
-import { exportRxn, importRxn, lacksCoordinates, rxnSchemeV2000Losses, rxnV2000Losses } from '../../lib/rxnExport';
-import { assertPublicationLayout } from '../../lib/layoutMetrics';
+import { SchemeFontScale, SchemePageSize, SchemeSvgPreset } from '../../lib/schemeExport';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
-import * as wasmBridge from '../../wasm/wasmBridge';
-import { exportLossMessage, exportLosses } from '../../lib/exportLoss';
 import { parseComponentIds, parseReactionCoefficients } from '../../lib/reactionComponentEditor';
-import { assertReactionDocument } from '../../lib/reactionDocumentGate';
 import { suggestReactionCoefficients } from '../../lib/reactionSchemeUtils';
 import { ReactionExportSection } from './ReactionExportSection';
 import { ReactionExecutor } from './ReactionExecutor';
 import { ReactionAnalysisPanels } from './ReactionAnalysisPanels';
 import { ReactionStepEditor } from './ReactionStepEditor';
 import { ReactionWorkflowNavigator, ReactionWorkflowStage, ReactionWorkflowStageState } from './ReactionWorkflowNavigator';
-import { getElectronApi } from '../../electronApi';
+import { useReactionExecution } from '../../hooks/useReactionExecution';
+import { useReactionFileActions } from '../../hooks/useReactionFileActions';
+import { ReactionStepNavigator } from './ReactionStepNavigator';
 
 export function ReactionPanel() {
   const theme = useUIStore((s) => s.theme);
   const language = useUIStore((s) => s.language);
   const [expandedStepId, setExpandedStepId] = useState<string | null>(null);
-  const [smirlksInput, setSmirlksInput] = useState<string>('');
-  const [multiReactantSmiles, setMultiReactantSmiles] = useState<string>('');
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('carboxylic_acid_to_amide');
-  const [reactionError, setReactionError] = useState<string>('');
   const [status, setStatus] = useState<string>('');
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [svgPreset, setSvgPreset] = useState<SchemeSvgPreset>('journal');
@@ -60,11 +51,6 @@ export function ReactionPanel() {
   const removeStepFromScheme = useReactionSchemeStore((s) => s.removeStep);
   const reorderSteps = useReactionSchemeStore((s) => s.reorderSteps);
   const updateStep = useReactionSchemeStore((s) => s.updateStep);
-  const getCurrentStep = useReactionSchemeStore((s) => s.getCurrentStep);
-  const nextStep = useReactionSchemeStore((s) => s.nextStep);
-  const previousStep = useReactionSchemeStore((s) => s.previousStep);
-  const canGoNext = useReactionSchemeStore((s) => s.canGoNext);
-  const canGoPrevious = useReactionSchemeStore((s) => s.canGoPrevious);
   const atomMappings = useReactionSchemeStore((s) => s.atomMappings);
   const reactionClassification = useReactionSchemeStore((s) => s.reactionClassification);
   const greenMetrics = useReactionSchemeStore((s) => s.greenMetrics);
@@ -243,243 +229,16 @@ export function ReactionPanel() {
     });
   };
 
-  const molecule = useMoleculeStore((s) => s.molecule);
-
-  const handleRunReaction = () => {
-    if (!molecule || molecule.atoms.length === 0) {
-      setReactionError(isJapanese ? '分子が選択されていません' : 'No molecule selected');
-      return;
-    }
-
-    const smirks = smirlksInput || SMIRKS_TEMPLATES[selectedTemplate as keyof typeof SMIRKS_TEMPLATES];
-    if (!smirks) {
-      setReactionError(isJapanese ? 'SMIRKSパターンが指定されていません' : 'No SMIRKS pattern provided');
-      return;
-    }
-
-    const result = executeReaction(molecule, smirks);
-    if (result.status === 'no_match') {
-      setReactionError(isJapanese ? 'SMIRKSパターンはこの分子に一致しませんでした。' : 'SMIRKS pattern did not match this molecule.');
-      return;
-    }
-    if (result.status === 'invalid_reaction') {
-      setReactionError(`${isJapanese ? '無効なSMIRKSパターン' : 'Invalid SMIRKS pattern'}: ${result.message}`);
-      return;
-    }
-    if (result.status === 'unsupported_chemistry') {
-      setReactionError(`${isJapanese ? '未対応の反応' : 'Unsupported reaction'}: ${result.message}`);
-      return;
-    }
-    if (result.status === 'error') {
-      setReactionError(`${isJapanese ? '反応の実行に失敗しました' : 'Reaction execution failed'}: ${result.message}`);
-      return;
-    }
-
-    setReactionError('');
-    addStepToScheme({
-      id: result.step.id,
-      reactants: result.step.reactants,
-      products: result.step.products,
-      arrows: [],
-      mechanismType: 'sn2',
-      conditions: result.step.conditions,
-      arrowType: result.step.arrowType,
-    });
-    setSmirlksInput('');
-  };
-
-  const handleRunMultiReactantReaction = async () => {
-    const reactantSmiles = multiReactantSmiles.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
-    if (reactantSmiles.length < 2 || reactantSmiles.length > 8) {
-      setReactionError(isJapanese ? '反応物SMILESを2〜8行で指定してください。' : 'Enter between 2 and 8 reactant SMILES lines.');
-      return;
-    }
-    const smirks = smirlksInput || SMIRKS_TEMPLATES[selectedTemplate as keyof typeof SMIRKS_TEMPLATES];
-    if (!smirks) {
-      setReactionError(isJapanese ? 'SMIRKSパターンが指定されていません' : 'No SMIRKS pattern provided');
-      return;
-    }
-    try {
-      const reactants = await Promise.all(reactantSmiles.map(async (smiles) => await runAnalysisInWorker('parse', undefined, undefined, undefined, smiles) as MoleculeDto));
-      const result = wasmBridge.runReactantsMulti(reactants, smirks);
-      if (result.status === 'no_match') {
-        setReactionError(isJapanese ? '複数反応物にSMIRKSパターンが一致しませんでした。' : 'SMIRKS pattern did not match the reactant set.');
-        return;
-      }
-      if (result.status !== 'applied') {
-        setReactionError(`${isJapanese ? '複数反応物の実行に失敗しました' : 'Multi-reactant execution failed'}: ${result.status === 'error' ? result.message : result.message}`);
-        return;
-      }
-      addStepToScheme({
-        id: `reaction-multi-${Date.now()}`,
-        reactants,
-        products: result.products,
-        arrows: [],
-        mechanismType: 'sn2',
-        conditions: {},
-        arrowType: 'single',
-      });
-      setReactionError('');
-      setStatus(isJapanese ? `複数反応物から${result.products.length}件の生成物を追加しました。` : `Added ${result.products.length} product(s) from ${reactants.length} reactants.`);
-    } catch (error) {
-      setReactionError(`${isJapanese ? '反応物SMILESが不正です' : 'Invalid reactant SMILES'}: ${(error as Error).message}`);
-    }
-  };
+  const {
+    smirlksInput, setSmirlksInput, multiReactantSmiles, setMultiReactantSmiles,
+    selectedTemplate, setSelectedTemplate, reactionError,
+    handleRunReaction, handleRunMultiReactantReaction,
+  } = useReactionExecution({ isJapanese, addStepToScheme, setStatus });
+  const { handleExportJSON, handleExportSVG, handleExportPDF, handleExportCSV, handleExportRXN, handleImportJSON } = useReactionFileActions({
+    scheme, schemeLayout, svgPreset, pageSize, fontScale, isJapanese, setStatus, loadScheme, fileInputRef,
+  });
 
   const isDark = theme === 'dark';
-
-  // Scheme is created by the effect above on first mount; nothing to render
-  // for the one tick before it exists.
-  if (!scheme) return null;
-
-  // Download helper function
-  const downloadFile = (content: string, filename: string, type: string) => {
-    const blob = new Blob([content], { type });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  // Export/Import handlers.
-  const handleExportJSON = () => {
-    try {
-      assertReactionDocument(scheme);
-      const json = exportSchemeAsJSON(
-        scheme,
-        useReactionSchemeStore.getState().atomMappings,
-        useReactionSchemeStore.getState().reactionClassification,
-        useReactionSchemeStore.getState().greenMetrics
-      );
-      downloadFile(json, `${scheme.title || 'scheme'}_export.json`, 'application/json');
-      setStatus(isJapanese ? 'JSONとして出力しました' : 'Exported as JSON');
-    } catch (error) {
-      setStatus(isJapanese ? `JSON出力を停止しました: ${(error as Error).message}` : `JSON export blocked: ${(error as Error).message}`);
-    }
-  };
-
-  const handleExportSVG = () => {
-    if (!schemeLayout) return;
-    try {
-      assertPublicationLayout(schemeLayout);
-      const svg = exportSchemeAsSVG(
-        scheme,
-        schemeLayout,
-        useReactionSchemeStore.getState().atomMappings,
-        useReactionSchemeStore.getState().greenMetrics,
-        { preset: svgPreset, pageSize, fontScale }
-      );
-      downloadFile(svg, `${scheme.title || 'scheme'}_diagram.svg`, 'image/svg+xml');
-      setStatus(isJapanese ? 'SVGとして出力しました' : 'Exported as SVG');
-    } catch (error) {
-      setStatus(isJapanese ? `SVG出力を停止しました: ${(error as Error).message}` : `SVG export blocked: ${(error as Error).message}`);
-    }
-  };
-
-  const handleExportPDF = async () => {
-    const api = getElectronApi();
-    if (!api) {
-      setStatus(isJapanese ? 'PDF出力はElectronアプリで利用できます' : 'PDF export is available in the Electron app');
-      return;
-    }
-    const result = await api.fileSaveDialog(`${scheme.title || 'scheme'}_publication.pdf`);
-    if (result.canceled || !result.filePath) return;
-    try {
-      if (!schemeLayout) throw new Error('Reaction layout is not ready');
-      assertPublicationLayout(schemeLayout);
-      const svg = exportSchemeAsSVG(
-        scheme,
-        schemeLayout,
-        useReactionSchemeStore.getState().atomMappings,
-        useReactionSchemeStore.getState().greenMetrics,
-        { preset: svgPreset, pageSize, fontScale }
-      );
-      const writeResult = await api.exportPdf(result.filePath, svg);
-      setStatus(writeResult.success
-        ? (isJapanese ? '出版用PDFとして出力しました' : 'Exported publication PDF')
-        : `${isJapanese ? 'PDF出力に失敗しました' : 'PDF export failed'}: ${writeResult.error ?? 'Unknown error'}`);
-    } catch (error) {
-      setStatus(`${isJapanese ? 'PDF出力を停止しました' : 'PDF export blocked'}: ${(error as Error).message}`);
-    }
-  };
-
-  const handleExportCSV = () => {
-    const csv = exportSchemeAsCSV(
-      scheme,
-      useReactionSchemeStore.getState().reactionClassification,
-      useReactionSchemeStore.getState().greenMetrics
-    );
-    downloadFile(csv, `${scheme.title || 'scheme'}_report.csv`, 'text/csv');
-    setStatus(isJapanese ? 'CSVとして出力しました' : 'Exported as CSV');
-  };
-
-  const handleExportRXN = () => {
-    const step = scheme.steps[0];
-    const reactants = scheme.steps.flatMap((currentStep) => currentStep.reactants);
-    const products = scheme.steps.length === 1 ? scheme.steps[0].products : [];
-    const stepLosses = rxnSchemeV2000Losses(scheme.steps.length);
-    if (stepLosses.length > 0) {
-      setStatus(stepLosses[0].message);
-      return;
-    }
-    const semanticLosses = rxnV2000Losses({
-      reactants,
-      products,
-      agents: step.agents,
-      reactantCoefficients: step.reactantCoefficients,
-      productCoefficients: step.productCoefficients,
-    });
-    if (semanticLosses.length > 0) {
-      setStatus(semanticLosses.map((loss) => loss.message).join(' '));
-      return;
-    }
-    const losses = [...reactants, ...products].flatMap((molecule) => exportLosses(molecule, 'rxn-v2000'));
-    if (losses.length > 0 && !window.confirm(exportLossMessage(`${scheme.title || 'reaction'}_export.rxn`, losses))) {
-      setStatus(isJapanese ? 'RXN出力をキャンセルしました' : 'RXN export cancelled');
-      return;
-    }
-    const rxn = exportRxn({ reactants, products }, wasmBridge.toMolV2000);
-    downloadFile(rxn, `${scheme.title || 'reaction'}_export.rxn`, 'chemical/x-mdl-rxn');
-    setStatus(isJapanese ? 'RXN V2000として出力しました' : 'Exported as RXN V2000');
-  };
-
-  const handleImportJSON = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      const text = await file.text();
-      const importedScheme = file.name.toLowerCase().endsWith('.rxn')
-        ? (() => {
-          const rxn = importRxn(text, (block) => {
-            const molecule = wasmBridge.parseMolecule(block);
-            return lacksCoordinates(molecule) ? wasmBridge.cleanLayout(molecule) : molecule;
-          });
-          return {
-            id: `scheme-${Date.now()}`,
-            title: file.name.replace(/\.rxn$/i, ''),
-            description: 'Imported from RXN V2000',
-            steps: [{ id: `step-${Date.now()}`, reactants: rxn.reactants, products: rxn.products, arrows: [], mechanismType: 'sn2' as const, conditions: {}, arrowType: 'single' as const }],
-            currentStepIndex: 0,
-            viewMode: 'step' as const,
-          };
-        })()
-        : importSchemeFromJSON(text);
-      if (importedScheme) {
-        loadScheme(importedScheme);
-        setStatus(`${isJapanese ? 'スキームを読み込みました' : 'Imported scheme'}: ${importedScheme.title}`);
-      } else {
-        setStatus(isJapanese ? 'JSONの読み込みに失敗しました' : 'Failed to import JSON');
-      }
-    } catch {
-      setStatus(isJapanese ? 'ファイルの読み込み中にエラーが発生しました' : 'Error reading file');
-    }
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
 
   return (
     <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -557,101 +316,13 @@ export function ReactionPanel() {
         />
       </div>
 
-      {/* Multi-Step Scheme Navigation */}
       {scheme.steps.length > 0 && (
-        <div data-workflow-stage="mechanism" style={{
-          padding: '12px',
-          backgroundColor: theme === 'dark' ? '#1e2a3a' : '#f5f9ff',
-          border: `1px solid ${theme === 'dark' ? '#2a4a7a' : '#90caf9'}`,
-          borderRadius: '6px',
-          marginBottom: '12px',
-        }}>
-          {/* Step Counter and Navigation */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '12px',
-          }}>
-            <div style={{
-              fontSize: '12px',
-              fontWeight: 'bold',
-              color: theme === 'dark' ? '#90caf9' : '#1976d2',
-            }}>
-              Step {scheme.currentStepIndex + 1} of {scheme.steps.length}
-            </div>
-            <div style={{ display: 'flex', gap: '4px' }}>
-              <button
-                onClick={() => previousStep()}
-                disabled={!canGoPrevious()}
-                style={{
-                  padding: '4px 8px',
-                  backgroundColor: canGoPrevious() ? accentColor : '#999',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '3px',
-                  cursor: canGoPrevious() ? 'pointer' : 'not-allowed',
-                  fontSize: '10px',
-                }}
-              >
-                ← Prev
-              </button>
-
-              <button
-                onClick={() => nextStep()}
-                disabled={!canGoNext()}
-                style={{
-                  padding: '4px 8px',
-                  backgroundColor: canGoNext() ? accentColor : '#999',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '3px',
-                  cursor: canGoNext() ? 'pointer' : 'not-allowed',
-                  fontSize: '10px',
-                }}
-              >
-                Next →
-              </button>
-            </div>
-          </div>
-
-          {/* Current Step Details */}
-          {getCurrentStep() && (
-            <div style={{
-              fontSize: '10px',
-              color: labelColor,
-              marginBottom: '8px',
-              borderTop: `1px solid ${borderColor}`,
-              paddingTop: '8px',
-            }}>
-              <div style={{ marginBottom: '4px', fontWeight: 'bold' }}>
-                Reactants: {getCurrentStep()!.reactants.length}
-              </div>
-              <div style={{ marginBottom: '8px' }}>
-                {getCurrentStep()!.reactants.map((r, i) => (
-                  <div key={i} style={{ fontSize: '9px', color: labelColor }}>
-                    • {r.atoms.length > 0 ? r.atoms.map((a) => a.element).join('') : '(unknown)'}
-                  </div>
-                ))}
-              </div>
-
-              <div style={{ marginBottom: '4px', fontWeight: 'bold' }}>
-                Products: {getCurrentStep()!.products.length}
-              </div>
-              <div style={{ marginBottom: '8px' }}>
-                {getCurrentStep()!.products.map((p, i) => (
-                  <div key={i} style={{ fontSize: '9px', color: labelColor }}>
-                    • {p.atoms.length > 0 ? p.atoms.map((a) => a.element).join('') : '(unknown)'}
-                  </div>
-                ))}
-              </div>
-
-              <div style={{ marginBottom: '4px', fontWeight: 'bold' }}>
-                Mechanism Arrows: {getCurrentStep()!.arrows.length}
-              </div>
-            </div>
-          )}
-        </div>
+        <ReactionStepNavigator
+          theme={theme}
+          accentColor={accentColor}
+          labelColor={labelColor}
+          borderColor={borderColor}
+        />
       )}
 
       <ReactionAnalysisPanels

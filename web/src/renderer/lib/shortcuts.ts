@@ -28,6 +28,9 @@ export function validateShortcutBindings(bindings: Partial<Record<ShortcutAction
   }
   return null;
 }
+export function isMacPlatform(): boolean {
+  return typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC');
+}
 export function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const contentEditable = target.getAttribute('contenteditable');
@@ -40,14 +43,14 @@ export function matchesShortcut(event: KeyboardEvent, shortcut: string): boolean
   // Accept both physical modifier conventions for `primary`. This keeps
   // Ctrl-based automation and existing cross-platform workflows working on
   // macOS while displaying Cmd in the UI there.
-  const isMac = navigator.platform.toUpperCase().includes('MAC');
+  const isMac = isMacPlatform();
   const primary = isMac ? event.metaKey || event.ctrlKey : event.ctrlKey;
   if (parts.includes('primary') ? !primary : event.ctrlKey !== parts.includes('ctrl') || event.metaKey !== parts.includes('cmd')) return false;
   if (event.shiftKey !== parts.includes('shift') || event.altKey !== parts.includes('alt')) return false;
   const eventKey = event.key.toLowerCase() === ' ' ? 'space' : event.key.toLowerCase(); return eventKey === key || (key === 'escape' && eventKey === 'esc');
 }
 export function displayShortcut(value: string): string {
-  const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC');
+  const isMac = isMacPlatform();
   return value.split('+').map((part) => part === 'primary' ? (isMac ? 'Cmd' : 'Ctrl') : part === 'shift' ? 'Shift' : part === 'alt' ? (isMac ? 'Option' : 'Alt') : part === 'escape' ? 'Esc' : part.length === 1 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1)).join('+');
 }
 

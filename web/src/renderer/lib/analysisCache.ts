@@ -32,11 +32,6 @@ export function getExtendedPropertiesCached(molecule: MoleculeDto): ExtendedProp
   return cached(extendedPropertiesCache, key, () => wasmBridge.getExtendedProperties(molecule));
 }
 
-export function getIupacNameCached(molecule: MoleculeDto): string {
-  const key = moleculeStructureKey(molecule);
-  return cached(iupacCache, key, () => wasmBridge.getIupacName(molecule));
-}
-
 export function getIdentifiersCached(molecule: MoleculeDto): { inchi: string; inchikey: string } {
   const key = moleculeStructureKey(molecule);
   return cached(identifiersCache, key, () => {

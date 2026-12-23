@@ -125,15 +125,3 @@ export function getLabelPosition(
 
   return { x: finalX, y: finalY, angle };
 }
-
-export function getLabelDimensions(
-  text: string,
-  fontSize: number = 11
-): { width: number; height: number } {
-  // Simple estimation: text.length * fontSize * 0.6 for proportional fonts
-  // This is approximate; actual measurement happens in canvas
-  const estimatedWidth = Math.max(text.length * fontSize * 0.55, fontSize * 1.5);
-  const estimatedHeight = fontSize + 4; // font size + padding
-
-  return { width: estimatedWidth, height: estimatedHeight };
-}

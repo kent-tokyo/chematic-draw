@@ -176,28 +176,3 @@ export function calculateBondedAtomPosition(
     y: from.y + bondLength * Math.sin(rad),
   };
 }
-
-/**
- * Find all atoms connected to a given atom (BFS).
- */
-export function getConnectedComponent(molecule: MoleculeDto, atomId: number): Set<number> {
-  const visited = new Set<number>();
-  const queue = [atomId];
-  let queueIndex = 0;
-
-  while (queueIndex < queue.length) {
-    const current = queue[queueIndex++];
-    if (visited.has(current)) continue;
-    visited.add(current);
-
-    for (const bond of molecule.bonds) {
-      if (bond.from === current && !visited.has(bond.to)) {
-        queue.push(bond.to);
-      } else if (bond.to === current && !visited.has(bond.from)) {
-        queue.push(bond.from);
-      }
-    }
-  }
-
-  return visited;
-}

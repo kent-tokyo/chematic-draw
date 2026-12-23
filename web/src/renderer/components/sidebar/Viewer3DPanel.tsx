@@ -5,6 +5,7 @@ import * as wasmBridge from '../../wasm/wasmBridge';
 import { Coords3dDto } from '../../wasm/wasmBridge';
 import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { formatCoordsAsXyz } from '../../lib/xyzExport';
+import { downloadFile } from '../../lib/download';
 
 interface Viewer3dState {
   angleX: number;
@@ -220,13 +221,7 @@ export function Viewer3DPanel() {
   const handleExportXyz = () => {
     if (!displayCoords3d) return;
     const xyz = formatCoordsAsXyz(displayCoords3d);
-    const blob = new Blob([xyz], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'molecule_3d.xyz';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadFile('molecule_3d.xyz', xyz, 'text/plain');
   };
 
   return (

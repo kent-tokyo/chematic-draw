@@ -151,12 +151,25 @@ export function editCdxmlDocumentJson(text: string, edit: unknown): string {
   return wasmModule.edit_cdxml_document_json(text, JSON.stringify(edit));
 }
 
+/**
+ * The WASM DTO carries atoms and bonds only. Page annotations (CDXML text and
+ * arrows) and SDF data fields belong to the document, so an operation that
+ * rebuilds the structure must carry them over.
+ */
+function keepDocumentFields(source: MoleculeDto, result: MoleculeDto): MoleculeDto {
+  return {
+    ...result,
+    ...(source.drawing !== undefined && { drawing: source.drawing }),
+    ...(source.sdf_fields !== undefined && { sdf_fields: source.sdf_fields }),
+  };
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout and Structure Analysis
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function cleanLayout(mol: MoleculeDto): MoleculeDto {
-  return wasmModule.clean_layout(mol) as MoleculeDto;
+  return keepDocumentFields(mol, wasmModule.clean_layout(mol) as MoleculeDto);
 }
 
 export function getProperties(mol: MoleculeDto): PropertiesDto {
@@ -180,7 +193,7 @@ export function smarts(mol: MoleculeDto, pattern: string): number[] {
  * Standardize molecule: neutralize charges, remove explicit H, apply canonical tautomer.
  */
 export function standardizeMolecule(mol: MoleculeDto): MoleculeDto {
-  return wasmModule.standardize_molecule(mol) as MoleculeDto;
+  return keepDocumentFields(mol, wasmModule.standardize_molecule(mol) as MoleculeDto);
 }
 
 /**
@@ -209,7 +222,7 @@ export function preserveMoleculeIdentity(sourceMolecule: MoleculeDto, result: Mo
   const sourceBondByEndpoints = new Map(sourceMolecule.bonds.map((bond) => [
     [Math.min(bond.from, bond.to), Math.max(bond.from, bond.to)].join(':'), bond,
   ]));
-  return {
+  return keepDocumentFields(sourceMolecule, {
     atoms: result.atoms.map((atom, index) => {
       const source = sourceAtoms[index];
       return {
@@ -226,7 +239,7 @@ export function preserveMoleculeIdentity(sourceMolecule: MoleculeDto, result: Mo
       const source = sourceBondByEndpoints.get([Math.min(from, to), Math.max(from, to)].join(':'));
       return { ...bond, id: source?.id ?? bond.id, from, to, selected: source?.selected };
     }),
-  };
+  });
 }
 
 export function invertStereocenter(mol: MoleculeDto, atomId: number): MoleculeDto {
