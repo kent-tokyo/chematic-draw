@@ -5,10 +5,17 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.7.0 — 2026-12-23
+
 ### Added
 
 - The app starts without a network after the first visit. PDF export works
   offline once it has been used online.
+
+### Changed
+
+- Zooming and panning large documents is faster: with 5,000 atoms the 95th
+  percentile frame time went from 33 ms to 17 ms (headless Chromium).
 
 ## 2.6.0 — 2026-12-23
 
