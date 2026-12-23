@@ -9,6 +9,7 @@ import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { BOND_STEREO } from '../../../../../packages/chematic-contract/src/index';
 import { FunctionalGroupsSection, ValidationSection, SmartsSection } from '../inspector/InspectorSections';
 import { QueryEditorSection } from '../inspector/QueryEditorSection';
+import { RepeatUnitSection } from '../inspector/RepeatUnitSection';
 
 export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 'query' | 'stereo' }) {
   const theme = useUIStore((s) => s.theme);
@@ -191,6 +192,7 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
         <div style={{ color: labelColor, fontSize: '12px', textAlign: 'center', padding: '20px 0' }}>
           {language === 'ja' ? '原子または結合を選択して検査' : 'Select an atom or bond to inspect'}
         </div>
+        <RepeatUnitSection language={language} textColor={textColor} labelColor={labelColor} />
         <FunctionalGroupsSection bgColor={bgColor} labelColor={labelColor} textColor={textColor} language={language} functionalGroups={visibleFunctionalGroups} />
         <ValidationSection bgColor={bgColor} labelColor={labelColor} textColor={textColor} language={language} validationErrors={visibleValidation.errors} validationWarnings={visibleValidation.warnings} />
       </div>
@@ -200,6 +202,7 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       {queryLink}
+      <RepeatUnitSection language={language} textColor={textColor} labelColor={labelColor} />
       {selectedAtom && (
         <>
           <div>

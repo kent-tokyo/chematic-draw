@@ -2,6 +2,7 @@
 
 use super::{MoleculeDto, dto_to_chem, dto_to_coords};
 use chematic::depict::{LabelColors, Layout, Point, RenderOptions, render_svg_with_label_colors};
+use serde::Deserialize;
 use wasm_bindgen::prelude::*;
 
 /// Font size, in SVG units, that the renderer gives atom labels.
@@ -40,9 +41,174 @@ fn median_bond_length(dto: &MoleculeDto) -> Option<f64> {
     lengths.get(lengths.len() / 2).copied()
 }
 
+/// A structural repeating unit, read beside the molecule: only figures need it.
+#[derive(Default, Deserialize)]
+struct UnitDto {
+    atoms: Vec<u32>,
+    label: String,
+}
+
+#[derive(Deserialize)]
+struct UnitsDto {
+    #[serde(default)]
+    sru: Vec<UnitDto>,
+}
+
+fn units_of(mol_json: &JsValue) -> Vec<UnitDto> {
+    serde_wasm_bindgen::from_value::<UnitsDto>(mol_json.clone()).map_or_else(|_| Vec::new(), |d| d.sru)
+}
+
+type Line = [(f64, f64); 4];
+
+/// The unit's brackets (tick, end, end, tick) and label position, in the
+/// molecule's coordinates. The same geometry as `lib/sru.ts`.
+fn unit_brackets(dto: &MoleculeDto, unit: &UnitDto) -> Option<(Vec<Line>, (f64, f64))> {
+    let coords = dto_to_coords(dto);
+    let at = |id: u32| dto.atoms.iter().position(|a| a.id == id).map(|i| coords[i]);
+    let members: Vec<u32> = unit.atoms.iter().copied().filter(|id| at(*id).is_some()).collect();
+    if members.is_empty() {
+        return None;
+    }
+    let length = median_bond_length(dto).unwrap_or(40.0);
+    let (half, tick) = (length * 0.45, length * 0.15);
+    let crossing: Vec<_> = dto
+        .bonds
+        .iter()
+        .filter(|b| members.contains(&b.from) != members.contains(&b.to))
+        .filter_map(|b| {
+            let (inside, outside) = if members.contains(&b.from) { (b.from, b.to) } else { (b.to, b.from) };
+            Some((at(inside)?, at(outside)?))
+        })
+        .collect();
+    let lines: Vec<Line> = if crossing.len() == 2 {
+        crossing
+            .iter()
+            .map(|&(i, o)| {
+                let size = (i.0 - o.0).hypot(i.1 - o.1).max(f64::EPSILON);
+                let inward = ((i.0 - o.0) / size, (i.1 - o.1) / size);
+                let middle = ((i.0 + o.0) / 2.0, (i.1 + o.1) / 2.0);
+                let a = (middle.0 - inward.1 * half, middle.1 + inward.0 * half);
+                let b = (middle.0 + inward.1 * half, middle.1 - inward.0 * half);
+                let turn = |p: (f64, f64)| (p.0 + inward.0 * tick, p.1 + inward.1 * tick);
+                [turn(a), a, b, turn(b)]
+            })
+            .collect()
+    } else {
+        let points: Vec<(f64, f64)> = members.iter().filter_map(|id| at(*id)).collect();
+        let bound = |pick: fn(f64, f64) -> f64, of: fn(&(f64, f64)) -> f64| {
+            points.iter().map(of).reduce(pick).unwrap_or(0.0)
+        };
+        let (left, right) = (bound(f64::min, |p| p.0), bound(f64::max, |p| p.0));
+        let (low, high) = (bound(f64::min, |p| p.1), bound(f64::max, |p| p.1));
+        let (middle, tall) = ((low + high) / 2.0, (high - low) / 2.0 + half);
+        [(left - half, 1.0), (right + half, -1.0)]
+            .iter()
+            .map(|&(x, inward): &(f64, f64)| {
+                [
+                    (x + inward * tick, middle - tall),
+                    (x, middle - tall),
+                    (x, middle + tall),
+                    (x + inward * tick, middle + tall),
+                ]
+            })
+            .collect()
+    };
+    let right = *lines
+        .iter()
+        .max_by(|a, b| (a[1].0 + a[2].0).total_cmp(&(b[1].0 + b[2].0)))?;
+    let lower = if right[1].1 > right[2].1 { right[1] } else { right[2] };
+    Some((lines, (lower.0 + tick, lower.1)))
+}
+
+/// Draws the repeating units over a depiction whose coordinates are the
+/// molecule's times `scale`, widening the page to hold them.
+fn with_units(svg: String, dto: &MoleculeDto, units: &[UnitDto], scale: f64) -> String {
+    let mut drawn = String::new();
+    let mut points = Vec::new();
+    for unit in units {
+        let Some((lines, label)) = unit_brackets(dto, unit) else {
+            continue;
+        };
+        for line in lines {
+            let path: Vec<String> = line
+                .iter()
+                .map(|p| format!("{:.2},{:.2}", p.0 * scale, p.1 * scale))
+                .collect();
+            drawn.push_str(&format!(
+                "<polyline points=\"{}\" fill=\"none\" stroke=\"#000000\" stroke-width=\"1.5\"/>\n",
+                path.join(" ")
+            ));
+            points.extend(line.iter().map(|p| (p.0 * scale, p.1 * scale)));
+        }
+        let (x, y) = (label.0 * scale, label.1 * scale);
+        let text = unit.label.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+        drawn.push_str(&format!(
+            "<text x=\"{x:.2}\" y=\"{y:.2}\" font-family=\"sans-serif\" font-size=\"{LABEL_UNITS}\" font-style=\"italic\" dominant-baseline=\"central\">{text}</text>\n"
+        ));
+        let wide = LABEL_UNITS * 0.6 * unit.label.chars().count() as f64;
+        points.extend([(x + wide, y - LABEL_UNITS), (x + wide, y + LABEL_UNITS)]);
+    }
+    if points.is_empty() {
+        return svg;
+    }
+    let mut lines: Vec<String> = svg.lines().map(str::to_string).collect();
+    include_in_view(&mut lines, &points);
+    let svg = lines.join("\n");
+    match svg.rfind("</svg>") {
+        Some(end) => format!("{}{drawn}{}", &svg[..end], &svg[end..]),
+        None => svg,
+    }
+}
+
+/// Grows the view box, and the page background with it, to hold `points`.
+fn include_in_view(lines: &mut [String], points: &[(f64, f64)]) {
+    let Some(root) = lines.iter().position(|line| line.trim_start().starts_with("<svg")) else {
+        return;
+    };
+    let parts: Vec<f64> = attribute(&lines[root], "viewBox")
+        .unwrap_or("")
+        .split_whitespace()
+        .filter_map(|v| v.parse().ok())
+        .collect();
+    let [x, y, width, height] = parts[..] else {
+        return;
+    };
+    let (mut left, mut top, mut right, mut bottom) = (x, y, x + width, y + height);
+    for &(px, py) in points {
+        left = left.min(px - 4.0);
+        top = top.min(py - 4.0);
+        right = right.max(px + 4.0);
+        bottom = bottom.max(py + 4.0);
+    }
+    let (wide, tall) = (right - left, bottom - top);
+    let view = format!("{left:.2} {top:.2} {wide:.2} {tall:.2}");
+    let mut tag = with_attribute(&lines[root], "viewBox", &view);
+    for (name, old, new) in [("width", width, wide), ("height", height, tall)] {
+        if let Some(shown) = attribute(&tag, name).and_then(|v| v.parse::<f64>().ok()) {
+            tag = with_attribute(&tag, name, &format!("{:.2}", shown * new / old));
+        }
+    }
+    lines[root] = tag;
+    if let Some(background) = lines.get_mut(root + 1)
+        && background.trim_start().starts_with("<rect")
+    {
+        let mut moved = background.clone();
+        for (name, value) in [("x", left), ("y", top), ("width", wide), ("height", tall)] {
+            moved = with_attribute(&moved, name, &format!("{value:.2}"));
+        }
+        *background = moved;
+    }
+}
+
 /// Aromatic rings are drawn with alternating double bonds, and element colours
 /// go on the letters only.
-fn render(dto: &MoleculeDto, scale: f64, padding: f64, black: bool) -> Result<String, JsValue> {
+fn render(
+    dto: &MoleculeDto,
+    units: &[UnitDto],
+    scale: f64,
+    padding: f64,
+    black: bool,
+) -> Result<String, JsValue> {
     let molecule = dto_to_chem(dto)?;
     let layout = Layout {
         coords: dto_to_coords(dto)
@@ -65,7 +231,8 @@ fn render(dto: &MoleculeDto, scale: f64, padding: f64, black: bool) -> Result<St
         }
     }
     let svg = render_svg_with_label_colors(&molecule, &layout, &options, &labels);
-    Ok(hydrogens_outward(&svg, &left_end_atoms(dto, scale)))
+    let svg = hydrogens_outward(&svg, &left_end_atoms(dto, scale));
+    Ok(with_units(svg, dto, units, scale))
 }
 
 /// Positions of chain ends whose only bond leaves to the right: their
@@ -253,7 +420,7 @@ fn journal_finish(svg: &str, style: &JournalStyle, units_per_bond: f64) -> Strin
 pub fn to_svg(mol_json: &JsValue) -> Result<String, JsValue> {
     let dto: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
-    render(&dto, 1.0, 20.0, false)
+    render(&dto, &units_of(mol_json), 1.0, 20.0, false)
 }
 
 /// The depiction with the ACS Document 1996 drawing settings, in black.
@@ -273,7 +440,7 @@ fn journal_svg(mol_json: &JsValue, style: &JournalStyle) -> Result<String, JsVal
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
     let units = LABEL_UNITS * style.bond / style.label;
     let scale = median_bond_length(&dto).map_or(1.0, |length| units / length);
-    Ok(journal_finish(&render(&dto, scale, 10.0, true)?, style, units))
+    Ok(journal_finish(&render(&dto, &units_of(mol_json), scale, 10.0, true)?, style, units))
 }
 
 #[cfg(test)]

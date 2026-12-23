@@ -33,6 +33,8 @@ interface MoleculeStore {
   addDrawingText: (item: Omit<DrawingText, 'id'>) => void;
   addDrawingArrow: (item: Omit<DrawingArrow, 'id'>) => void;
   addDrawingBracket: (item: Omit<DrawingBracket, 'id'>) => void;
+  addSru: (atoms: number[], label: string) => void;
+  removeSru: (id: string) => void;
   removeDrawingItem: (id: string) => void;
 
   // Selection
@@ -160,6 +162,10 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
         bonds: state.molecule.bonds.filter(
           (b) => b.from !== id && b.to !== id
         ),
+        // Ids are reused, so a unit must forget an atom when it goes.
+        ...(state.molecule.sru && { sru: state.molecule.sru
+          .map((unit) => ({ ...unit, atoms: unit.atoms.filter((atom) => atom !== id) }))
+          .filter((unit) => unit.atoms.length > 0) }),
       }),
     }));
   },
@@ -201,6 +207,16 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
       }),
     }));
   },
+
+  addSru: (atoms, label) => set((state) => {
+    const sru = state.molecule.sru ?? [];
+    const next = sru.reduce((max, unit) => Math.max(max, Number(unit.id.slice(4)) || 0), 0) + 1;
+    return { molecule: { ...state.molecule, sru: [...sru, { id: `sru-${next}`, atoms, label, connect: 'ht' }] } };
+  }),
+
+  removeSru: (id) => set((state) => ({
+    molecule: { ...state.molecule, sru: (state.molecule.sru ?? []).filter((unit) => unit.id !== id) },
+  })),
 
   addDrawingText: (item) => set((state) => {
     const drawing = drawingOrEmpty(state.molecule);
