@@ -14,3 +14,7 @@ updates:
     groups:
       npm:
         update-types: [minor, patch]
+    # Each pull request costs a full CI run. Major versions are upgraded by hand.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
