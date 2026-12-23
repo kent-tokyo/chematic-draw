@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MoleculeDto } from '../renderer/store/types';
 import { writeKet } from '../renderer/lib/ket';
 import { parsePastedContent } from '../renderer/lib/clipboard';
@@ -83,7 +83,8 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
   const scheme = useReactionSchemeStore((state) => state.scheme);
   const loadScheme = useReactionSchemeStore((state) => state.loadScheme);
   const clearScheme = useReactionSchemeStore((state) => state.clearScheme);
-  const fingerprint = documentFingerprint(molecule, scheme);
+  // Serializing a large molecule takes milliseconds; panning re-renders must not repeat it.
+  const fingerprint = useMemo(() => documentFingerprint(molecule, scheme), [molecule, scheme]);
   const currentFingerprint = useRef(fingerprint);
   const initialFingerprint = useRef(fingerprint);
   useLayoutEffect(() => { currentFingerprint.current = fingerprint; }, [fingerprint]);
