@@ -5,6 +5,12 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Changed
+
+- Saving as KET keeps what the editor does not draw: separate molecules,
+  enhanced stereo labels (ABS, AND, OR), S-groups, query atoms and bonds, and
+  other objects such as plus signs and images.
+
 ## 2.2.1 — 2026-12-23
 
 ### Fixed

@@ -33,6 +33,13 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
     losses.push({ code: 'drawing', message: `${lostDrawing} drawing annotation${lostDrawing === 1 ? '' : 's'} can only be preserved in a session bundle.` });
   }
 
+  const ketOnly = (molecule.ket?.sgroups.length ?? 0)
+    + molecule.atoms.filter((atom) => atom.ket?.stereoLabel !== undefined || atom.ket?.type !== undefined || atom.ket?.queryProperties !== undefined).length
+    + molecule.bonds.filter((bond) => bond.ket?.type !== undefined).length;
+  if (ketOnly > 0 && format !== 'ket') {
+    losses.push({ code: 'unsupported-format', message: 'S-groups, enhanced stereo labels and query features from KET can only be saved as KET or in a session bundle.' });
+  }
+
   const fieldCount = molecule.sdf_fields?.length ?? 0;
   if (fieldCount > 0 && format !== 'sdf') {
     losses.push({ code: 'sdf-data', message: `${fieldCount} SDF data field${fieldCount === 1 ? '' : 's'} can only be saved as SDF or in a session bundle.` });

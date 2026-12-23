@@ -32,11 +32,14 @@ function stableMoleculeJson(molecule: MoleculeDto): string {
       // Only present when set, so bundles written before labels existed keep their hash.
       ...(atom.wildcard_label ? { wildcard_label: atom.wildcard_label } : {}),
       ...(atom.radical ? { radical: atom.radical } : {}),
+      ...(atom.ket ? { ket: atom.ket } : {}),
+      ...(atom.ket_node === undefined ? {} : { ket_node: atom.ket_node }),
       x: atom.x, y: atom.y,
     })),
-    bonds: molecule.bonds.map((bond) => ({ from: bond.from, id: bond.id, order: bond.order, stereo: bond.stereo, to: bond.to })),
+    bonds: molecule.bonds.map((bond) => ({ from: bond.from, id: bond.id, order: bond.order, stereo: bond.stereo, to: bond.to, ...(bond.either ? { either: true } : {}), ...(bond.ket ? { ket: bond.ket } : {}) })),
     ...(molecule.drawing === undefined ? {} : { drawing: molecule.drawing }),
     ...(molecule.sdf_fields === undefined ? {} : { sdf_fields: molecule.sdf_fields }),
+    ...(molecule.ket === undefined ? {} : { ket: molecule.ket }),
   });
 }
 

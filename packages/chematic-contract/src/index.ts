@@ -1,13 +1,19 @@
 /** Electron-free public data contract. Keep this file dependency-free. */
-export interface MoleculeAtom { id: number; element: string; x: number; y: number; charge: number; atom_map: number; isotope?: number; hydrogen_count?: number; radical?: number; wildcard?: boolean; wildcard_label?: string | null; display_label?: string | null; selected?: boolean; }
+export interface MoleculeAtom { id: number; element: string; x: number; y: number; charge: number; atom_map: number; isotope?: number; hydrogen_count?: number; radical?: number; wildcard?: boolean; wildcard_label?: string | null; display_label?: string | null; selected?: boolean;
+  /** KET data the editor does not interpret (stereo label, query properties), and the KET molecule the atom came from. */
+  ket?: Record<string, unknown>; ket_node?: number; }
 export const BOND_STEREO = { None: 0, WedgeUp: 1, WedgeDown: 2 } as const;
-export interface MoleculeBond { id: number; from: number; to: number; order: number; stereo: number; either?: boolean; selected?: boolean; }
+export interface MoleculeBond { id: number; from: number; to: number; order: number; stereo: number; either?: boolean; selected?: boolean;
+  /** KET bond type or data the editor does not interpret. */
+  ket?: Record<string, unknown>; }
 export interface DrawingText { id: string; x: number; y: number; text: string; }
 export interface DrawingArrow { id: string; x1: number; y1: number; x2: number; y2: number; kind: 'forward' | 'equilibrium' | 'retro'; }
 export interface DrawingBracket { id: string; x1: number; y1: number; x2: number; y2: number; }
 export interface MoleculeDrawing { texts: DrawingText[]; arrows: DrawingArrow[]; brackets: DrawingBracket[]; }
 export interface SdfField { name: string; value: string; }
-export interface Molecule { atoms: MoleculeAtom[]; bonds: MoleculeBond[]; drawing?: MoleculeDrawing; sdf_fields?: SdfField[]; }
+/** KET content kept for saving as KET again: S-groups (by atom id), molecule settings and other root nodes. */
+export interface KetExtras { molecules: Record<number, Record<string, unknown>>; sgroups: Array<{ node: number; atoms: number[]; data: Record<string, unknown> }>; nodes: unknown[]; }
+export interface Molecule { atoms: MoleculeAtom[]; bonds: MoleculeBond[]; drawing?: MoleculeDrawing; sdf_fields?: SdfField[]; ket?: KetExtras; }
 export type ToolName = 'select' | 'atom_c' | 'atom_n' | 'atom_o' | 'atom_s' | 'atom_p' | 'atom_label' | 'bond_single' | 'bond_double' | 'bond_triple' | 'bond_aromatic' | 'bond_wedge' | 'bond_dash' | 'ring_5' | 'ring_6' | 'ring_aromatic' | 'reaction_arrow' | 'text' | 'bracket' | 'eraser';
 export interface CanvasState { offset: { x: number; y: number }; zoom: number; activeTool: ToolName; hoverAtomId: number | null; hoverBondId: number | null; selectedAtomIds: Set<number>; selectedBondIds: Set<number>; }
 export type AppLanguage = 'en' | 'ja' | 'zh';
