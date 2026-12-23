@@ -9,7 +9,7 @@ import { browserDocumentHost } from '../lib/documentHost';
 import { confirmBrowserExport } from '../lib/confirmExport';
 import { confirmStructureImport } from '../lib/confirmImport';
 import { readStructureFile } from '../lib/readStructureFile';
-import { canPreserveCdxml, captureRichCdxmlSession, serializeCdxmlForPath, type RichCdxmlSession } from '../renderer/lib/cdxmlWorkflow';
+import { canPreserveCdxml, captureRichCdxmlSession, cdxmlLossSummary, serializeCdxmlForPath, type RichCdxmlSession } from '../renderer/lib/cdxmlWorkflow';
 import { exportCdxml } from '../renderer/lib/cdxmlExport';
 import { svgToPngBase64 } from '../renderer/lib/svgToPng';
 import { svgToPdfBase64 } from '../renderer/lib/svgToPdf';
@@ -308,9 +308,14 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     const source = format === 'cdxml' ? cdxmlSession.current : null;
     const preserved = source !== null && canPreserveCdxml(molecule, 'export.cdxml', source);
     if (!preserved && !confirmBrowserExport(molecule, format, language)) return;
-    if (source && !preserved && !window.confirm(ja
-      ? '今回の編集は元の CDXML に反映できません。分子構造、文字、矢印だけを書き出し、元の書式は失われます。続けますか？'
-      : 'These edits cannot be written into the original CDXML. Only structures, text and arrows will be exported, and the original formatting will be lost. Continue?')) return;
+    if (source && !preserved && !window.confirm([
+      ja
+        ? '今回の編集は元の CDXML に反映できません。分子構造、文字、矢印だけを書き出し、元の書式は失われます。'
+        : 'These edits cannot be written into the original CDXML. Only structures, text and arrows will be exported, and the original formatting will be lost.',
+      ...cdxmlLossSummary(source.source, language).map((item) => `• ${item}`),
+      '',
+      ja ? '続けますか？' : 'Continue?',
+    ].join('\n'))) return;
     try {
       if (format === 'svg') {
         browserDocumentHost.download('chematic-structure.svg', wasmBridge.toSvg(molecule, useUIStore.getState().figureStyle), 'image/svg+xml;charset=utf-8');
