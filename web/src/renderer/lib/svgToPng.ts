@@ -6,8 +6,7 @@ export function withoutBackground(svgText: string): string {
 }
 
 /**
- * Rasterizes an SVG string to a PNG, returned as base64 (no `data:` prefix)
- * so it can go straight to `fileWriteBinary`. Renders the clean WASM `to_svg`
+ * Rasterizes an SVG string to the bytes of a PNG file. Renders the clean WASM `to_svg`
  * output, not a screenshot of the live interactive canvas — the same source
  * the SVG export already uses, so SVG/PNG exports stay visually identical.
  *
@@ -21,7 +20,7 @@ export function withoutBackground(svgText: string): string {
  * this app's CSP is `img-src 'self' data:`, which does not allow `blob:` —
  * a blob URL here fails silently (image never loads) under that policy.
  */
-export function svgToPngBase64(svgText: string, dpi = 96, transparent = false): Promise<string> {
+export function svgToPngBytes(svgText: string, dpi = 96, transparent = false): Promise<Uint8Array<ArrayBuffer>> {
   return new Promise((resolve, reject) => {
     const svgBytes = new TextEncoder().encode(transparent ? withoutBackground(svgText) : svgText);
     let binary = '';
@@ -53,12 +52,29 @@ export function svgToPngBase64(svgText: string, dpi = 96, transparent = false): 
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const pngDataUrl = canvas.toDataURL('image/png');
-      resolve(withPngDpi(pngDataUrl.slice(pngDataUrl.indexOf(',') + 1), dpi));
+      // toBlob encodes without holding the main thread and without a base64 copy.
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          reject(new Error('Failed to encode PNG'));
+          return;
+        }
+        blob.arrayBuffer().then((buffer) => resolve(setPngDpi(new Uint8Array(buffer), dpi)), reject);
+      }, 'image/png');
     };
     img.onerror = () => reject(new Error('Failed to rasterize SVG'));
     img.src = dataUri;
   });
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+/** `svgToPngBytes` as base64 (no `data:` prefix), for `fileWriteBinary`. */
+export async function svgToPngBase64(svgText: string, dpi = 96, transparent = false): Promise<string> {
+  return toBase64(await svgToPngBytes(svgText, dpi, transparent));
 }
 
 const CRC_TABLE = (() => {
@@ -79,17 +95,13 @@ function crc32(bytes: Uint8Array): number {
 
 /**
  * Insert (or replace) the PNG `pHYs` chunk so the file declares `dpi`.
- * Input and output are base64 without a `data:` prefix. A buffer that is not
- * a PNG is returned unchanged.
+ * A buffer that is not a PNG is returned unchanged.
  */
-export function withPngDpi(base64: string, dpi: number): string {
-  const raw = atob(base64);
-  const png = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) png[i] = raw.charCodeAt(i);
+function setPngDpi(png: Uint8Array<ArrayBuffer>, dpi: number): Uint8Array<ArrayBuffer> {
   const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  if (png.length < 33 || signature.some((byte, i) => png[i] !== byte)) return base64;
+  if (png.length < 33 || signature.some((byte, i) => png[i] !== byte)) return png;
 
-  const view = new DataView(png.buffer);
+  const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
   const chunks: Uint8Array[] = [png.subarray(0, 8)];
   let offset = 8;
   let inserted = false;
@@ -115,9 +127,20 @@ export function withPngDpi(base64: string, dpi: number): string {
     offset = end;
   }
 
-  let out = '';
+  const out = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
+  let position = 0;
   for (const chunk of chunks) {
-    for (let i = 0; i < chunk.length; i += 0x8000) out += String.fromCharCode(...chunk.subarray(i, i + 0x8000));
+    out.set(chunk, position);
+    position += chunk.length;
   }
-  return btoa(out);
+  return out;
+}
+
+/** `setPngDpi` on base64 without a `data:` prefix. */
+export function withPngDpi(base64: string, dpi: number): string {
+  const raw = atob(base64);
+  const png = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) png[i] = raw.charCodeAt(i);
+  const out = setPngDpi(png, dpi);
+  return out === png ? base64 : toBase64(out);
 }
