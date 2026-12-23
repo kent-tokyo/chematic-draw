@@ -206,7 +206,7 @@ test('opens SMILES and round-trips MOL in the browser', async ({ page }) => {
   page.on('dialog', (dialog) => void dialog.accept());
   await page.goto('./?editor=1');
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
-  await page.locator('.browser-smiles-menu summary').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
   await page.getByLabel('Enter SMILES').fill('CCO');
   await page.getByRole('button', { name: 'Show structure' }).click();
   await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');

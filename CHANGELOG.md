@@ -5,6 +5,16 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.12.0 — 2026-12-24
+
+### Added
+
+- Name to structure: type a compound name and its structure is added to the
+  drawing. Japanese, Chinese and Korean names are found offline (48 of 50
+  common Japanese names in our check; the table is from Wikidata, about
+  1.3 MB, loaded on first use). Other names can be searched on PubChem, which
+  sends the name there only when you press that button.
+
 ## 2.11.0 — 2026-12-24
 
 ### Added

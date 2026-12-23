@@ -3,6 +3,7 @@ import { MoleculeDto } from '../renderer/store/types';
 import { moleculeFingerprint } from '../renderer/lib/moleculeKey';
 import { writeKet } from '../renderer/lib/ket';
 import { parsePastedContent } from '../renderer/lib/clipboard';
+import { NameMenu } from './NameMenu';
 import { createSessionBundle, serializeSessionBundle, parseSessionBundle } from '../renderer/lib/sessionBundle';
 import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
 import * as wasmBridge from '../renderer/wasm/wasmBridge';
@@ -366,6 +367,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
           <button type="submit" disabled={loadingSmiles || !smilesInput.trim()}>{ja ? '表示' : 'Show structure'}</button>
         </form>
       </details>
+      <NameMenu language={language} onStatus={onStatus} />
       <details className="browser-export-menu" open={!compactToolbar}><summary>{ja ? "書き出し" : "Export"}</summary><div className="browser-export-content">
       <button type="button" data-testid="browser-export-mol" onClick={() => void handleExport('mol')} style={buttonStyle}>{ja ? 'MOL' : 'MOL'}</button>
       <button type="button" data-testid="browser-export-mol-v3000" onClick={() => void handleExport('mol-v3000')} style={buttonStyle}>MOL V3000</button>

@@ -6,3 +6,5 @@ src/wasm/pkg/
 src/renderer/wasm/pkg-node/
 src/wasm/pdf/
 src/renderer/wasm/pdf-node/
+src/wasm/names/
+src/renderer/wasm/names-node/
