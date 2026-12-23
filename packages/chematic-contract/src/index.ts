@@ -1,7 +1,7 @@
 /** Electron-free public data contract. Keep this file dependency-free. */
 export interface MoleculeAtom { id: number; element: string; x: number; y: number; charge: number; atom_map: number; isotope?: number; hydrogen_count?: number; radical?: number; wildcard?: boolean; wildcard_label?: string | null; display_label?: string | null; selected?: boolean; }
 export const BOND_STEREO = { None: 0, WedgeUp: 1, WedgeDown: 2 } as const;
-export interface MoleculeBond { id: number; from: number; to: number; order: number; stereo: number; selected?: boolean; }
+export interface MoleculeBond { id: number; from: number; to: number; order: number; stereo: number; either?: boolean; selected?: boolean; }
 export interface DrawingText { id: string; x: number; y: number; text: string; }
 export interface DrawingArrow { id: string; x1: number; y1: number; x2: number; y2: number; kind: 'forward' | 'equilibrium' | 'retro'; }
 export interface DrawingBracket { id: string; x1: number; y1: number; x2: number; y2: number; }

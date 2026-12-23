@@ -1,6 +1,7 @@
 //! Reading and writing molecule file formats.
 
 use wasm_bindgen::prelude::*;
+use crate::double_bond::mark_unstated;
 use crate::dto::MoleculeDto;
 use crate::js::{from_js, to_js};
 use crate::molecule_conversion::{chem_to_dto, dto_to_chem, dto_to_coords};
@@ -45,7 +46,8 @@ pub(crate) fn parse_any_impl(text: &str) -> Result<MoleculeDto, JsValue> {
     {
         let (mol, coords) = mol::parse_cml(sniff)
             .map_err(|e| JsValue::from_str(&format!("CML parse failed: {e}")))?;
-        let mol = read_cml_stereo(sniff, mol.atom_count()).unwrap_or(mol);
+        let mut mol = read_cml_stereo(sniff, mol.atom_count()).unwrap_or(mol);
+        mark_cml_either(sniff, &mut mol);
         return Ok(chem_to_dto(&mol, Some(&coords)));
     }
 
@@ -77,7 +79,9 @@ pub(crate) fn parse_any_impl(text: &str) -> Result<MoleculeDto, JsValue> {
     // Fallback to SMILES
     let mol = smiles::parse(sniff)
         .map_err(|e| JsValue::from_str(&format!("SMILES parse failed: {e}")))?;
-    Ok(chem_to_dto(&mol, None))
+    let mut dto = chem_to_dto(&mol, None);
+    mark_unstated(&mut dto);
+    Ok(dto)
 }
 
 /// Flatten disconnected CDXML fragments into the editor's single-molecule
@@ -197,8 +201,41 @@ fn write_cml_with_stereo(molecule: &chematic::core::Molecule, coords: &[(f64, f6
     let positions = coords.iter().map(|&(x, y)| [x, y, 0.0]).collect();
     let mut structure = HubStructure::from_molecule(molecule.clone(), Some(positions), "");
     structure.two_dimensional = true;
-    hub_write("cml", &[structure], &HubOptions::default())
-        .unwrap_or_else(|_| chematic::mol::write_cml(molecule, Some(coords)))
+    let mut text = hub_write("cml", &[structure], &HubOptions::default())
+        .unwrap_or_else(|_| chematic::mol::write_cml(molecule, Some(coords)));
+    // CML has no "cis or trans" of its own; the MDL value 3 says it.
+    for (index, bond) in molecule.bonds() {
+        if molecule.bond_stereo_is_unspecified(index) {
+            let open = cml_bond_tag(bond.atom1.0, bond.atom2.0);
+            text = text.replace(
+                &format!("{open}/>"),
+                &format!("{open}>{CML_EITHER}</bond>"),
+            );
+        }
+    }
+    text
+}
+
+const CML_EITHER: &str = r#"<bondStereo convention="MDL">3</bondStereo>"#;
+
+/// The start of a double bond element as both CML writers spell it.
+fn cml_bond_tag(a: u32, b: u32) -> String {
+    format!(r#"<bond atomRefs2="a{} a{}" order="2""#, a + 1, b + 1)
+}
+
+/// Leave open the double bonds `write_cml_with_stereo` marked so.
+fn mark_cml_either(text: &str, molecule: &mut chematic::core::Molecule) {
+    let open: Vec<_> = molecule
+        .bonds()
+        .filter(|(_, bond)| {
+            let tag = cml_bond_tag(bond.atom1.0, bond.atom2.0);
+            text.contains(&format!("{tag}>{CML_EITHER}"))
+        })
+        .map(|(index, _)| index)
+        .collect();
+    for index in open {
+        molecule.set_bond_stereo_unspecified(index);
+    }
 }
 
 /// The CML graph with the stereo the plain reader ignores, if it matches.

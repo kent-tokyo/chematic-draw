@@ -11,6 +11,12 @@ record remains available through the Git log and release tags.
   and Invert stereocenter keep CDXML text and arrows and SDF data fields. They
   used to drop them.
 - Menu commands such as Undo and Cut leave multi-line text fields alone.
+- A double bond typed without `/` or `\` stays unspecified when saved and
+  reopened (MOL, SDF, CML, CDXML, KET). The layout used to become E or Z. An end
+  with two identical groups gets no E/Z at all.
+- Opening a KET file with enhanced stereo labels (ABS, AND, OR) or other bond
+  stereo the editor does not keep now warns.
+- PDF export writes ℃ and ℉.
 
 ## 2.2.0 — 2026-12-22
 

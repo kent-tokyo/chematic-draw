@@ -89,8 +89,10 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
             if let Ok(idx) = builder.add_bond(from, to, ChemBondOrder::Single) {
                 marked.push((idx, order));
             }
-        } else {
-            let _ = builder.add_bond(from, to, order);
+        } else if let Ok(idx) = builder.add_bond(from, to, order) {
+            if bond.either && bond.order == 2 {
+                builder.set_bond_stereo_unspecified(idx);
+            }
         }
     }
     let mut molecule = builder.build();
@@ -110,7 +112,7 @@ pub(crate) fn chem_to_dto(
     mol: &chematic::core::Molecule,
     coords: Option<&[(f64, f64)]>,
 ) -> MoleculeDto {
-    use chematic::core::AtomIdx;
+    use chematic::core::{AtomIdx, BondIdx};
     use chematic::depict::compute_layout;
 
     let wildcard_label = |idx: AtomIdx| mol.wildcard_label(idx).map(wildcard_label_symbol);
@@ -160,6 +162,7 @@ pub(crate) fn chem_to_dto(
         .map(|(i, (_, bond))| {
             let (order, stereo) = chem_bond_order(bond.order);
             BondDto {
+                either: order == 2 && mol.bond_stereo_is_unspecified(BondIdx(i as u32)),
                 id: (atoms.len() + i) as u32,
                 from: bond.atom1.0,
                 to: bond.atom2.0,

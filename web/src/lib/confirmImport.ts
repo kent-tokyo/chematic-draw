@@ -4,8 +4,8 @@ import { isKet, ketDropsContent } from '../renderer/lib/ket';
 export function confirmStructureImport(text: string, language: string): boolean {
   if (isKet(text) && ketDropsContent(text)) {
     return window.confirm(language === 'ja'
-      ? 'KET の S グループや図形の一部は読み込まれません。続けますか？'
-      : 'S-groups and some graphics in this KET file are not imported. Continue?');
+      ? 'KET の拡張立体ラベル、S グループ、一部の図形や結合の立体指定は読み込まれません。続けますか？'
+      : 'Enhanced stereo labels, S-groups, some graphics and some bond stereo in this KET file are not imported. Continue?');
   }
   if (!/<CDXML(?:\s|>)/.test(text)) return true;
   return window.confirm(language === 'ja'

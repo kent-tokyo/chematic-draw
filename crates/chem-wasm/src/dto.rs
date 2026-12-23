@@ -67,6 +67,10 @@ pub struct BondDto {
     pub to: u32,
     pub order: u8,  // 1=Single, 2=Double, 3=Triple, 4=Aromatic
     pub stereo: u8, // 0=None, 1=WedgeUp, 2=WedgeDown
+    /// A double bond whose E/Z the source left open. The drawing does not
+    /// state it, and saved files mark it "either".
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub either: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

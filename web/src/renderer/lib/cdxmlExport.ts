@@ -106,6 +106,7 @@ function writeFragment(molecule: MoleculeDto, usedIds = new Set(molecule.atoms.m
     const attrs = [`B="${begin}"`, `E="${end}"`, `Order="${bond.order === 4 ? '1.5' : bond.order}"`];
     if (bond.stereo === 1 && !marks.has(bond.id)) attrs.push('Display="WedgeBegin"');
     if ((bond.stereo === 2 || bond.stereo === 6) && !marks.has(bond.id)) attrs.push('Display="WedgedHashBegin"');
+    if (bond.order === 2 && bond.either) attrs.push('Display="Wavy"');
     return `<b ${attrs.join(' ')}/>`;
   });
   return `<fragment id="${fragmentId}" Name="${escapeXml('chematic-draw')}">\n${nodes.join('\n')}\n${bonds.join('\n')}\n</fragment>`;
