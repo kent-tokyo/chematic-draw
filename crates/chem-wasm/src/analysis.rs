@@ -230,7 +230,14 @@ pub fn identify_functional_groups_wasm(mol_json: &JsValue) -> Result<JsValue, Js
     let chem_mol = dto_to_chem(&dto)?;
 
     let groups = chem::identify_functional_groups(&chem_mol);
-    let names: Vec<String> = groups.iter().map(|g| format!("{:?}", g)).collect();
+    // "C,O,O (atoms 2, 3, 4)": the elements of the group and where it is.
+    let names: Vec<String> = groups
+        .iter()
+        .map(|group| {
+            let atoms: Vec<String> = group.atom_indices.iter().map(|index| (index + 1).to_string()).collect();
+            format!("{} (atoms {})", group.atom_types, atoms.join(", "))
+        })
+        .collect();
 
     to_js(&names)
 }

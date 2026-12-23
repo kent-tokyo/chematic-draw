@@ -1,11 +1,11 @@
 import { addMolSru, withMolSru } from '../lib/sru';
-import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, iupac_name, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, to_svg } from '../../../../web/src/wasm/pkg/chem_wasm';
+import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, iupac_name, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, to_svg, mass_analysis } from '../../../../web/src/wasm/pkg/chem_wasm';
 import { MoleculeDto } from '../store/types';
 import { parseCdxmlDrawing, withCdxmlSru } from '../lib/cdxmlDrawing';
 import { parseSdfFields, withSdfFields } from '../lib/sdfData';
 import { parseSessionBundle, serializeSessionBundle } from '../lib/sessionBundle';
 
-export type AnalysisOperation = 'properties' | 'extended-properties' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg';
+export type AnalysisOperation = 'properties' | 'extended-properties' | 'mass' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg';
 export interface AnalysisTask { id: string; operation: AnalysisOperation; molecule?: MoleculeDto; comparison?: MoleculeDto; text?: string; }
 
 let ready: Promise<unknown> | null = null;
@@ -37,6 +37,7 @@ self.onmessage = (event: MessageEvent<AnalysisTask>) => {
           switch (operation) {
             case 'properties': value = get_properties(molecule); break;
             case 'extended-properties': value = get_extended_properties(molecule); break;
+            case 'mass': value = mass_analysis(molecule); break;
             case 'fingerprint': value = get_fingerprint(molecule); break;
             case 'similarity': {
               if (!comparison) throw new Error('Similarity comparison molecule is required');

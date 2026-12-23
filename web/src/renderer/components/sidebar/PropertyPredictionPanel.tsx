@@ -5,6 +5,7 @@ import { PropertiesDto } from '../../store/types';
 import { formatPredictedProperties, PropertyPrediction } from '../../lib/advancedFeatures';
 import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
+import { MassReportSection } from './MassReportSection';
 
 type PredictionState = { sourceKey: string } & (
   | { status: 'idle' | 'loading' }
@@ -103,6 +104,8 @@ export function PropertyPredictionPanel() {
           </div>
         </div>
       )}
+
+      {molecularProps && <MassReportSection />}
 
       {/* Predicted Properties */}
       {predictions.length > 0 && (

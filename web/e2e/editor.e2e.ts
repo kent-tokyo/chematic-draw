@@ -565,3 +565,20 @@ test('adds a structure from a Japanese name without the network', async ({ page 
   await expect(page.getByTestId('toolbar-summary')).toContainText('13a • 13b');
   await page.screenshot({ path: '/tmp/name.png' });
 });
+
+test('reports exact mass and analysis lines for the drawing', async ({ page }) => {
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByTestId('browser-new').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'Name' }).click();
+  await page.getByLabel('Compound name').fill('アスピリン');
+  await page.getByRole('button', { name: 'Add structure' }).click();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('13a • 13b');
+  await page.getByRole('tab', { name: 'Property prediction' }).click();
+  const report = page.getByRole('region', { name: 'Mass and composition' });
+  await expect(report).toContainText('Exact mass 180.0423');
+  await expect(report).toContainText('Anal. Calcd for C9H8O4: C, 60.00; H, 4.48.');
+  await expect(report).toContainText('[M+Na]+ calcd for C9H8NaO4 203.0315');
+  await report.screenshot({ path: '/tmp/mass.png' });
+});
