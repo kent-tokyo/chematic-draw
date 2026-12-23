@@ -26,6 +26,9 @@ record remains available through the Git log and release tags.
 - The browser pages set a Content Security Policy.
 - Files over 50 MB are refused, and damaged CDXML files no longer stall the tab.
 - KET files with invalid values are refused.
+- Legacy desktop 1.x: Electron, Vite and Electron Forge are updated, the PDF
+  export window runs no script, and the app window stays on its own page.
+- Release and test workflows use actions pinned to a commit.
 
 ## 2.7.0 — 2026-12-23
 

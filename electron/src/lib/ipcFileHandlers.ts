@@ -98,7 +98,8 @@ export function registerFileIpcHandlers({
       if (!isSafeSvgForPdf(svgText)) throw new Error('PDF export rejected unsafe SVG content.');
       const { width, height } = svgPageSizeInches(svgText);
       const html = `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0}</style></head><body>${svgText}</body></html>`;
-      pdfWindow = new BrowserWindow({ show: false });
+      // The page holds only the drawing: it needs no script.
+      pdfWindow = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true, contextIsolation: true } });
       await pdfWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
       const buffer = await pdfWindow.webContents.printToPDF({ printBackground: true, pageSize: { width, height }, margins: { marginType: 'none' } });
       writeFileAtomically(filePath, buffer);

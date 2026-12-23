@@ -4,7 +4,7 @@ description: Install Chromium, Firefox and WebKit, reusing downloaded browsers a
 runs:
   using: composite
   steps:
-    - uses: actions/cache/restore@v5
+    - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
       id: cache
       with:
         path: |
@@ -25,7 +25,7 @@ runs:
       run: cp /var/cache/apt/archives/*.deb ~/.cache/playwright-apt/ 2>/dev/null || true
     # Save now: a failing test must not throw the download away.
     - if: steps.cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v5
+      uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
       with:
         path: |
           ~/.cache/ms-playwright
