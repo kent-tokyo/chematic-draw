@@ -7,6 +7,7 @@ import * as clipboard from '../lib/clipboard';
 import * as wasmBridge from '../wasm/wasmBridge';
 import { runAnalysisInWorker } from '../lib/analysisWorkerClient';
 import { isEditableTarget, matchesShortcut } from '../lib/shortcuts';
+import { HOVER_ELEMENT_KEYS, pasteInto, placeRing, sproutBond } from '../lib/drawing';
 
 export function useKeyboard(openSidebar?: () => void) {
   const setTool = useCanvasStore((s) => s.setTool);
@@ -31,6 +32,32 @@ export function useKeyboard(openSidebar?: () => void) {
   const shortcutBindings = useUIStore((s) => s.shortcutBindings);
 
   useEffect(() => {
+    const editUnderPointer = (key: string): boolean => {
+      const { hoverAtomId, hoverBondId } = useCanvasStore.getState();
+      const current = useMoleculeStore.getState().molecule;
+      const atom = current.atoms.find((candidate) => candidate.id === hoverAtomId);
+      const bond = atom ? undefined : current.bonds.find((candidate) => candidate.id === hoverBondId);
+      const order = key === '1' ? 1 : key === '2' ? 2 : key === '3' ? 3 : null;
+      if (atom && HOVER_ELEMENT_KEYS[key]) {
+        pushUndo();
+        useMoleculeStore.getState().updateAtom(atom.id, {
+          element: HOVER_ELEMENT_KEYS[key], wildcard: false, wildcard_label: null, display_label: undefined,
+        });
+      } else if (atom && order !== null) {
+        pushUndo();
+        setMolecule(sproutBond(current, atom.id, { order, stereo: 0 }).molecule);
+      } else if ((atom || bond) && key === '6') {
+        pushUndo();
+        setMolecule(placeRing(current, atom ? { atomId: atom.id } : { bondId: bond!.id }, { sides: 6, aromatic: false }));
+      } else if (bond && order !== null) {
+        pushUndo();
+        useMoleculeStore.getState().updateBond(bond.id, { order, stereo: 0, either: undefined, ket: undefined });
+      } else {
+        return false;
+      }
+      return true;
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       // Allow native editing behavior in all editable controls.
       const isInput = isEditableTarget(e.target);
@@ -85,7 +112,10 @@ export function useKeyboard(openSidebar?: () => void) {
             .then((content) => runAnalysisInWorker('parse', undefined, undefined, undefined, content) as Promise<MoleculeDto>)
             .then((mol) => {
               pushUndo();
-              setMolecule(mol);
+              const current = useMoleculeStore.getState().molecule;
+              const next = pasteInto(current, mol);
+              setMolecule(next);
+              if (current.atoms.length > 0) useCanvasStore.getState().fitView(next);
               setStatus('Pasted structure');
             })
             .catch(() => setStatus('Paste failed: invalid format'));
@@ -187,6 +217,12 @@ export function useKeyboard(openSidebar?: () => void) {
       if (shortcut('showShortcuts') || e.key === 'F1') {
         e.preventDefault();
         showModal('shortcuts');
+        return;
+      }
+
+      // Typing over an atom or bond edits it, as in ChemDraw.
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && editUnderPointer(e.key)) {
+        e.preventDefault();
         return;
       }
 

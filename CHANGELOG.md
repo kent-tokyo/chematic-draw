@@ -17,6 +17,25 @@ Measured on production builds in Chromium (4 cores), before and after.
 - Only the atoms that moved are serialized again while dragging.
 - PNG export no longer passes the image through base64.
 
+## 2.10.0 — 2026-12-24
+
+### Added
+
+- A bond tool click on an atom adds a bond at the chain angle, a drag draws a
+  bond to a new or existing atom, and a click on empty canvas starts a chain.
+- A click on a bond changes it: the single bond tool cycles single, double and
+  triple, and a second wedge or hash click turns it around.
+- A ring tool click on a bond fuses the ring to it, and on an atom builds the
+  ring from that atom.
+- Typing an element over an atom changes it; 1, 2 and 3 add a bond or set a
+  bond order; 6 adds a six-membered ring.
+
+### Changed
+
+- Drawn carbons are shown as bare corners and other atoms with their hydrogens,
+  as in opened structures. Labels follow edits.
+- Pasting adds the structure beside the drawing instead of replacing it.
+
 ## 2.9.0 — 2026-12-23
 
 ### Performance
