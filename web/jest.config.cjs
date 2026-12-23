@@ -18,6 +18,7 @@ module.exports = {
     '^.+/queryWorker\\.ts\\?worker&url$': '<rootDir>/web/src/__mocks__/analysisWorkerUrl.ts',
     '\\.ttf\\?url$': '<rootDir>/web/src/__mocks__/analysisWorkerUrl.ts',
     '^.+/wasm/pdf/pdf_wasm$': '<rootDir>/web/src/__mocks__/pdfWasm.ts',
+    '^.+/wasm/names/names_wasm$': '<rootDir>/web/src/__mocks__/namesWasm.ts',
     '\\.(css)$': '<rootDir>/web/src/__mocks__/styleMock.js',
   },
   setupFilesAfterEnv: ['<rootDir>/web/src/test-setup.ts'],

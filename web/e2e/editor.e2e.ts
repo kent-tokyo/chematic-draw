@@ -50,7 +50,7 @@ test('reports blocked recovery storage and retries after it becomes available', 
   page.on('dialog', (dialog) => void dialog.accept());
   await page.goto('./?editor=1');
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await page.locator('.browser-smiles-menu summary').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
   await page.getByLabel('Enter SMILES').fill('CCO');
   await page.getByRole('button', { name: 'Show structure' }).click();
   // The warning is already shown at startup, so wait for the structure first:
@@ -61,7 +61,7 @@ test('reports blocked recovery storage and retries after it becomes available', 
     (window as unknown as { blockRecovery: boolean }).blockRecovery = false;
     sessionStorage.setItem('recovery-storage-unblocked', 'yes');
   });
-  await page.locator('.browser-smiles-menu summary').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
   await page.getByLabel('Enter SMILES').fill('N');
   await page.getByRole('button', { name: 'Show structure' }).click();
   await expect(page.getByTestId('toolbar-summary')).toContainText('1a • 0b');
@@ -100,7 +100,7 @@ test('preserves unreadable recovery until discarded and then resumes recovery', 
   await page.reload();
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   await expect(page.getByRole('status')).toContainText('automatic recovery enabled', { timeout: 10000 });
-  await page.locator('.browser-smiles-menu summary').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
   await page.getByLabel('Enter SMILES').fill('CCO');
   await page.getByRole('button', { name: 'Show structure' }).click();
   await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');
@@ -138,7 +138,7 @@ test('keeps edits made while a file is loading when replacement is declined', as
 test('recovery continues after declining to replace edits made during recovery', async ({ page }) => {
   await page.goto('./?editor=1');
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await page.locator('.browser-smiles-menu summary').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
   await page.getByLabel('Enter SMILES').fill('CCO');
   await page.getByRole('button', { name: 'Show structure' }).click();
   await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');
@@ -273,13 +273,13 @@ test('editor warns before exporting a drawing without its annotations', async ({
 test('SMILES can be displayed and an invalid input preserves the current structure', async ({ page }) => {
   await page.goto('./?editor=1');
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await page.locator('.browser-smiles-menu summary').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
   await page.getByLabel('Enter SMILES').fill('CCO');
   await page.getByRole('button', { name: 'Show structure' }).click();
   await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');
   await expect(page.getByTestId('browser-save')).toContainText('*');
   page.on('dialog', (dialog) => void dialog.accept());
-  await page.locator('.browser-smiles-menu summary').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
   await page.getByLabel('Enter SMILES').fill('not a smiles (');
   await page.getByRole('button', { name: 'Show structure' }).click();
   await expect(page.getByRole('status')).toContainText('Open failed');
@@ -290,7 +290,7 @@ test('recovery prefers a fallback snapshot over an older IndexedDB snapshot', as
   await page.goto('./?editor=1');
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   page.on('dialog', (dialog) => void dialog.accept());
-  await page.locator('.browser-smiles-menu summary').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
   await page.getByLabel('Enter SMILES').fill('CCO');
   await page.getByRole('button', { name: 'Show structure' }).click();
   await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');
@@ -299,7 +299,7 @@ test('recovery prefers a fallback snapshot over an older IndexedDB snapshot', as
   const savedPath = await (await downloadPromise).path();
   expect(savedPath).not.toBeNull();
   const saved = await readFile(savedPath!, 'utf8');
-  await page.locator('.browser-smiles-menu summary').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
   await page.getByLabel('Enter SMILES').fill('N');
   await page.getByRole('button', { name: 'Show structure' }).click();
   await expect(page.getByTestId('toolbar-summary')).toContainText('1a • 0b');
@@ -552,4 +552,16 @@ test('expands a typed group on the atom under the pointer', async ({ page }) => 
   await page.keyboard.press('Enter');
   await expect(summary).toContainText('13a • 13b');
   await page.screenshot({ path: '/tmp/group.png' });
+});
+
+test('adds a structure from a Japanese name without the network', async ({ page }) => {
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByTestId('browser-new').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'Name' }).click();
+  await page.getByLabel('Compound name').fill('アスピリン');
+  await page.getByRole('button', { name: 'Add structure' }).click();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('13a • 13b');
+  await page.screenshot({ path: '/tmp/name.png' });
 });
