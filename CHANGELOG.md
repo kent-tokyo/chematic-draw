@@ -5,6 +5,14 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Security
+
+- Imported reaction documents in the older layout are checked like current ones,
+  and coefficients are escaped in exported SVG.
+- The browser pages set a Content Security Policy.
+- Files over 50 MB are refused, and damaged CDXML files no longer stall the tab.
+- KET files with invalid values are refused.
+
 ## 2.7.0 — 2026-12-23
 
 ### Added

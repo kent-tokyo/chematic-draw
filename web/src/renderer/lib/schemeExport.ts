@@ -135,30 +135,36 @@ export function importSchemeFromJSON(jsonString: string): ReactionSchemeContext 
       const molecules = [...(Array.isArray(step.reactants) ? step.reactants : []), ...(Array.isArray(step.products) ? step.products : []), ...(Array.isArray(step.agents) ? step.agents : [])];
       return molecules.some((molecule) => validateMoleculeDocument(molecule).length > 0);
     })) return null;
-    if (isVersioned && scheme.steps.some((step) => {
-      if (!Array.isArray(step.reactants) || !Array.isArray(step.products) || !Array.isArray(step.arrows)) return true;
-      if (!['sn2', 'sn1', 'e1', 'e2', 'electrophilic_addition'].includes(step.mechanismType ?? '')) return true;
-      if (!['single', 'double', 'equilibrium', 'retro'].includes(step.arrowType ?? '')) return true;
-      if (!step.conditions || typeof step.conditions !== 'object' || Array.isArray(step.conditions)) return true;
-      if (Object.entries(step.conditions).some(([key, value]) => {
+    // Legacy envelopes may omit fields, but what they state is checked like a
+    // current one: these values are written into exported SVG and CSV.
+    if (scheme.steps.some((step) => {
+      if (isVersioned && (!Array.isArray(step.reactants) || !Array.isArray(step.products) || !Array.isArray(step.arrows)
+        || step.mechanismType === undefined || step.arrowType === undefined || step.conditions === undefined)) return true;
+      if (step.arrows !== undefined && !Array.isArray(step.arrows)) return true;
+      if (step.mechanismType !== undefined && !['sn2', 'sn1', 'e1', 'e2', 'electrophilic_addition'].includes(step.mechanismType)) return true;
+      if (step.arrowType !== undefined && !['single', 'double', 'equilibrium', 'retro'].includes(step.arrowType)) return true;
+      if (step.conditions !== undefined && (!step.conditions || typeof step.conditions !== 'object' || Array.isArray(step.conditions))) return true;
+      if (Object.entries(step.conditions ?? {}).some(([key, value]) => {
         if (!['temperature', 'catalyst', 'solvent', 'time', 'yield', 'notes'].includes(key)) return true;
         if (['temperature', 'catalyst', 'solvent', 'time', 'notes'].includes(key)) return typeof value !== 'string' || value.length > 1_024;
         return typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100;
       })) return true;
       if (step.agents !== undefined && !Array.isArray(step.agents)) return true;
-      const molecules = [...step.reactants, ...step.products, ...(step.agents ?? [])];
-      for (const [coefficients, expectedLength] of [[step.reactantCoefficients, step.reactants.length], [step.productCoefficients, step.products.length]] as const) {
+      const reactants = step.reactants ?? [];
+      const products = step.products ?? [];
+      const molecules = [...reactants, ...products, ...(step.agents ?? [])];
+      for (const [coefficients, expectedLength] of [[step.reactantCoefficients, reactants.length], [step.productCoefficients, products.length]] as const) {
         // Fractions are valid stoichiometric coefficients in the v2 document;
         // RXN V2000 remains loss-aware and will refuse to preserve them.
-        if (coefficients !== undefined && (coefficients.length !== expectedLength || coefficients.some((coefficient) => !Number.isFinite(coefficient) || coefficient <= 0 || coefficient > 1_000_000))) return true;
+        if (coefficients !== undefined && (!Array.isArray(coefficients) || coefficients.length !== expectedLength || coefficients.some((coefficient) => !Number.isFinite(coefficient) || coefficient <= 0 || coefficient > 1_000_000))) return true;
       }
-      for (const [ids, expectedLength] of [[step.reactantComponentIds, step.reactants.length], [step.productComponentIds, step.products.length], [step.agentComponentIds, (step.agents ?? []).length]] as const) {
+      for (const [ids, expectedLength] of [[step.reactantComponentIds, reactants.length], [step.productComponentIds, products.length], [step.agentComponentIds, (step.agents ?? []).length]] as const) {
         if (ids !== undefined && (ids.length !== expectedLength || new Set(ids).size !== ids.length || ids.some((id) => typeof id !== 'string' || id.length === 0 || id.length > 256))) return true;
       }
       if (step.authored !== undefined && typeof step.authored !== 'boolean') return true;
       if (step.derivedFrom !== undefined && (typeof step.derivedFrom !== 'string' || step.derivedFrom.length === 0 || step.derivedFrom.length > 256)) return true;
       const atomIds = new Set(molecules.flatMap((molecule) => molecule.atoms.map((atom) => atom.id)));
-      return step.arrows.some((arrow) => !arrow
+      return (step.arrows ?? []).some((arrow) => !arrow
         || typeof arrow.id !== 'string' || arrow.id.length === 0 || arrow.id.length > 256
         || !['forward', 'retro', 'resonance'].includes(arrow.type)
         || arrow.stepId !== step.id
@@ -268,7 +274,7 @@ function componentSummary(molecules: MoleculeDto[], coefficients: number[] | und
   if (!molecules.length) return 'none';
   return molecules.map((_, index) => {
     const coefficient = coefficients?.[index];
-    return coefficient === undefined || coefficient === 1 ? '1' : String(coefficient);
+    return coefficient === undefined || coefficient === 1 ? '1' : escapeXmlText(String(coefficient));
   }).join(', ');
 }
 
@@ -488,7 +494,7 @@ export function exportSchemeAsCSV(
   csv += 'Step,Reactants,Arrows,Products,Type\n';
   for (let i = 0; i < scheme.steps.length; i++) {
     const step = scheme.steps[i];
-    csv += `${i + 1},${step.reactants.length},${step.arrows.length},${step.products.length},"${step.mechanismType}"\n`;
+    csv += `${i + 1},${step.reactants.length},${step.arrows.length},${step.products.length},${csvCell(step.mechanismType)}\n`;
   }
 
   return csv;

@@ -20,7 +20,7 @@ export function cdxmlLossSummary(source: string, language: string): string[] {
     [count(/<page\b/g) > 1 ? count(/<page\b/g) : 0, 'ページ区切り', 'pages'],
     [count(/<t\b/g), '文字とラベルの書式', 'text and label styling'],
     [count(/<(?:curve|graphic|bracketedgroup)\b/g), '曲線、図形、括弧', 'curves, shapes and brackets'],
-    [count(/<n\b[^>]*[^/]>\s*(?:<t\b[\s\S]{0,400}?)?<fragment\b/g), '省略表記（Boc など）', 'abbreviations such as Boc'],
+    [count(/<n\b[^<>]*[^<>/]>\s*(?:<t\b[\s\S]{0,400}?)?<fragment\b/g), '省略表記（Boc など）', 'abbreviations such as Boc'],
     [count(/<b\b[^>]*\bDisplay="(?:Bold|Dash|Hash|Wavy)"/g), '結合の線種', 'bond line styles'],
   ];
   return items.filter(([n]) => n > 0).map(([n, japanese, english]) => (ja ? `${japanese}: ${n} 件` : `${english}: ${n}`));
@@ -112,8 +112,11 @@ interface XmlElement {
 function scanXml(source: string): XmlElement[] | null {
   const elements: XmlElement[] = [];
   const stack: XmlElement[] = [];
-  for (const match of source.matchAll(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<[!?][^>]*>|<(\/?)([A-Za-z][\w.:-]*)(?:[^>"']|"[^"]*"|'[^']*')*?(\/?)>/g)) {
+  // A tag holds no "<" and a comment runs to its end or the end of the file, so
+  // that a damaged file is scanned once and not once for every "<".
+  for (const match of source.matchAll(/<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<[!?][^<>]*>|<(\/?)([A-Za-z][\w.:-]*)(?:[^<>"']|"[^"]*"|'[^']*')*?(\/?)>/g)) {
     const [tag, closing, name, selfClosing] = match;
+    if ((tag.startsWith('<!--') && !tag.endsWith('-->')) || (tag.startsWith('<![CDATA[') && !tag.endsWith(']]>'))) return null;
     if (!name) continue;
     const start = match.index ?? 0;
     const end = start + tag.length;

@@ -1,6 +1,8 @@
 // Both browser URLs mount the same viewer and drawing workspace.
 import { mountApp } from '../../web/src/App.tsx';
 
+// Set here and not in the page: the page's security policy allows no inline scripts.
+window.__CHEMATIC_PLAYGROUND__ = true;
 mountApp();
 
 // Keep the app usable without a network after the first visit (built site only).

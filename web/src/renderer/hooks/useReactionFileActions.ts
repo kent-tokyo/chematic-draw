@@ -12,6 +12,7 @@ import { exportLossMessage, exportLosses } from '../lib/exportLoss';
 import { assertReactionDocument } from '../lib/reactionDocumentGate';
 import { getElectronApi } from '../electronApi';
 import { downloadFile } from '../lib/download';
+import { assertFileSize } from '../../lib/fileSize';
 import type { ReactionSchemeContext } from '../store/types';
 
 type SchemeState = ReturnType<typeof useReactionSchemeStore.getState>;
@@ -142,6 +143,7 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
     if (!file) return;
 
     try {
+      assertFileSize(file);
       const text = await file.text();
       const importedScheme = file.name.toLowerCase().endsWith('.rxn')
         ? (() => {

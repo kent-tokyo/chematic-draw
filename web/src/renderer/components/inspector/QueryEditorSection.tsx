@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { assertFileSize } from '../../../lib/fileSize';
 import { AppLanguage } from '../../store/uiStore';
 import * as wasmBridge from '../../wasm/wasmBridge';
 import { QueryDocument, queryDocumentFromMolecule, queryDocumentToMolecule, validateQueryDocument, serializeQueryDocument, parseQueryDocument, QueryAtomConstraint, QueryBondOrder } from '../../lib/queryDocument';
@@ -136,6 +137,7 @@ export function QueryEditorSection({
     const file = event.target.files?.[0];
     if (!file) return;
     try {
+      assertFileSize(file);
       const imported = parseQueryDocument(await file.text());
       if (!imported) throw new Error(language === 'ja' ? 'query JSONの形式または内容が不正です' : 'Query JSON is invalid or unsupported');
       commitDraft(imported);
