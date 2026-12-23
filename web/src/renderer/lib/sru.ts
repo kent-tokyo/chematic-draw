@@ -1,0 +1,210 @@
+/**
+ * Structural repeating units (polymer brackets). A unit is a set of atoms, so
+ * its brackets follow the structure when atoms move. MOL files state it as an
+ * SRU S-group; chem-wasm does not read or write S-groups.
+ */
+import type { MoleculeDto } from '../store/types';
+import type { SruUnit } from '../../../../packages/chematic-contract/src/index';
+
+export type { SruUnit } from '../../../../packages/chematic-contract/src/index';
+
+type Point = [number, number];
+export interface SruBrackets {
+  /** Each bracket as tick, end, end, tick. */
+  lines: Point[][];
+  /** Lower end of the right-hand bracket, where the label goes. */
+  label: Point;
+}
+
+interface Shape {
+  atoms: Array<{ id: number; x: number; y: number }>;
+  bonds: Array<{ from: number; to: number }>;
+}
+
+const crossingBonds = <B extends { from: number; to: number }>(bonds: B[], members: Set<number>): B[] =>
+  bonds.filter((bond) => members.has(bond.from) !== members.has(bond.to));
+
+/** Brackets in the coordinates of `shape`; `up` is -1 when y grows downwards. */
+export function sruBrackets(shape: Shape, unit: Pick<SruUnit, 'atoms'>, up: 1 | -1 = -1): SruBrackets | null {
+  const at = new Map(shape.atoms.map((atom) => [atom.id, atom]));
+  const members = new Set(unit.atoms.filter((id) => at.has(id)));
+  if (members.size === 0) return null;
+  const lengths = shape.bonds
+    .flatMap((bond) => {
+      const a = at.get(bond.from);
+      const b = at.get(bond.to);
+      return a && b ? [Math.hypot(a.x - b.x, a.y - b.y)] : [];
+    })
+    .filter((length) => length > 0)
+    .sort((a, b) => a - b);
+  const length = lengths[Math.floor(lengths.length / 2)] ?? 40;
+  const half = length * 0.45;
+  const tick = length * 0.15;
+  const bracket = (middle: Point, inward: Point): Point[] => {
+    const across: Point = [-inward[1] * half, inward[0] * half];
+    const a: Point = [middle[0] + across[0], middle[1] + across[1]];
+    const b: Point = [middle[0] - across[0], middle[1] - across[1]];
+    return [[a[0] + inward[0] * tick, a[1] + inward[1] * tick], a, b, [b[0] + inward[0] * tick, b[1] + inward[1] * tick]];
+  };
+
+  const crossing = crossingBonds(shape.bonds, members).filter((bond) => at.has(bond.from) && at.has(bond.to));
+  let lines: Point[][];
+  if (crossing.length === 2) {
+    lines = crossing.map((bond) => {
+      const inside = at.get(members.has(bond.from) ? bond.from : bond.to)!;
+      const outside = at.get(members.has(bond.from) ? bond.to : bond.from)!;
+      const size = Math.hypot(inside.x - outside.x, inside.y - outside.y) || 1;
+      return bracket(
+        [(inside.x + outside.x) / 2, (inside.y + outside.y) / 2],
+        [(inside.x - outside.x) / size, (inside.y - outside.y) / size],
+      );
+    });
+  } else {
+    const xs = [...members].map((id) => at.get(id)!.x);
+    const ys = [...members].map((id) => at.get(id)!.y);
+    const middle = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const tall = (Math.max(...ys) - Math.min(...ys)) / 2 + half;
+    lines = [[Math.min(...xs) - half, 1], [Math.max(...xs) + half, -1]].map(([x, inward]) => [
+      [x + inward * tick, middle - tall], [x, middle - tall], [x, middle + tall], [x + inward * tick, middle + tall],
+    ]);
+  }
+  const rightmost = lines.reduce((best, line) => (line[1][0] + line[2][0] > best[1][0] + best[2][0] ? line : best));
+  const lower = (rightmost[1][1] - rightmost[2][1]) * up < 0 ? rightmost[1] : rightmost[2];
+  return { lines, label: [lower[0] + tick, lower[1]] };
+}
+
+const CONNECT: Record<string, SruUnit['connect']> = { HT: 'ht', HH: 'hh', EU: 'eu' };
+
+interface Found { atoms: number[]; label: string; connect: SruUnit['connect'] }
+
+function v3000Sgroups(lines: string[]): Found[] {
+  const found: Found[] = [];
+  let inside = false;
+  let pending = '';
+  for (const line of lines) {
+    const body = /^M {2}V30 (.*)$/.exec(line)?.[1];
+    if (body === undefined) continue;
+    if (body.trim() === 'BEGIN SGROUP') inside = true;
+    else if (body.trim() === 'END SGROUP') break;
+    else if (inside) {
+      // A trailing hyphen continues the line.
+      if (body.endsWith('-')) { pending += body.slice(0, -1); continue; }
+      const entry = pending + body;
+      pending = '';
+      if (!/^\s*\d+\s+SRU\b/.test(entry)) continue;
+      const atoms = /\bATOMS=\(([^)]*)\)/.exec(entry)?.[1].trim().split(/\s+/).slice(1).map(Number) ?? [];
+      const label = /\bLABEL=("[^"]*"|\S+)/.exec(entry)?.[1].replace(/^"|"$/g, '') ?? 'n';
+      found.push({ atoms, label, connect: CONNECT[/\bCONNECT=(\w+)/.exec(entry)?.[1] ?? ''] ?? 'eu' });
+    }
+  }
+  return found;
+}
+
+function v2000Sgroups(lines: string[]): Found[] {
+  const units = new Map<number, Found>();
+  const numbers = (line: string) => line.slice(6).trim().split(/\s+/);
+  for (const line of lines) {
+    const tag = line.slice(0, 6);
+    if (tag === 'M  STY') {
+      const [, ...pairs] = numbers(line);
+      for (let i = 0; i + 1 < pairs.length; i += 2) {
+        if (pairs[i + 1] === 'SRU') units.set(Number(pairs[i]), { atoms: [], label: 'n', connect: 'eu' });
+      }
+    } else if (tag === 'M  SAL') {
+      const [id, , ...atoms] = numbers(line);
+      units.get(Number(id))?.atoms.push(...atoms.map(Number));
+    } else if (tag === 'M  SMT') {
+      const unit = units.get(Number(line.slice(6, 10)));
+      if (unit) unit.label = line.slice(10).trim() || 'n';
+    } else if (tag === 'M  SCN') {
+      const [, ...pairs] = numbers(line);
+      for (let i = 0; i + 1 < pairs.length; i += 2) {
+        const unit = units.get(Number(pairs[i]));
+        if (unit) unit.connect = CONNECT[pairs[i + 1]] ?? 'eu';
+      }
+    }
+  }
+  return [...units.values()];
+}
+
+/** Adds the SRU S-groups of a MOL or SDF record to the molecule read from it. */
+export function withMolSru(text: string, molecule: MoleculeDto): MoleculeDto {
+  const end = text.search(/^M {2}END/m);
+  if (end < 0) return molecule;
+  const lines = text.slice(0, end).split(/\r?\n/);
+  const found = lines.some((line) => line.startsWith('M  V30 BEGIN CTAB')) ? v3000Sgroups(lines) : v2000Sgroups(lines);
+  const sru = found.flatMap((unit, i) => {
+    // S-groups name atoms by their place in the file, which the core keeps.
+    const atoms = unit.atoms.flatMap((place) => (molecule.atoms[place - 1] ? [molecule.atoms[place - 1].id] : []));
+    return atoms.length ? [{ id: `sru-${i + 1}`, atoms, label: unit.label, connect: unit.connect }] : [];
+  });
+  return sru.length ? { ...molecule, sru } : molecule;
+}
+
+const pad = (value: number | string, width = 4) => String(value).padStart(width);
+
+/** Writes the molecule's repeating units into a MOL or SDF record of it. */
+export function addMolSru(text: string, molecule: MoleculeDto): string {
+  if (!molecule.sru?.length) return text;
+  const place = new Map(molecule.atoms.map((atom, i) => [atom.id, i + 1]));
+  const lines = text.split('\n');
+  const v3000 = lines.some((line) => line.startsWith('M  V30 BEGIN CTAB'));
+  const count = v3000 ? molecule.atoms.length : Number(lines[3]?.slice(0, 3));
+  if (count !== molecule.atoms.length) return text;
+  // The file's own coordinates and bond order place brackets and crossing bonds.
+  const rows = v3000
+    ? lines.slice(lines.indexOf('M  V30 BEGIN ATOM') + 1, lines.indexOf('M  V30 END ATOM')).map((line) => line.split(/\s+/).slice(4, 6))
+    : lines.slice(4, 4 + count).map((line) => [line.slice(0, 10), line.slice(10, 20)]);
+  const bondRows = v3000
+    ? lines.slice(lines.indexOf('M  V30 BEGIN BOND') + 1, lines.indexOf('M  V30 END BOND')).map((line) => line.split(/\s+/).slice(4, 6))
+    : lines.slice(4 + count, 4 + count + Number(lines[3].slice(3, 6))).map((line) => [line.slice(0, 3), line.slice(3, 6)]);
+  const shape = {
+    atoms: rows.map(([x, y], i) => ({ id: i + 1, x: Number(x), y: Number(y) })),
+    bonds: bondRows.map(([from, to]) => ({ from: Number(from), to: Number(to) })),
+  };
+  const units = molecule.sru.flatMap((unit) => {
+    const atoms = unit.atoms.flatMap((id) => (place.has(id) ? [place.get(id)!] : []));
+    if (!atoms.length) return [];
+    const members = new Set(atoms);
+    const crossing = shape.bonds.flatMap((bond, i) => (members.has(bond.from) !== members.has(bond.to) ? [i + 1] : []));
+    return [{ ...unit, atoms, crossing, brackets: sruBrackets(shape, { atoms }, 1)?.lines ?? [] }];
+  });
+  if (!units.length) return text;
+
+  if (v3000) {
+    const list = (name: string, values: number[]) => `${name}=(${values.length} ${values.join(' ')})`;
+    const block = ['M  V30 BEGIN SGROUP', ...units.flatMap((unit, i) => {
+      let entry = [
+        `${i + 1} SRU ${i + 1}`, list('ATOMS', unit.atoms),
+        ...(unit.crossing.length ? [list('XBONDS', unit.crossing)] : []),
+        ...unit.brackets.map((line) => `BRKXYZ=(9 ${[line[1], line[2]].map(([x, y]) => `${x.toFixed(4)} ${y.toFixed(4)} 0`).join(' ')} 0 0 0)`),
+        `CONNECT=${unit.connect.toUpperCase()}`, `LABEL=${/\s/.test(unit.label) ? `"${unit.label}"` : unit.label}`,
+      ].join(' ');
+      const wrapped: string[] = [];
+      for (; entry.length > 72; entry = entry.slice(72)) wrapped.push(`M  V30 ${entry.slice(0, 72)}-`);
+      return [...wrapped, `M  V30 ${entry}`];
+    }), 'M  V30 END SGROUP'];
+    const counts = lines.findIndex((line) => line.startsWith('M  V30 COUNTS'));
+    lines[counts] = lines[counts].replace(/^(M {2}V30 COUNTS \d+ \d+) \d+/, `$1 ${units.length}`);
+    lines.splice(lines.indexOf('M  V30 END BOND') + 1, 0, ...block);
+    return lines.join('\n');
+  }
+
+  const block = units.flatMap((unit, i) => {
+    const id = pad(i + 1);
+    const chunks = (tag: string, values: number[], size: number) => Array.from({ length: Math.ceil(values.length / size) }, (_, at) => {
+      const part = values.slice(at * size, (at + 1) * size);
+      return `M  ${tag}${id}${pad(part.length, 3)}${part.map((value) => pad(value)).join('')}`;
+    });
+    return [
+      `M  STY  1${id} SRU`,
+      `M  SCN  1${id} ${unit.connect.toUpperCase().padEnd(3)}`,
+      ...chunks('SAL', unit.atoms, 15),
+      ...chunks('SBL', unit.crossing, 15),
+      `M  SMT${id} ${unit.label}`,
+      ...unit.brackets.map((line) => `M  SDI${id}  4${[...line[1], ...line[2]].map((value) => pad(value.toFixed(4), 10)).join('')}`),
+    ];
+  });
+  lines.splice(lines.findIndex((line) => line.startsWith('M  END')), 0, ...block);
+  return lines.join('\n');
+}

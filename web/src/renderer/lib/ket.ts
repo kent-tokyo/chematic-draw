@@ -63,6 +63,7 @@ export function parseKet(text: string): Molecule {
   const toY = (y: number) => (y === 0 ? 0 : -y * BOND_LENGTH);
   const extras: KetExtras = { molecules: {}, sgroups: [], nodes: [] };
   let molecules = 0;
+  const sru: NonNullable<Molecule['sru']> = [];
 
   for (const node of nodes) {
     if (node.$ref !== undefined) {
@@ -113,6 +114,15 @@ export function parseKet(text: string): Molecule {
         });
       }
       for (const { atoms: members = [], ...data } of molecule.sgroups ?? []) {
+        // A plain repeating unit is shown and edited; other S-groups are only kept.
+        if (data.type === 'SRU' && Object.keys(data).every((key) => ['type', 'subscript', 'connectivity'].includes(key))) {
+          const connectivity = String(data.connectivity ?? 'HT').toLowerCase();
+          sru.push({
+            id: `sru-${sru.length + 1}`, atoms: members.map((i) => offset + i), label: String(data.subscript ?? 'n'),
+            connect: connectivity === 'hh' || connectivity === 'eu' ? connectivity : 'ht',
+          });
+          continue;
+        }
         extras.sgroups.push({ node: ketNode, atoms: members.map((i) => offset + i), data });
       }
     } else if (node.type === 'arrow' && node.data?.pos?.length === 2) {
@@ -146,7 +156,7 @@ export function parseKet(text: string): Molecule {
   bonds.forEach((bond) => { bond.id += atoms.length; });
   const annotated = drawing.texts.length + drawing.arrows.length > 0;
   const kept = Object.keys(extras.molecules).length + extras.sgroups.length + extras.nodes.length > 0;
-  const molecule = { atoms, bonds, ...(annotated ? { drawing } : {}), ...(kept ? { ket: extras } : {}) };
+  const molecule = { atoms, bonds, ...(annotated ? { drawing } : {}), ...(kept ? { ket: extras } : {}), ...(sru.length ? { sru } : {}) };
   const errors = validateMoleculeDocument(molecule);
   if (errors.length > 0) throw new Error(`KET file is invalid: ${errors[0]}`);
   return molecule;
@@ -236,9 +246,14 @@ export function writeKet(molecule: Molecule): string {
     const index = new Map(group.map((atom, at) => [atom.id, at]));
     const source = group.find((atom) => atom.ket_node !== undefined)?.ket_node;
     // An S-group that lost an atom no longer describes anything.
-    const sgroups = (molecule.ket?.sgroups ?? [])
+    const sgroups: KetSgroup[] = (molecule.ket?.sgroups ?? [])
       .filter((sgroup) => sgroup.atoms.length && sgroup.atoms.every((id) => index.has(id)))
       .map((sgroup) => ({ ...sgroup.data, atoms: sgroup.atoms.map((id) => index.get(id)!) }));
+    for (const unit of molecule.sru ?? []) {
+      // A unit lies within one molecule.
+      if (!unit.atoms.length || !unit.atoms.every((id) => index.has(id))) continue;
+      sgroups.push({ type: 'SRU', atoms: unit.atoms.map((id) => index.get(id)!), subscript: unit.label, connectivity: unit.connect.toUpperCase() });
+    }
     molecules[`mol${i}`] = {
       type: 'molecule',
       ...(source === undefined ? {} : molecule.ket?.molecules[source]),

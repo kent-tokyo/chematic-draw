@@ -1,4 +1,6 @@
 import * as wasmModule from '../../../../web/src/wasm/pkg';
+import { addMolSru, withMolSru } from '../lib/sru';
+import { withCdxmlSru } from '../lib/cdxmlDrawing';
 import { MoleculeDto, PropertiesDto } from '../store/types';
 import { withSdfFields } from '../lib/sdfData';
 import type { ExtendedProperties, Fingerprint } from '../../../../packages/chematic-contract/src/index';
@@ -78,7 +80,7 @@ export function ensureWasmReady(): Promise<void> {
 export function parseMolecule(text: string): MoleculeDto {
   const result = wasmModule.parse_any(text);
   if (!result) throw new Error('Failed to parse molecule');
-  return result as MoleculeDto;
+  return text.includes('<CDXML') ? withCdxmlSru(text, result as MoleculeDto) : withMolSru(text, result as MoleculeDto);
 }
 
 export interface SemanticValidationResult {
@@ -115,15 +117,15 @@ export function toCanonicalSmiles(mol: MoleculeDto): string {
 }
 
 export function toMolV2000(mol: MoleculeDto): string {
-  return wasmModule.to_mol_v2000(mol);
+  return addMolSru(wasmModule.to_mol_v2000(mol), mol);
 }
 
 export function toMolV3000(mol: MoleculeDto): string {
-  return wasmModule.to_mol_v3000(mol);
+  return addMolSru(wasmModule.to_mol_v3000(mol), mol);
 }
 
 export function toSdf(mol: MoleculeDto): string {
-  return withSdfFields(wasmModule.to_sdf(mol), mol.sdf_fields);
+  return withSdfFields(addMolSru(wasmModule.to_sdf(mol), mol), mol.sdf_fields);
 }
 
 export function toCml(mol: MoleculeDto): string {
@@ -181,6 +183,9 @@ function keepDocumentFields(source: MoleculeDto, result: MoleculeDto): MoleculeD
     }),
     ...(sameAtoms && source.ket && {
       ket: { ...source.ket, sgroups: source.ket.sgroups.map((sgroup) => ({ ...sgroup, atoms: sgroup.atoms.map((id) => ids.get(id) ?? -1) })) },
+    }),
+    ...(sameAtoms && source.sru && {
+      sru: source.sru.map((unit) => ({ ...unit, atoms: unit.atoms.flatMap((id) => ids.get(id) ?? []) })),
     }),
     ...(source.drawing !== undefined && { drawing: source.drawing }),
     ...(source.sdf_fields !== undefined && { sdf_fields: source.sdf_fields }),

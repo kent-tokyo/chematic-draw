@@ -1,6 +1,6 @@
 import { MoleculeDto } from '../store/types';
 import type { CdxmlDocument as ContractCdxmlDocument, CdxmlLoss as ContractCdxmlLoss } from '../../../../packages/chematic-contract/src/index';
-import { renderCdxmlDrawing } from './cdxmlDrawing';
+import { renderCdxmlDrawing, renderCdxmlSru } from './cdxmlDrawing';
 import { derivableMarks } from './wedges';
 import { ATOMIC_NUMBERS_BY_ELEMENT, IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
 export type { CdxmlDocument, CdxmlPage, CdxmlText, CdxmlTextRun, CdxmlGraphic, CdxmlGraphicChild, CdxmlTransform, CdxmlContentOrderEntry, CdxmlArrow, CdxmlRawObject } from '../../../../packages/chematic-contract/src/index';
@@ -75,9 +75,15 @@ function reserveId(used: Set<number>): number {
  * RDKit refuses a file whose fragment shares an id with an atom, or whose
  * atom id is 0. Atoms keep their own id where that is allowed.
  */
-function writeFragment(molecule: MoleculeDto, usedIds = new Set(molecule.atoms.map((atom) => atom.id))): string {
+function writeFragment(
+  molecule: MoleculeDto,
+  usedIds = new Set(molecule.atoms.map((atom) => atom.id)),
+  // Filled with the ids written, for elements that refer to atoms and bonds.
+  written: { nodes?: Map<number, number>; bonds?: Map<number, number> } = {},
+): string {
   const fragmentId = reserveId(usedIds);
   const idByAtomId = new Map(molecule.atoms.map((atom) => [atom.id, atom.id > 0 ? atom.id : reserveId(usedIds)]));
+  for (const [atomId, id] of idByAtomId) written.nodes?.set(atomId, id);
   const aromaticIds = aromaticAtomIds(molecule);
   const nodes = molecule.atoms.map((atom) => {
     const atomicNumber = ELEMENT_ATOMIC_NUMBERS[atom.element];
@@ -104,6 +110,11 @@ function writeFragment(molecule: MoleculeDto, usedIds = new Set(molecule.atoms.m
     // CDXML writes aromatic bonds as Order="1.5" and hashed wedges as
     // WedgedHashBegin; "4" and "DashBegin" are read back as other bonds.
     const attrs = [`B="${begin}"`, `E="${end}"`, `Order="${bond.order === 4 ? '1.5' : bond.order}"`];
+    if (molecule.sru?.length) {
+      const id = reserveId(usedIds);
+      written.bonds?.set(bond.id, id);
+      attrs.unshift(`id="${id}"`);
+    }
     if (bond.stereo === 1 && !marks.has(bond.id)) attrs.push('Display="WedgeBegin"');
     if ((bond.stereo === 2 || bond.stereo === 6) && !marks.has(bond.id)) attrs.push('Display="WedgedHashBegin"');
     if (bond.order === 2 && bond.either) attrs.push('Display="Wavy"');
@@ -197,9 +208,14 @@ export function exportCdxmlDocument(document: CdxmlDocument): string {
 /** Write the documented, parser-compatible CDXML molecule subset. */
 export function exportCdxml(molecule: MoleculeDto): string {
   const usedIds = new Set(molecule.atoms.map((atom) => atom.id));
-  const fragment = writeFragment(molecule, usedIds);
+  const written = { nodes: new Map<number, number>(), bonds: new Map<number, number>() };
+  const fragment = writeFragment(molecule, usedIds, written);
   // Readers other than this editor skip fragments that are not on a page.
   const pageId = reserveId(usedIds);
-  const content = [fragment, ...renderCdxmlDrawing(molecule.drawing, () => reserveId(usedIds))].join('\n');
+  const content = [
+    fragment,
+    ...renderCdxmlSru(molecule, written.nodes, written.bonds, () => reserveId(usedIds)),
+    ...renderCdxmlDrawing(molecule.drawing, () => reserveId(usedIds)),
+  ].join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<CDXML>\n<page id="${pageId}">\n${content}\n</page>\n</CDXML>`;
 }

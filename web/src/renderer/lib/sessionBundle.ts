@@ -40,6 +40,7 @@ function stableMoleculeJson(molecule: MoleculeDto): string {
     ...(molecule.drawing === undefined ? {} : { drawing: molecule.drawing }),
     ...(molecule.sdf_fields === undefined ? {} : { sdf_fields: molecule.sdf_fields }),
     ...(molecule.ket === undefined ? {} : { ket: molecule.ket }),
+    ...(molecule.sru === undefined ? {} : { sru: molecule.sru }),
   });
 }
 

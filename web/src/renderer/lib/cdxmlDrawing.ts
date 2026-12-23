@@ -2,8 +2,14 @@
  * Page annotations (text, arrows, square-bracket pairs) of a CDXML file, as
  * the editor's drawing layer. Reads ChemDraw's own forms; styling is not kept.
  */
+import { sruBrackets } from './sru';
+import type { SruUnit } from '../../../../packages/chematic-contract/src/index';
 import type { MoleculeDrawing, DrawingArrow } from '../../../../packages/chematic-contract/src/index';
 
+type Shape = {
+  atoms: Array<{ id: number; x: number; y: number }>;
+  bonds: Array<{ id: number; from: number; to: number }>;
+};
 type Kind = DrawingArrow['kind'];
 
 function decodeXml(value: string): string {
@@ -46,6 +52,32 @@ function pageLevel(xml: string): string {
   return body;
 }
 
+const REPEAT: Record<string, SruUnit['connect']> = { HeadToTail: 'ht', HeadToHead: 'hh', EitherUnknown: 'eu' };
+const SRU_GROUP = /<bracketedgroup\b([^<>]*\bBracketUsage\s*=\s*["']SRU["'][^<>]*?)(?:\/>|>((?:(?!<bracketedgroup\b)[\s\S])*?)<\/bracketedgroup\s*>)/g;
+
+/**
+ * Repeating units of a CDXML document. Their members are node ids; atoms are
+ * found again by position, which the core copies from the file.
+ */
+export function withCdxmlSru<M extends { atoms: Array<{ id: number; x: number; y: number }> }>(xml: string, molecule: M): M & { sru?: SruUnit[] } {
+  const places = new Map<number, number[]>();
+  for (const match of xml.matchAll(/<n\b([^<>]*?)\/?>/g)) {
+    const a = attributes(match[1]);
+    const p = numbers(a.p, 2);
+    if (p) places.set(Number(a.id), p);
+  }
+  const sru = [...xml.matchAll(SRU_GROUP)].flatMap((match, i) => {
+    const a = attributes(match[1]);
+    const atoms = (a.BracketedObjectIDs ?? '').trim().split(/\s+/).flatMap((id) => {
+      const p = places.get(Number(id));
+      const atom = p && molecule.atoms.find((item) => Math.abs(item.x - p[0]) < 0.01 && Math.abs(item.y - p[1]) < 0.01);
+      return atom ? [atom.id] : [];
+    });
+    return atoms.length ? [{ id: `sru-${i + 1}`, atoms, label: a.SRULabel ?? 'n', connect: REPEAT[a.RepeatPattern ?? 'HeadToTail'] ?? 'eu' }] : [];
+  });
+  return sru.length ? { ...molecule, sru } : molecule;
+}
+
 export function parseCdxmlDrawing(xml: string): MoleculeDrawing {
   const body = pageLevel(xml);
   const drawing: MoleculeDrawing = { texts: [], arrows: [], brackets: [] };
@@ -66,8 +98,13 @@ export function parseCdxmlDrawing(xml: string): MoleculeDrawing {
     addArrow(tail, head, a.ArrowheadTail ? 'equilibrium' : a.ArrowShaftSpacing ? 'retro' : 'forward');
   }
 
+  // A repeating unit's brackets are drawn from its atoms.
+  const unitGraphics = new Set([...xml.matchAll(SRU_GROUP)].flatMap((match) =>
+    [...(match[2] ?? '').matchAll(/\bGraphicID\s*=\s*["'](\d+)["']/g)].map((graphic) => graphic[1])));
+
   for (const match of body.matchAll(/<graphic\b([^<>]*)>/g)) {
     const a = attributes(match[1]);
+    if (unitGraphics.has(a.id)) continue;
     const box = numbers(a.BoundingBox, 4);
     // A superseded graphic is the old form of an <arrow> read above.
     if (!box || a.SupersededBy) continue;
@@ -79,6 +116,31 @@ export function parseCdxmlDrawing(xml: string): MoleculeDrawing {
     }
   }
   return drawing;
+}
+
+/** `<bracketedgroup>` elements and their bracket graphics for the repeating units. */
+export function renderCdxmlSru(
+  molecule: Shape & { sru?: SruUnit[] },
+  nodeIds: Map<number, number>,
+  bondIds: Map<number, number>,
+  nextId: () => number,
+): string[] {
+  const pattern = { ht: 'HeadToTail', hh: 'HeadToHead', eu: 'EitherUnknown' };
+  return (molecule.sru ?? []).flatMap((unit) => {
+    const members = unit.atoms.filter((id) => nodeIds.has(id));
+    const brackets = sruBrackets(molecule, unit);
+    if (!members.length || !brackets) return [];
+    const crossing = molecule.bonds.filter((bond) => members.includes(bond.from) !== members.includes(bond.to));
+    const graphics: string[] = [];
+    const attachments = crossing.length === 2 ? crossing.map((bond, i) => {
+      const graphic = nextId();
+      const [, a, b] = brackets.lines[i];
+      graphics.push(`<graphic id="${graphic}" GraphicType="Bracket" BracketType="Square" BoundingBox="${a[0]} ${a[1]} ${b[0]} ${b[1]}"/>`);
+      const inner = members.includes(bond.from) ? bond.from : bond.to;
+      return `<bracketattachment id="${nextId()}" GraphicID="${graphic}"><crossingbond id="${nextId()}" BondID="${bondIds.get(bond.id)}" InnerAtomID="${nodeIds.get(inner)}"/></bracketattachment>`;
+    }) : [];
+    return [...graphics, `<bracketedgroup id="${nextId()}" BracketedObjectIDs="${members.map((id) => nodeIds.get(id)).join(' ')}" BracketUsage="SRU" SRULabel="${escapeXml(unit.label)}" RepeatPattern="${pattern[unit.connect]}">${attachments.join('')}</bracketedgroup>`];
+  });
 }
 
 /** Page-level CDXML elements for the drawing layer. */

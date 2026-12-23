@@ -1,7 +1,8 @@
 import { importSchemeFromJSON } from '../renderer/lib/schemeExport';
 import { canPreserveCdxml, captureRichCdxmlSession, cdxmlLossSummary } from '../renderer/lib/cdxmlWorkflow';
-import { parseCdxmlDrawing } from '../renderer/lib/cdxmlDrawing';
+import { parseCdxmlDrawing, withCdxmlSru } from '../renderer/lib/cdxmlDrawing';
 import { parseKet } from '../renderer/lib/ket';
+import { validateMoleculeDocument } from '../renderer/lib/documentCommands';
 import { assertFileSize, MAX_STRUCTURE_FILE_BYTES } from '../lib/fileSize';
 
 const atom = { id: 1, element: 'C', x: 0, y: 0, charge: 0, atom_map: 0 };
@@ -65,4 +66,19 @@ describe('KET values', () => {
 test('files over the limit are refused', () => {
   expect(() => assertFileSize({ size: MAX_STRUCTURE_FILE_BYTES + 1 } as Blob)).toThrow('too large');
   expect(() => assertFileSize({ size: 10 } as Blob)).not.toThrow();
+});
+
+describe('repeating units', () => {
+  const atom = { id: 0, element: 'C', x: 0, y: 0, charge: 0, atom_map: 0 };
+
+  it('refuses a label that would add lines to a saved file', () => {
+    const sru = [{ id: 'sru-1', atoms: [0], label: 'n\nM  END', connect: 'ht' as const }];
+    expect(validateMoleculeDocument({ atoms: [atom], bonds: [], sru })).toEqual(['Repeating units are invalid']);
+  });
+
+  it('reads unclosed CDXML groups in linear time', () => {
+    const start = performance.now();
+    withCdxmlSru('<bracketedgroup BracketUsage="SRU">'.repeat(20_000) + '<n '.repeat(20_000), { atoms: [atom] });
+    expect(performance.now() - start).toBeLessThan(1_000);
+  });
 });
