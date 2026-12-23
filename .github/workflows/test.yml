@@ -6,12 +6,19 @@ on:
   pull_request:
     branches: [main, develop]
 
+# A new push to a pull request replaces its older run, so it does not wait in the runner queue.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:
-  ci-config:
-    name: CI Configuration
+  # Few jobs on purpose: each job waits for a runner of its own, which took up
+  # to 20 minutes, longer than any job runs.
+  checks:
+    name: Lint, Types, Unit Tests & Performance
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -20,65 +27,6 @@ jobs:
         uses: docker://rhysd/actionlint:1.7.12
         with:
           args: -color
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-
-      - name: Check workflow and version invariants
-        working-directory: web
-        run: npm run check:ci-config
-
-  lint:
-    name: Lint & Type Check
-    runs-on: ubuntu-latest
-    needs: ci-config
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'npm'
-          cache-dependency-path: web/package-lock.json
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-
-      - name: Cache Rust
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: '.'
-
-      - name: Install wasm-pack
-        run: cargo install wasm-pack --version 0.13.1 --locked
-
-      - name: Build WASM
-        working-directory: web
-        run: npm run build:wasm
-
-      - name: Install dependencies
-        working-directory: web
-        run: npm ci
-
-      - name: Lint
-        working-directory: web
-        run: npm run lint
-
-      - name: TypeScript Check
-        working-directory: web
-        run: npm run typecheck
-
-  unit-tests:
-    name: Unit Tests
-    runs-on: ubuntu-latest
-    needs: ci-config
-    steps:
-      - uses: actions/checkout@v7
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -108,25 +56,55 @@ jobs:
         working-directory: web
         run: npm ci
 
+      - name: Check workflow and version invariants
+        working-directory: web
+        run: npm run check:ci-config
+
+      - name: Lint
+        if: success() || failure()
+        working-directory: web
+        run: npm run lint
+
+      - name: TypeScript Check
+        if: success() || failure()
+        working-directory: web
+        run: npm run typecheck
+
       - name: Build WASM (nodejs target, for real-WASM contract tests)
+        if: success() || failure()
         working-directory: web
         run: npm run build:wasm:test
 
       - name: Run Unit Tests
+        if: success() || failure()
         working-directory: web
         run: npm run test:coverage
 
       - name: Upload Coverage to Codecov
+        if: success() || failure()
         uses: codecov/codecov-action@v7
         with:
           files: web/coverage/lcov.info
           flags: unittests
           name: codecov-umbrella
 
+      - name: Run Performance Benchmarks (real WASM smoke gate + non-blocking report)
+        if: success() || failure()
+        working-directory: web
+        run: npm run test:perf
+
+      - name: Upload Performance Report
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: perf-report
+          path: web/perf-report.json
+          if-no-files-found: warn
+          retention-days: 90
+
   e2e-tests:
     name: Browser E2E Tests
     runs-on: ubuntu-latest
-    needs: ci-config
     steps:
       - uses: actions/checkout@v7
 
@@ -176,66 +154,3 @@ jobs:
           name: playwright-report
           path: web/test-results/
           retention-days: 30
-
-  performance:
-    name: Performance Benchmarks
-    runs-on: ubuntu-latest
-    needs: ci-config
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'npm'
-          cache-dependency-path: web/package-lock.json
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-
-      - name: Cache Rust
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: '.'
-
-      - name: Install wasm-pack
-        run: cargo install wasm-pack --version 0.13.1 --locked
-
-      - name: Install JavaScript dependencies
-        working-directory: web
-        run: npm ci
-
-      - name: Build WASM (nodejs target, for real-WASM performance benchmarks)
-        working-directory: web
-        run: npm run build:wasm:test
-
-      - name: Run Performance Benchmarks (real WASM smoke gate + non-blocking report)
-        working-directory: web
-        run: npm run test:perf
-
-      - name: Upload Performance Report
-        uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: perf-report
-          path: web/perf-report.json
-          if-no-files-found: warn
-          retention-days: 90
-
-  summary:
-    name: Test Summary
-    runs-on: ubuntu-latest
-    needs: [ci-config, lint, unit-tests, e2e-tests, performance]
-    if: always()
-    steps:
-      - name: Check test status
-        run: |
-          if [ "${{ needs.ci-config.result }}" != "success" ]; then exit 1; fi
-          if [ "${{ needs.lint.result }}" != "success" ]; then exit 1; fi
-          if [ "${{ needs.unit-tests.result }}" != "success" ]; then exit 1; fi
-          if [ "${{ needs.e2e-tests.result }}" != "success" ]; then exit 1; fi
-          if [ "${{ needs.performance.result }}" != "success" ]; then exit 1; fi
-          echo "All tests passed!"

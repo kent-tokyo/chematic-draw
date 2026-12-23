@@ -7,7 +7,7 @@ evidence that a GitHub release, Pages deployment, or signed artifact exists.
 
 | Workflow | Trigger | What it proves |
 |---|---|---|
-| `test.yml` | push and pull request | configuration, lint/typecheck, unit/coverage, browser E2E, and performance jobs |
+| `test.yml` | push and pull request | two jobs: configuration, lint, typecheck, unit/coverage and performance checks; browser E2E |
 | `build.yml` | `v1.*` tag or dispatch | legacy 1.x desktop release path |
 | `web-release.yml` | `v*` tag after 1.x | version check, browser build, typecheck, runtime audit, unit and performance tests, browser tests, and release record |
 | `playground-pages.yml` | Playground-relevant push or dispatch | built static Playground deployment |
