@@ -478,3 +478,17 @@ test('built Playground provides the drawing workspace and browser document actio
   });
   await expect(page.locator('[aria-live="polite"][role="status"]')).toContainText(/Opened dropped.smi|dropped.smi を開きました/);
 });
+
+test('starts without a network after the first visit', async ({ page, context }) => {
+  await page.goto('./');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+  // Chemistry runs from the cached WASM.
+  const viewer = page.getByTestId('browser-viewer');
+  await viewer.getByLabel('SMILES', { exact: true }).fill('CCO');
+  await viewer.getByRole('button', { name: 'Show structure' }).click();
+  await expect(viewer.locator('.browser-viewer-preview svg')).toBeVisible();
+});

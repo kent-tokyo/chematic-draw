@@ -5,6 +5,11 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Added
+
+- The app starts without a network after the first visit. PDF export works
+  offline once it has been used online.
+
 ## 2.6.0 — 2026-12-23
 
 ### Added
