@@ -5,6 +5,11 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Added
+
+- Open ChemDraw binary (CDX) files. Structures and text are read; graphics and
+  reaction arrows are not.
+
 ## 2.3.0 — 2026-12-23
 
 ### Changed

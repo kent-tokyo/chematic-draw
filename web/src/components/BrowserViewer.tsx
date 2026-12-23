@@ -4,6 +4,7 @@ import { parsePastedContent } from '../renderer/lib/clipboard';
 import { browserDocumentHost } from '../lib/documentHost';
 import { confirmBrowserExport } from '../lib/confirmExport';
 import { confirmStructureImport } from '../lib/confirmImport';
+import { readStructureFile } from '../lib/readStructureFile';
 import * as wasm from '../renderer/wasm/wasmBridge';
 
 interface Props {
@@ -41,7 +42,7 @@ export function BrowserViewer({ ready, language, onLanguageChange, onEdit }: Pro
   const openFile = async (file: File) => {
     setBusy(true);
     try {
-      let text = await file.text();
+      let text = await readStructureFile(file);
       let selectedRecord: { index: number; total: number } | null = null;
       if (file.name.toLowerCase().endsWith('.sdf')) {
         const records = text.split(/^[ \t]*\$\$\$\$[ \t]*\r?(?:\n|$)/m).filter((record) => record.trim());

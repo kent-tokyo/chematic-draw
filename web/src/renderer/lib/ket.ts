@@ -116,7 +116,7 @@ export function parseKet(text: string): Molecule {
       }
     } else if (node.type === 'arrow' && node.data?.pos?.length === 2) {
       const [start, end] = node.data.pos;
-      const { pos: _pos, ...kept } = node.data as Record<string, unknown>;
+      const kept = others(node.data, new Set(['pos']));
       drawing.arrows.push({
         id: `arrow-${drawing.arrows.length + 1}`, x1: toX(start.x), y1: toY(start.y), x2: toX(end.x), y2: toY(end.y),
         kind: arrowKind(node.data.mode),
