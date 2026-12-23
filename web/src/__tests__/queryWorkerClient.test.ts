@@ -1,6 +1,8 @@
-import { runQueryInWorker } from '../renderer/lib/queryWorkerClient';
+import { disposeQueryWorkers, runQueryInWorker } from '../renderer/lib/queryWorkerClient';
 
 describe('query worker boundary', () => {
+  afterEach(() => disposeQueryWorkers());
+
   it('transfers a query document and returns the WASM matcher result', async () => {
     const terminate = jest.fn();
     const worker = { terminate, onmessage: null as ((event: MessageEvent) => void) | null, onerror: null as ((event: ErrorEvent) => void) | null, postMessage: jest.fn() };
@@ -9,7 +11,8 @@ describe('query worker boundary', () => {
     const payload = worker.postMessage.mock.calls[0][0] as { id: string; query: unknown };
     worker.onmessage!({ data: { id: payload.id, pattern: 'O', matches: [3] } } as MessageEvent);
     await expect(promise).resolves.toEqual({ pattern: 'O', matches: [3] });
-    expect(terminate).toHaveBeenCalled();
+    // Kept for the next query.
+    expect(terminate).not.toHaveBeenCalled();
   });
 
   it('times out and terminates when the worker does not respond', async () => {

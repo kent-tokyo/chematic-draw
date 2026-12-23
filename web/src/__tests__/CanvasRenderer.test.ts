@@ -4,12 +4,11 @@ describe('CanvasRenderer grid', () => {
   it('covers the complete canvas after a centered document applies a large offset', () => {
     const segments: Array<{ from: [number, number]; to: [number, number] }> = [];
     let from: [number, number] = [0, 0];
-    let to: [number, number] = [0, 0];
     const context = {
       beginPath: jest.fn(),
       moveTo: jest.fn((x: number, y: number) => { from = [x, y]; }),
-      lineTo: jest.fn((x: number, y: number) => { to = [x, y]; }),
-      stroke: jest.fn(() => { segments.push({ from, to }); }),
+      lineTo: jest.fn((x: number, y: number) => { segments.push({ from, to: [x, y] }); }),
+      stroke: jest.fn(),
       strokeStyle: '',
       lineWidth: 0,
     } as unknown as CanvasRenderingContext2D;
@@ -74,5 +73,17 @@ describe('CanvasRenderer stereo bonds and labels', () => {
     );
     expect(texts.map((t) => t.text)).toEqual(['OH']);
     expect(texts[0].fill.toLowerCase()).not.toBe('#000000');
+  });
+
+  it('skips what lies outside the canvas but keeps bonds that cross it', () => {
+    const { context, strokes, texts } = recordingContext();
+    const far = (id: number, x: number) => ({ id, element: 'N', x, y: 0, charge: 0, atom_map: 0, display_label: 'N' });
+    new CanvasRenderer(context, 400, 300).drawMolecule(
+      { atoms: [far(1, -5000), far(2, 5000), far(3, 9000), far(4, 9040)], bonds: [{ id: 5, from: 1, to: 2, order: 1, stereo: 0 }, { id: 6, from: 3, to: 4, order: 1, stereo: 0 }] },
+      { offset: { x: 200, y: 150 }, zoom: 1 },
+      { theme: 'dark' },
+    );
+    expect(strokes).toHaveLength(1);
+    expect(texts).toEqual([]);
   });
 });

@@ -72,6 +72,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
   const addAtom = useMoleculeStore((s) => s.addAtom);
   const setMolecule = useMoleculeStore((s) => s.setMolecule);
   const updateAtom = useMoleculeStore((s) => s.updateAtom);
+  const moveAtoms = useMoleculeStore((s) => s.moveAtoms);
   const addBond = useMoleculeStore((s) => s.addBond);
   const removeBond = useMoleculeStore((s) => s.removeBond);
   const removeAtom = useMoleculeStore((s) => s.removeAtom);
@@ -350,7 +351,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         // would stall the drag if the cursor jitters back near the start).
         // The undo push itself fires exactly once, on the tick that first
         // crosses the threshold, immediately before that tick's own
-        // updateAtom — so it captures the true pre-drag position, not one
+        // move — so it captures the true pre-drag position, not one
         // already nudged by an earlier sub-threshold tick.
         if (dragStateRef.current.pushedUndo || dist > DRAG_THRESHOLD) {
           if (!dragStateRef.current.pushedUndo) {
@@ -359,7 +360,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
           }
           const worldPos = screenToWorld(screenX, screenY);
           const offsets = dragStateRef.current.atomDragOffsets ?? [{ id: dragStateRef.current.atomId, dx: 0, dy: 0 }];
-          for (const atom of offsets) updateAtom(atom.id, { x: worldPos.x + atom.dx, y: worldPos.y + atom.dy });
+          moveAtoms(offsets.map((atom) => ({ id: atom.id, x: worldPos.x + atom.dx, y: worldPos.y + atom.dy })));
         }
       } else if (dragStateRef.current.type === 'bond-drag') {
         setBondDrag(dragStateRef.current.bondFrom, { x: screenX, y: screenY });
@@ -372,7 +373,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         });
       }
     },
-    [molecule, activeTool, setHoverAtom, setHoverBond, pan, updateAtom, pushUndo, setBondDrag, activeSidebarPanel, mechanismArrows, scheme, schemeLayout, setHoveredStepIndex]
+    [molecule, activeTool, setHoverAtom, setHoverBond, pan, moveAtoms, pushUndo, setBondDrag, activeSidebarPanel, mechanismArrows, scheme, schemeLayout, setHoveredStepIndex]
   );
 
   const onMouseUp = useCallback(

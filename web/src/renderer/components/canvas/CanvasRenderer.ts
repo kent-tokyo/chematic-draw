@@ -22,6 +22,9 @@ export interface RenderOptions {
 }
 
 const BOND_WIDTH = 2;
+/** World-unit margin around the canvas so labels, charges and wedges of
+ * atoms just outside it are still drawn. */
+const CULL_MARGIN = 120;
 const GRID_SIZE = 40;
 
 /** Bond stroke width in screen px; scales with zoom like the geometry. */
@@ -102,6 +105,7 @@ export class CanvasRenderer {
 
     this.ctx.strokeStyle = colors.grid;
     this.ctx.lineWidth = 0.5;
+    this.ctx.beginPath();
 
     // offset is already a screen-space translation. Reduce it to one grid
     // period and draw in screen coordinates; applying the full offset again
@@ -110,18 +114,15 @@ export class CanvasRenderer {
     const startY = ((state.offset.y % gridSize) + gridSize) % gridSize;
 
     for (let x = startX; x < this.width; x += gridSize) {
-      this.ctx.beginPath();
       this.ctx.moveTo(x, 0);
       this.ctx.lineTo(x, this.height);
-      this.ctx.stroke();
     }
 
     for (let y = startY; y < this.height; y += gridSize) {
-      this.ctx.beginPath();
       this.ctx.moveTo(0, y);
       this.ctx.lineTo(this.width, y);
-      this.ctx.stroke();
     }
+    this.ctx.stroke();
   }
 
   drawMolecule(
@@ -140,11 +141,21 @@ export class CanvasRenderer {
     this.ctx.lineCap = 'round';
     this.ctx.lineJoin = 'round';
 
+    // Only what can show on the canvas is drawn.
+    const left = -state.offset.x / state.zoom - CULL_MARGIN;
+    const right = (this.width - state.offset.x) / state.zoom + CULL_MARGIN;
+    const top = -state.offset.y / state.zoom - CULL_MARGIN;
+    const bottom = (this.height - state.offset.y) / state.zoom + CULL_MARGIN;
+
     const marks = directionMarks(molecule);
     for (const bond of molecule.bonds) {
       const from = atomById.get(bond.from);
       const to = atomById.get(bond.to);
       if (!from || !to) continue;
+      if (
+        (from.x < left && to.x < left) || (from.x > right && to.x > right) ||
+        (from.y < top && to.y < top) || (from.y > bottom && to.y > bottom)
+      ) continue;
 
       const isSelected = selectedBondIds.has(bond.id);
       const isHover = bond.id === options.hoverBondId;
@@ -172,6 +183,7 @@ export class CanvasRenderer {
 
     // Draw atoms
     for (const atom of molecule.atoms) {
+      if (atom.x < left || atom.x > right || atom.y < top || atom.y > bottom) continue;
       const isSelected = selectedAtomIds.has(atom.id);
       const isHover = atom.id === options.hoverAtomId;
 
