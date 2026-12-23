@@ -492,3 +492,43 @@ test('starts without a network after the first visit', async ({ page, context })
   await viewer.getByRole('button', { name: 'Show structure' }).click();
   await expect(viewer.locator('.browser-viewer-preview svg')).toBeVisible();
 });
+
+test('draws with bonds, rings and element keys on the canvas', async ({ page }) => {
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByTestId('browser-new').click();
+  const summary = page.getByTestId('toolbar-summary');
+  await expect(summary).toContainText('0a • 0b');
+  const box = (await page.getByTestId('molecule-canvas').boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const tool = (name: string) => page.getByRole('button', { name, exact: true }).click();
+
+  // A benzene ring; a click on its top atom adds a methyl above it.
+  await tool('Aromatic six-membered ring');
+  await page.mouse.click(x, y);
+  await expect(summary).toContainText('6a • 6b');
+  await tool('Single bond');
+  await page.mouse.click(x, y - 40);
+  await expect(summary).toContainText('7a • 7b');
+  // Typing over the new atom changes its element.
+  await page.mouse.move(x, y - 80);
+  await page.keyboard.press('o');
+  await expect(summary).toContainText('7a • 7b');
+  // Dragging from it to empty canvas adds a bonded atom.
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y - 100, { steps: 5 });
+  await page.mouse.up();
+  await expect(summary).toContainText('8a • 8b');
+  // A click on a ring bond with the ring tool fuses a second ring.
+  await tool('Aromatic six-membered ring');
+  await page.mouse.click(x + 40 * Math.cos(Math.PI / 6), y);
+  await expect(summary).toContainText('12a • 13b');
+
+  const download = page.waitForEvent('download');
+  await page.getByTestId('browser-export-smiles').click();
+  const text = await readFile((await (await download).path())!, 'utf8');
+  expect(text).toContain('O');
+  await page.screenshot({ path: '/tmp/drawing.png' });
+});

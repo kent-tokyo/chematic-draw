@@ -29,21 +29,36 @@ function adjustAtom(before: AtomDto, after: AtomDto, addedOrder: number): AtomDt
 }
 
 /**
+ * A stored label ("OH", or "" for a skeletal carbon) describes the atom as it
+ * was. Drop it when the atom's bonds, element or charge change, so the canvas
+ * derives it again. Nicknames of generic atoms stay.
+ */
+function dropStaleLabel(before: AtomDto, after: AtomDto, addedOrder: number): AtomDto {
+  if (after.wildcard || after.display_label === undefined) return after;
+  if (before.element === after.element && before.charge === after.charge && addedOrder === 0) return after;
+  const rest: AtomDto = { ...after };
+  delete rest.display_label;
+  return rest;
+}
+
+/**
  * Atoms of an opened file carry the hydrogen count they had in the file.
  * After an edit changes an atom's bonds, element or charge that count is out
  * of date: deleting the oxygen of ethanol would leave an ethyl radical. Drop
  * it so the engine infers the hydrogens again, and keep intended radicals.
  */
 export function adjustEditedHydrogens(before: MoleculeDto, after: MoleculeDto): MoleculeDto {
-  if (!after.atoms.some((atom) => atom.hydrogen_count !== undefined && atom.hydrogen_count !== null)) return after;
   const previous = new Map(before.atoms.map((atom) => [atom.id, atom]));
   const sumsBefore = bondOrderSums(before);
   const sumsAfter = bondOrderSums(after);
-  return {
-    ...after,
-    atoms: after.atoms.map((atom) => {
-      const old = previous.get(atom.id);
-      return old ? adjustAtom(old, atom, (sumsAfter.get(atom.id) ?? 0) - (sumsBefore.get(atom.id) ?? 0)) : atom;
-    }),
-  };
+  let changed = false;
+  const atoms = after.atoms.map((atom) => {
+    const old = previous.get(atom.id);
+    if (!old) return atom;
+    const added = (sumsAfter.get(atom.id) ?? 0) - (sumsBefore.get(atom.id) ?? 0);
+    const next = dropStaleLabel(old, adjustAtom(old, atom, added), added);
+    if (next !== atom) changed = true;
+    return next;
+  });
+  return changed ? { ...after, atoms } : after;
 }

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import * as wasmBridge from '../wasm/wasmBridge';
+import { pasteInto } from '../lib/drawing';
 import * as clipboard from '../lib/clipboard';
 import { isEditableTarget } from '../lib/shortcuts';
 import type { RichCdxmlSession } from '../lib/cdxmlWorkflow';
@@ -182,7 +183,7 @@ export function useAppMenuCommands({
             .then((content) => clipboard.parsePastedContent(content))
             .then((mol) => {
               pushUndo();
-              setMolecule(mol);
+              setMolecule(pasteInto(useMoleculeStore.getState().molecule, mol));
               announce('Pasted structure', '構造を貼り付けました');
             })
             .catch(() => announce('Paste failed: invalid format', '貼り付けに失敗しました：形式が不正です'));
