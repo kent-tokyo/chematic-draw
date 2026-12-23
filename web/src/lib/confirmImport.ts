@@ -9,6 +9,6 @@ export function confirmStructureImport(text: string, language: string): boolean 
   }
   if (!/<CDXML(?:\s|>)/.test(text)) return true;
   return window.confirm(language === 'ja'
-    ? 'CDXML から分子構造、文字、矢印を読み込みます。書式やその他の図形は保持されません。続けますか？'
-    : 'Structures, text and arrows are imported from CDXML. Text styling, other graphics and layout settings are not preserved. Continue?');
+    ? 'CDXML から分子構造、文字、矢印を読み込みます。書式やその他の図形は画面に表示されません。原子の移動や編集をして CDXML で書き出す場合は、可能な範囲で元の内容を残します。続けますか？'
+    : 'Structures, text and arrows are imported from CDXML. Text styling and other graphics are not shown. A CDXML export keeps the original content where your edits allow it. Continue?');
 }

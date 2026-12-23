@@ -9,6 +9,7 @@ import { browserDocumentHost } from '../lib/documentHost';
 import { confirmBrowserExport } from '../lib/confirmExport';
 import { confirmStructureImport } from '../lib/confirmImport';
 import { readStructureFile } from '../lib/readStructureFile';
+import { canPreserveCdxml, captureRichCdxmlSession, serializeCdxmlForPath, type RichCdxmlSession } from '../renderer/lib/cdxmlWorkflow';
 import { exportCdxml } from '../renderer/lib/cdxmlExport';
 import { svgToPngBase64 } from '../renderer/lib/svgToPng';
 import { svgToPdfBase64 } from '../renderer/lib/svgToPdf';
@@ -74,6 +75,8 @@ function parseBrowserSession(text: string): { molecule: MoleculeDto; scheme: Rea
 
 export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, onNew, onStatus }: BrowserDocumentToolbarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  // The opened CDXML/CDX document, so that exporting keeps what the editor does not show.
+  const cdxmlSession = useRef<RichCdxmlSession | null>(null);
   const smilesMenuRef = useRef<HTMLDetailsElement>(null);
   const [smilesInput, setSmilesInput] = useState('');
   const [loadingSmiles, setLoadingSmiles] = useState(false);
@@ -189,6 +192,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
   const handleNew = () => {
     if (!guardUnsaved()) return;
     onNew();
+    cdxmlSession.current = null;
     clearScheme();
     setSavedFingerprint(documentFingerprint({ atoms: [], bonds: [] }, null));
     if (recoveryReady) clearRecoverySafely();
@@ -247,6 +251,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       const savedScheme = session ? session.scheme : savedFingerprint ? JSON.parse(savedFingerprint)[1] : null;
       const loadedFingerprint = session?.desktopRecovery ? '' : documentFingerprint(loaded, savedScheme);
       onMoleculeLoaded(loaded, file.name);
+      cdxmlSession.current = /<CDXML(?:\s|>)/.test(content) ? captureRichCdxmlSession(content, file.name, loaded) : null;
       if (session) {
         if (session.scheme) loadScheme(session.scheme); else clearScheme();
       }
@@ -278,6 +283,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       const loaded = await parsePastedContent(text);
       if (!guardChangesDuringLoad(startedWith)) return;
       onMoleculeLoaded(loaded);
+      cdxmlSession.current = null;
       if (smilesMenuRef.current) smilesMenuRef.current.open = false;
       onStatus(ja ? 'SMILESを読み込みました' : 'SMILES loaded');
     } catch (error) {
@@ -299,14 +305,19 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
   };
 
   const handleExport = async (format: 'mol' | 'mol-v3000' | 'sdf' | 'cml' | 'cdxml' | 'ket' | 'smiles' | 'svg' | 'png' | 'pdf') => {
-    if (!confirmBrowserExport(molecule, format, language)) return;
+    const source = format === 'cdxml' ? cdxmlSession.current : null;
+    const preserved = source !== null && canPreserveCdxml(molecule, 'export.cdxml', source);
+    if (!preserved && !confirmBrowserExport(molecule, format, language)) return;
+    if (source && !preserved && !window.confirm(ja
+      ? '今回の編集は元の CDXML に反映できません。分子構造、文字、矢印だけを書き出し、元の書式は失われます。続けますか？'
+      : 'These edits cannot be written into the original CDXML. Only structures, text and arrows will be exported, and the original formatting will be lost. Continue?')) return;
     try {
       if (format === 'svg') {
         browserDocumentHost.download('chematic-structure.svg', wasmBridge.toSvg(molecule, useUIStore.getState().figureStyle), 'image/svg+xml;charset=utf-8');
       } else if (format === 'pdf') {
         browserDocumentHost.downloadBase64('chematic-structure.pdf', svgToPdfBase64(wasmBridge.toSvg(molecule, useUIStore.getState().figureStyle)), 'application/pdf');
       } else if (format === 'cdxml') {
-        browserDocumentHost.download('chematic-structure.cdxml', exportCdxml(molecule), 'chemical/x-cdxml;charset=utf-8');
+        browserDocumentHost.download('chematic-structure.cdxml', preserved ? serializeCdxmlForPath(molecule, 'export.cdxml', source) : exportCdxml(molecule), 'chemical/x-cdxml;charset=utf-8');
       } else if (format === 'ket') {
         browserDocumentHost.download('chematic-structure.ket', writeKet(molecule), 'application/json;charset=utf-8');
       } else if (format === 'png') {

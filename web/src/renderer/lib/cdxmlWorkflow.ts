@@ -41,7 +41,8 @@ export function cdxmlSessionLossWarnings(session: RichCdxmlSession | null): stri
 function cdxmlMoleculeKey(molecule: MoleculeDto): string {
   return JSON.stringify({
     structure: moleculeStructureKey(molecule),
-    coordinates: molecule.atoms.map((atom) => [atom.id, atom.x, atom.y]),
+    atoms: molecule.atoms.map((atom) => [atom.id, atom.x, atom.y, atom.display_label, atom.wildcard_label]),
+    drawing: molecule.drawing,
   });
 }
 
@@ -80,8 +81,76 @@ function bondKey(from: number, to: number): string {
   return from < to ? `${from}:${to}` : `${to}:${from}`;
 }
 
-function renderAtomTag(atom: MoleculeDto['atoms'][number], hasAromaticBond: boolean): string {
-  const attrs = [`id="${atom.id}"`, `p="${atom.x} ${atom.y}"`];
+type Atom = MoleculeDto['atoms'][number];
+type Bond = MoleculeDto['bonds'][number];
+
+interface XmlElement {
+  name: string;
+  start: number;
+  openEnd: number;
+  closeStart: number;
+  end: number;
+  parent?: XmlElement;
+  children: XmlElement[];
+}
+
+/** Element offsets of the source text, so that edits leave every other byte alone. */
+function scanXml(source: string): XmlElement[] | null {
+  const elements: XmlElement[] = [];
+  const stack: XmlElement[] = [];
+  for (const match of source.matchAll(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<[!?][^>]*>|<(\/?)([A-Za-z][\w.:-]*)(?:[^>"']|"[^"]*"|'[^']*')*?(\/?)>/g)) {
+    const [tag, closing, name, selfClosing] = match;
+    if (!name) continue;
+    const start = match.index ?? 0;
+    const end = start + tag.length;
+    if (closing) {
+      const open = stack.pop();
+      if (!open || open.name !== name) return null;
+      open.closeStart = start;
+      open.end = end;
+      continue;
+    }
+    const element: XmlElement = { name, start, openEnd: end, closeStart: end, end, parent: stack[stack.length - 1], children: [] };
+    element.parent?.children.push(element);
+    elements.push(element);
+    if (!selfClosing) stack.push(element);
+  }
+  return stack.length === 0 ? elements : null;
+}
+
+function point(value: string | undefined): [number, number] | null {
+  const [x, y] = (value ?? '').trim().split(/\s+/).map(Number);
+  return Number.isFinite(x) && Number.isFinite(y) ? [x as number, y as number] : null;
+}
+
+function shiftNumbers(value: string, dx: number, dy: number): string {
+  return value.trim().split(/\s+/).map((part, index) => Math.round((Number(part) + (index % 2 ? dy : dx)) * 10000) / 10000).join(' ');
+}
+
+/** Move the label of a node together with the node. */
+function shiftLabel(xml: string, dx: number, dy: number): string {
+  return xml.replace(/<(?:t|s)\b[^>]*>/g, (tag) => {
+    let next = tag;
+    for (const key of ['p', 'BoundingBox']) {
+      const value = xmlAttr(next, key);
+      if (value !== undefined) next = setXmlAttr(next, key, shiftNumbers(value, dx, dy));
+    }
+    return next;
+  });
+}
+
+function cdxmlOrder(order: number): string {
+  return order === 4 ? '1.5' : String(order);
+}
+
+function bondDisplay(bond: Bond): string | undefined {
+  if (bond.stereo === 1) return 'WedgeBegin';
+  if (bond.stereo === 2 || bond.stereo === 6) return 'WedgedHashBegin';
+  return bond.either ? 'Wavy' : undefined;
+}
+
+function renderAtomTag(id: number, atom: Atom, hasAromaticBond: boolean): string {
+  const attrs = [`id="${id}"`, `p="${atom.x} ${atom.y}"`];
   if (atom.wildcard === true) attrs.push('NodeType="GenericNickname"', `GenericNickname="${escapeXml(cdxmlWildcardLabel(atom.wildcard_label))}"`);
   else attrs.push(`Element="${ATOMIC_NUMBERS[atom.element]}"`);
   if (atom.charge !== 0) attrs.push(`Charge="${atom.charge}"`);
@@ -92,140 +161,162 @@ function renderAtomTag(atom: MoleculeDto['atoms'][number], hasAromaticBond: bool
   return `<n ${attrs.join(' ')}/>`;
 }
 
-function renderBondTag(bond: MoleculeDto['bonds'][number]): string {
-  const attrs = [`id="${bond.id}"`, `B="${bond.from}"`, `E="${bond.to}"`, `Order="${bond.order}"`];
-  if (bond.stereo === 1) attrs.push('Display="WedgeBegin"');
-  if (bond.stereo === 2 || bond.stereo === 6) attrs.push('Display="DashBegin"');
-  return `<b ${attrs.join(' ')}/>`;
+function atomIdentity(atom: Atom): string {
+  return JSON.stringify([atom.element, atom.charge, atom.isotope, atom.hydrogen_count, atom.radical, atom.atom_map, atom.display_label, atom.wildcard, atom.wildcard_label]);
 }
 
-/** Patch only representational changes onto the original CDXML source. */
+/**
+ * Write the edits of the structure into the original CDXML source. Returns null
+ * when an edit cannot be placed safely: abbreviations that the editor expanded,
+ * changed annotations, or a new component outside every fragment.
+ */
 function patchRichCdxml(molecule: MoleculeDto, session: RichCdxmlSession): string | null {
-  if (molecule.atoms.some((atom) => ATOMIC_NUMBERS[atom.element] === undefined) || molecule.bonds.some((bond) => ![1, 2, 3, 4].includes(bond.order))) return null;
-  const originalAtomIds = new Set(session.molecule.atoms.map((atom) => atom.id));
-  const nextAtomIds = new Set(molecule.atoms.map((atom) => atom.id));
-  const addedAtomIds = [...nextAtomIds].filter((id) => !originalAtomIds.has(id));
-  const removedAtomIds = [...originalAtomIds].filter((id) => !nextAtomIds.has(id));
-  const originalBondKeys = session.molecule.bonds.map((bond) => bondKey(bond.from, bond.to)).sort();
-  const nextBondKeys = molecule.bonds.map((bond) => bondKey(bond.from, bond.to)).sort();
-  const addedBondKeys = nextBondKeys.filter((key) => !originalBondKeys.includes(key));
-  const removedBondKeys = originalBondKeys.filter((key) => !nextBondKeys.includes(key));
-  const hasTopologyChange = addedAtomIds.length > 0 || removedAtomIds.length > 0 || addedBondKeys.length > 0 || removedBondKeys.length > 0;
-  // Recover ownership for additions that are connected to an existing node.
-  // The renderer's molecule DTO is flat, so a disconnected new component (or
-  // a component that bridges two fragments) must still use the explicit
-  // molecule-only fallback rather than being placed by guesswork.
-  const fragmentBodies = [...session.source.matchAll(/<fragment\b[^>]*?(?:\/\s*>|>([\s\S]*?)<\/fragment\s*>)/g)];
-  if (fragmentBodies.length === 0) return null;
-  const isInsideFragment = (index: number): boolean => fragmentBodies.some((match) => {
-    const start = match.index ?? -1;
-    return start >= 0 && index >= start && index < start + match[0].length;
-  });
-  const atomFragment = new Map<number, number>();
-  for (const [fragmentIndex, match] of fragmentBodies.entries()) {
-    for (const atomMatch of (match[1] ?? '').matchAll(/<n\b[^>]*\/\s*>/g)) {
-      const id = Number(xmlAttr(atomMatch[0], 'id'));
-      if (!Number.isInteger(id) || atomFragment.has(id)) return null;
-      atomFragment.set(id, fragmentIndex);
+  const original = session.molecule;
+  if (molecule.atoms.some((atom) => ATOMIC_NUMBERS[atom.element] === undefined && atom.wildcard !== true) || molecule.bonds.some((bond) => ![1, 2, 3, 4].includes(bond.order))) return null;
+  if (JSON.stringify(molecule.drawing ?? null) !== JSON.stringify(original.drawing ?? null)) return null;
+  const source = session.source;
+  const elements = scanXml(source);
+  if (!elements) return null;
+  const openTag = (element: XmlElement) => source.slice(element.start, element.openEnd);
+  // Fragments inside a node hold the contents of an abbreviation, not the page.
+  const fragments = elements.filter((element) => element.name === 'fragment' && element.parent?.name !== 'n');
+  const nodes = fragments.flatMap((fragment) => fragment.children.filter((child) => child.name === 'n'));
+  if (nodes.length !== original.atoms.length) return null;
+
+  // The editor numbers atoms itself, so nodes are matched by position.
+  const positionKey = (x: number, y: number) => `${x.toFixed(2)}:${y.toFixed(2)}`;
+  const nodesByPosition = new Map<string, XmlElement[]>();
+  for (const node of nodes) {
+    const position = point(xmlAttr(openTag(node), 'p'));
+    if (!position) return null;
+    const key = positionKey(...position);
+    nodesByPosition.set(key, [...(nodesByPosition.get(key) ?? []), node]);
+  }
+  const nodeOf = new Map<number, XmlElement>();
+  const sourceIdOf = new Map<number, number>();
+  for (const atom of original.atoms) {
+    const candidates = nodesByPosition.get(positionKey(atom.x, atom.y)) ?? [];
+    // Overlapping nodes: the one with the atom's own id, else file order.
+    const index = Math.max(0, candidates.findIndex((node) => Number(xmlAttr(openTag(node), 'id')) === atom.id));
+    const [node] = candidates.splice(index, 1);
+    const id = node ? Number(xmlAttr(openTag(node), 'id')) : NaN;
+    if (!node || !Number.isInteger(id)) return null;
+    nodeOf.set(atom.id, node);
+    sourceIdOf.set(atom.id, id);
+  }
+  const bondElements = new Map<string, XmlElement>();
+  for (const fragment of fragments) {
+    for (const element of fragment.children) {
+      if (element.name === 'b') bondElements.set(bondKey(Number(xmlAttr(openTag(element), 'B')), Number(xmlAttr(openTag(element), 'E'))), element);
     }
   }
-  if ([...originalAtomIds].some((id) => atomFragment.get(id) === undefined)) return null;
-  const inferredAtomFragments = new Map<number, number>();
-  const inferFragment = (id: number): number | undefined => atomFragment.get(id) ?? inferredAtomFragments.get(id);
-  let changed = true;
-  while (changed) {
+  const sourceBondKey = (bond: Bond) => bondKey(sourceIdOf.get(bond.from) ?? -1, sourceIdOf.get(bond.to) ?? -1);
+  if (bondElements.size !== original.bonds.length || original.bonds.some((bond) => !bondElements.has(sourceBondKey(bond)))) return null;
+
+  let nextId = elements.reduce((max, element) => Math.max(max, Number(xmlAttr(openTag(element), 'id')) || 0), 0) + 1;
+  const originalAtoms = new Map(original.atoms.map((atom) => [atom.id, atom]));
+  const aromaticIds = aromaticAtomIds(molecule);
+  const edits: Array<{ start: number; end: number; text: string }> = [];
+  const additions = new Map<XmlElement, string[]>();
+  const add = (fragment: XmlElement, text: string) => additions.set(fragment, [...(additions.get(fragment) ?? []), text]);
+
+  const atomFragment = new Map<number, XmlElement>();
+  for (const atom of molecule.atoms) {
+    const node = nodeOf.get(atom.id);
+    if (node) atomFragment.set(atom.id, node.parent!);
+  }
+  // A new atom belongs to the fragment of the atom it is bonded to.
+  for (let changed = true; changed;) {
     changed = false;
     for (const bond of molecule.bonds) {
-      const fromFragment = inferFragment(bond.from);
-      const toFragment = inferFragment(bond.to);
-      if (fromFragment === undefined && toFragment !== undefined && addedAtomIds.includes(bond.from)) {
-        inferredAtomFragments.set(bond.from, toFragment);
-        changed = true;
-      } else if (toFragment === undefined && fromFragment !== undefined && addedAtomIds.includes(bond.to)) {
-        inferredAtomFragments.set(bond.to, fromFragment);
-        changed = true;
+      for (const [from, to] of [[bond.from, bond.to], [bond.to, bond.from]] as const) {
+        const fragment = atomFragment.get(from);
+        if (fragment && !atomFragment.has(to)) {
+          atomFragment.set(to, fragment);
+          changed = true;
+        }
       }
     }
   }
-  if (addedAtomIds.some((id) => inferFragment(id) === undefined)) return null;
-  const addedBondFragments = new Map<string, number>();
-  for (const bond of molecule.bonds) {
-    const fromFragment = inferFragment(bond.from);
-    const toFragment = inferFragment(bond.to);
-    if (fromFragment === undefined || toFragment === undefined || fromFragment !== toFragment) return null;
-    if (!originalBondKeys.includes(bondKey(bond.from, bond.to))) addedBondFragments.set(bondKey(bond.from, bond.to), fromFragment);
-  }
 
-  const atomTags = new Map<number, string>();
-  for (const match of session.source.matchAll(/<n\b[^>]*\/\s*>/g)) {
-    if (!isInsideFragment(match.index ?? -1)) continue;
-    const id = Number(xmlAttr(match[0], 'id'));
-    if (Number.isInteger(id)) atomTags.set(id, match[0]);
+  const nextAtomIds = new Set(molecule.atoms.map((atom) => atom.id));
+  for (const atom of original.atoms) {
+    const node = nodeOf.get(atom.id)!;
+    if (!nextAtomIds.has(atom.id)) edits.push({ start: node.start, end: node.end, text: '' });
   }
-  if ([...originalAtomIds].some((id) => !atomTags.has(id))) return null;
-  const bondTags = new Map<string, string>();
-  for (const match of session.source.matchAll(/<b\b[^>]*\/\s*>/g)) {
-    if (!isInsideFragment(match.index ?? -1)) continue;
-    const begin = Number(xmlAttr(match[0], 'B'));
-    const end = Number(xmlAttr(match[0], 'E'));
-    if (Number.isInteger(begin) && Number.isInteger(end)) bondTags.set(bondKey(begin, end), match[0]);
-  }
-  if (originalBondKeys.some((key) => !bondTags.has(key))) return null;
-
-  const atomById = new Map(molecule.atoms.map((atom) => [atom.id, atom]));
-  const bondByKey = new Map(molecule.bonds.map((bond) => [bondKey(bond.from, bond.to), bond]));
-  const aromaticIds = aromaticAtomIds(molecule);
-  const originalAtomById = new Map(session.molecule.atoms.map((atom) => [atom.id, atom]));
-  let output = session.source.replace(/<n\b[^>]*\/\s*>/g, (tag, offset: number) => {
-    if (!isInsideFragment(offset)) return tag;
-    const atom = atomById.get(Number(xmlAttr(tag, 'id')));
-    if (!atom) return '';
-    let next = setXmlAttr(tag, 'p', `${atom.x} ${atom.y}`);
-    next = setXmlAttr(next, 'Element', String(ATOMIC_NUMBERS[atom.element]));
-    next = updateOptionalXmlAttr(next, 'Charge', atom.charge === 0 ? undefined : String(atom.charge));
-    next = updateOptionalXmlAttr(next, 'Isotope', atom.isotope === undefined ? undefined : String(atom.isotope));
-    // An untouched atom keeps the hydrogen and radical attributes of the file.
-    const original = originalAtomById.get(atom.id);
-    if (original?.hydrogen_count !== atom.hydrogen_count || original?.radical !== atom.radical) {
+  for (const atom of molecule.atoms) {
+    const before = originalAtoms.get(atom.id);
+    const node = nodeOf.get(atom.id);
+    if (!before || !node) {
+      const fragment = atomFragment.get(atom.id);
+      if (!fragment) return null;
+      sourceIdOf.set(atom.id, nextId);
+      add(fragment, renderAtomTag(nextId++, atom, aromaticIds.has(atom.id)));
+      continue;
+    }
+    const moved = before.x !== atom.x || before.y !== atom.y;
+    const redefined = atomIdentity(before) !== atomIdentity(atom);
+    if (!moved && !redefined) continue;
+    let tag = openTag(node);
+    if (redefined) {
+      // Expanded abbreviations and generic atoms cannot be rewritten in place.
+      if (node.children.some((child) => child.name === 'fragment') || before.wildcard === true || atom.wildcard === true) return null;
+      if (before.element !== atom.element) tag = setXmlAttr(tag, 'Element', String(ATOMIC_NUMBERS[atom.element]));
+      tag = updateOptionalXmlAttr(tag, 'Charge', atom.charge === 0 ? undefined : String(atom.charge));
+      tag = updateOptionalXmlAttr(tag, 'Isotope', atom.isotope === undefined ? undefined : String(atom.isotope));
       const hydrogens = cdxmlHydrogenAttributes(atom, aromaticIds.has(atom.id));
-      for (const key of ['NumHydrogens', 'Radical', 'AbnormalValence']) next = updateOptionalXmlAttr(next, key, hydrogens[key]);
+      for (const key of ['NumHydrogens', 'Radical', 'AbnormalValence']) tag = updateOptionalXmlAttr(tag, key, hydrogens[key]);
+      tag = updateOptionalXmlAttr(tag, 'Map', atom.atom_map > 0 ? String(atom.atom_map) : undefined);
+      tag = updateOptionalXmlAttr(tag, 'Label', atom.display_label);
     }
-    next = updateOptionalXmlAttr(next, 'Map', atom.atom_map > 0 ? String(atom.atom_map) : undefined);
-    return updateOptionalXmlAttr(next, 'Label', atom.display_label);
-  });
-  output = output.replace(/<b\b[^>]*\/\s*>/g, (tag, offset: number) => {
-    if (!isInsideFragment(offset)) return tag;
-    const begin = Number(xmlAttr(tag, 'B'));
-    const end = Number(xmlAttr(tag, 'E'));
-    const bond = bondByKey.get(bondKey(begin, end));
-    if (!bond) return '';
-    let next = setXmlAttr(tag, 'Order', String(bond.order));
-    next = removeXmlAttr(next, 'Display');
-    if (bond.stereo === 1) next = setXmlAttr(next, 'Display', 'WedgeBegin');
-    if (bond.stereo === 2 || bond.stereo === 6) next = setXmlAttr(next, 'Display', 'DashBegin');
-    return next;
-  });
-  if (hasTopologyChange) {
-    const addedAtomsByFragment = new Map<number, string[]>();
-    for (const id of addedAtomIds) {
-      const atom = atomById.get(id);
-      const fragmentIndex = inferFragment(id);
-      if (atom && fragmentIndex !== undefined) (addedAtomsByFragment.get(fragmentIndex) ?? (addedAtomsByFragment.set(fragmentIndex, []), addedAtomsByFragment.get(fragmentIndex)!)).push(renderAtomTag(atom, aromaticIds.has(id)));
+    if (moved) tag = setXmlAttr(tag, 'p', `${atom.x} ${atom.y}`);
+    let body = source.slice(node.openEnd, node.end);
+    if (redefined) {
+      // The old label no longer describes the atom; ChemDraw draws a new one.
+      for (const label of node.children.filter((child) => child.name === 't').reverse()) {
+        body = body.slice(0, label.start - node.openEnd) + body.slice(label.end - node.openEnd);
+      }
+    } else if (moved) {
+      body = shiftLabel(body, atom.x - before.x, atom.y - before.y);
     }
-    const addedBondsByFragment = new Map<number, string[]>();
-    for (const key of addedBondKeys) {
-      const bond = bondByKey.get(key);
-      const fragmentIndex = addedBondFragments.get(key);
-      if (bond && fragmentIndex !== undefined) (addedBondsByFragment.get(fragmentIndex) ?? (addedBondsByFragment.set(fragmentIndex, []), addedBondsByFragment.get(fragmentIndex)!)).push(renderBondTag(bond));
-    }
-    let fragmentIndex = 0;
-    output = output.replace(/<fragment\b[^>]*>[\s\S]*?<\/fragment\s*>/g, (fragment) => {
-      const additions = [...(addedAtomsByFragment.get(fragmentIndex) ?? []), ...(addedBondsByFragment.get(fragmentIndex) ?? [])];
-      fragmentIndex += 1;
-      return additions.length ? fragment.replace(/<\/fragment\s*>$/, `${additions.join('\n')}\n</fragment>`) : fragment;
-    });
+    edits.push({ start: node.start, end: node.end, text: tag + body });
   }
-  return output;
+
+  const originalBonds = new Map(original.bonds.map((bond) => [bondKey(bond.from, bond.to), bond]));
+  const nextBondKeys = new Set(molecule.bonds.map((bond) => bondKey(bond.from, bond.to)));
+  for (const bond of original.bonds) {
+    if (nextBondKeys.has(bondKey(bond.from, bond.to))) continue;
+    const element = bondElements.get(sourceBondKey(bond))!;
+    edits.push({ start: element.start, end: element.end, text: '' });
+  }
+  for (const bond of molecule.bonds) {
+    const before = originalBonds.get(bondKey(bond.from, bond.to));
+    const fragment = atomFragment.get(bond.from);
+    if (!fragment || fragment !== atomFragment.get(bond.to)) return null;
+    const from = sourceIdOf.get(bond.from)!;
+    const to = sourceIdOf.get(bond.to)!;
+    const display = bondDisplay(bond);
+    if (!before) {
+      add(fragment, `<b id="${nextId++}" B="${from}" E="${to}" Order="${cdxmlOrder(bond.order)}"${display ? ` Display="${display}"` : ''}/>`);
+      continue;
+    }
+    if (before.order === bond.order && before.stereo === bond.stereo && Boolean(before.either) === Boolean(bond.either) && before.from === bond.from) continue;
+    const element = bondElements.get(sourceBondKey(before))!;
+    let tag = openTag(element);
+    tag = setXmlAttr(tag, 'B', String(from));
+    tag = setXmlAttr(tag, 'E', String(to));
+    tag = setXmlAttr(tag, 'Order', cdxmlOrder(bond.order));
+    if (bondDisplay(before) !== display) tag = updateOptionalXmlAttr(tag, 'Display', display);
+    edits.push({ start: element.start, end: element.openEnd, text: tag });
+  }
+  for (const [fragment, added] of additions) {
+    if (fragment.closeStart === fragment.end) return null;
+    edits.push({ start: fragment.closeStart, end: fragment.closeStart, text: `${added.join('\n')}\n` });
+  }
+
+  return edits
+    .sort((a, b) => b.start - a.start)
+    .reduce((output, edit) => output.slice(0, edit.start) + edit.text + output.slice(edit.end), source);
 }
 
 /** Preserve the original document while its chemistry is unchanged or safely patchable. */
