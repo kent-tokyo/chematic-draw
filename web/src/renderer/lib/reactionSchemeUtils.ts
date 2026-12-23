@@ -387,3 +387,56 @@ export function getIntermediates(
 
   return intermediates;
 }
+
+export interface BondChange {
+  kind: 'formed' | 'broken' | 'changed';
+  /** Elements with their atom map numbers, such as "C1". */
+  atoms: [string, string];
+  before?: number;
+  after?: number;
+}
+
+/** Bonds that differ between reactants and products, between mapped atoms only. */
+export function bondChanges(step: MechanismStep): BondChange[] {
+  const collect = (molecules: MoleculeDto[]) => {
+    const bonds = new Map<string, { maps: [number, number]; order: number }>();
+    const elements = new Map<number, string>();
+    for (const molecule of molecules) {
+      const maps = new Map<number, number>();
+      for (const atom of molecule.atoms) {
+        if (!atom.atom_map || atom.atom_map <= 0) continue;
+        maps.set(atom.id, atom.atom_map);
+        elements.set(atom.atom_map, atom.element);
+      }
+      for (const bond of molecule.bonds) {
+        const from = maps.get(bond.from);
+        const to = maps.get(bond.to);
+        if (from === undefined || to === undefined) continue;
+        const pair: [number, number] = from < to ? [from, to] : [to, from];
+        bonds.set(pair.join(':'), { maps: pair, order: bond.order });
+      }
+    }
+    return { bonds, elements };
+  };
+  const before = collect(step.reactants);
+  const after = collect(step.products);
+  // A map number on one side only says nothing about the bonds of that atom.
+  const shared = (maps: [number, number]) => maps.every((map) => before.elements.has(map) && after.elements.has(map));
+  const label = (map: number) => `${before.elements.get(map)}${map}`;
+  return [...new Set([...before.bonds.keys(), ...after.bonds.keys()])].flatMap((key): BondChange[] => {
+    const left = before.bonds.get(key);
+    const right = after.bonds.get(key);
+    const maps = (left ?? right)!.maps;
+    if (!shared(maps) || left?.order === right?.order) return [];
+    const kind = !left ? 'formed' : !right ? 'broken' : 'changed';
+    return [{ kind, atoms: [label(maps[0]), label(maps[1])], before: left?.order, after: right?.order }];
+  });
+}
+
+/** One line such as "C1–O3 broken" or "C1=O2 → C1–O2". */
+export function describeBondChange(change: BondChange, language: string): string {
+  const join = (order: number | undefined) => change.atoms.join(order === 2 ? '=' : order === 3 ? '≡' : order === 4 ? ':' : '–');
+  if (change.kind === 'changed') return `${join(change.before)} → ${join(change.after)}`;
+  const word = language === 'ja' ? (change.kind === 'formed' ? '生成' : '切断') : change.kind;
+  return `${join(change.kind === 'formed' ? change.after : change.before)} ${word}`;
+}
