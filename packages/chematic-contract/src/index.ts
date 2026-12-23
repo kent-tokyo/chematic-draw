@@ -6,8 +6,12 @@ export const BOND_STEREO = { None: 0, WedgeUp: 1, WedgeDown: 2 } as const;
 export interface MoleculeBond { id: number; from: number; to: number; order: number; stereo: number; either?: boolean; selected?: boolean;
   /** KET bond type or data the editor does not interpret. */
   ket?: Record<string, unknown>; }
-export interface DrawingText { id: string; x: number; y: number; text: string; }
-export interface DrawingArrow { id: string; x1: number; y1: number; x2: number; y2: number; kind: 'forward' | 'equilibrium' | 'retro'; }
+export interface DrawingText { id: string; x: number; y: number; text: string;
+  /** The KET text content, which holds its formatting. */
+  ket?: string; }
+export interface DrawingArrow { id: string; x1: number; y1: number; x2: number; y2: number; kind: 'forward' | 'equilibrium' | 'retro';
+  /** The exact KET arrow mode and head size. */
+  ket?: Record<string, unknown>; }
 export interface DrawingBracket { id: string; x1: number; y1: number; x2: number; y2: number; }
 export interface MoleculeDrawing { texts: DrawingText[]; arrows: DrawingArrow[]; brackets: DrawingBracket[]; }
 export interface SdfField { name: string; value: string; }

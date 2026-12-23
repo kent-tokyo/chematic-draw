@@ -7,9 +7,11 @@ import { readFileSync } from 'fs';
 import { gunzipSync } from 'zlib';
 import { parseKet, writeKet } from '../renderer/lib/ket';
 
-interface Doc { root: { nodes: Array<{ $ref?: string }> }; [key: string]: any }
+interface Doc { root: { nodes: Array<{ $ref?: string; type?: string; data?: { mode?: string; content?: string } }> }; [key: string]: any }
 
 const corpus = JSON.parse(gunzipSync(readFileSync(`${__dirname}/fixtures/ketcher/corpus.json.gz`)).toString()) as Record<string, Doc>;
+
+const hash = (text: string) => [...text].reduce((value, ch) => (Math.imul(value, 31) + ch.charCodeAt(0)) | 0, 0);
 
 /** What a saved file must still hold. */
 function contents(doc: Doc): Record<string, number> {
@@ -24,6 +26,8 @@ function contents(doc: Doc): Record<string, number> {
     stereoBonds: bonds.filter((bond) => bond.stereo).length,
     stereoLabels: atoms.filter((atom) => atom.stereoLabel).length,
     sgroups: molecules.flatMap((molecule) => molecule.sgroups ?? []).length,
+    // Arrow styles and text formatting, whatever their order.
+    drawing: hash(doc.root.nodes.filter((node) => node.type === 'arrow' || node.type === 'text').map((node) => (node.type === 'arrow' ? node.data?.mode : node.data?.content)).sort().join('|')),
     queries: atoms.filter((atom) => atom.queryProperties || atom.type).length + bonds.filter((bond) => bond.type > 4 || bond.customQuery).length,
   };
 }

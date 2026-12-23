@@ -5,11 +5,14 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.3.0 — 2026-12-23
+
 ### Changed
 
 - Saving as KET keeps what the editor does not draw: separate molecules,
   enhanced stereo labels (ABS, AND, OR), S-groups, query atoms and bonds, and
   other objects such as plus signs and images.
+- Saving as KET keeps text formatting and the exact reaction arrow style.
 
 ## 2.2.1 — 2026-12-23
 
