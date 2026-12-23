@@ -466,7 +466,9 @@ test('built Playground provides the drawing workspace and browser document actio
   expect(pdfDownload.suggestedFilename()).toBe('chematic-structure.pdf');
   const pdfPath = await pdfDownload.path();
   expect(pdfPath).not.toBeNull();
-  expect((await readFile(pdfPath!)).subarray(0, 8).toString('latin1')).toBe('%PDF-1.4');
+  const pdfBytes = await readFile(pdfPath!);
+  // 1.5 is the embedding converter; the fallback exporter writes 1.4.
+  expect(pdfBytes.subarray(0, 8).toString('latin1')).toBe('%PDF-1.5');
   await page.evaluate(() => {
     const host = document.querySelector<HTMLElement>('[aria-label="Browser document actions"]');
     if (!host) throw new Error('Browser document host not found');

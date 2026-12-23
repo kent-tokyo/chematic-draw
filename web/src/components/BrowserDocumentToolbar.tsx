@@ -12,7 +12,7 @@ import { readStructureFile } from '../lib/readStructureFile';
 import { canPreserveCdxml, captureRichCdxmlSession, cdxmlLossSummary, serializeCdxmlForPath, type RichCdxmlSession } from '../renderer/lib/cdxmlWorkflow';
 import { exportCdxml } from '../renderer/lib/cdxmlExport';
 import { svgToPngBase64 } from '../renderer/lib/svgToPng';
-import { svgToPdfBase64 } from '../renderer/lib/svgToPdf';
+import { figurePdf } from '../renderer/lib/figurePdf';
 import { useUIStore } from '../renderer/store/uiStore';
 import { exportSchemeAsJSON, importSchemeFromJSON } from '../renderer/lib/schemeExport';
 import { useReactionSchemeStore } from '../renderer/store/reactionSchemeStore';
@@ -320,7 +320,12 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       if (format === 'svg') {
         browserDocumentHost.download('chematic-structure.svg', wasmBridge.toSvg(molecule, useUIStore.getState().figureStyle), 'image/svg+xml;charset=utf-8');
       } else if (format === 'pdf') {
-        browserDocumentHost.downloadBase64('chematic-structure.pdf', svgToPdfBase64(wasmBridge.toSvg(molecule, useUIStore.getState().figureStyle)), 'application/pdf');
+        const pdf = await figurePdf(wasmBridge.toSvg(molecule, useUIStore.getState().figureStyle));
+        browserDocumentHost.downloadBase64('chematic-structure.pdf', pdf.base64, 'application/pdf');
+        if (!pdf.embedded) {
+          onStatus(ja ? '書き出しました（フォントは埋め込まれていません）' : 'Exported (fonts are not embedded)');
+          return;
+        }
       } else if (format === 'cdxml') {
         browserDocumentHost.download('chematic-structure.cdxml', preserved ? serializeCdxmlForPath(molecule, 'export.cdxml', source) : exportCdxml(molecule), 'chemical/x-cdxml;charset=utf-8');
       } else if (format === 'ket') {

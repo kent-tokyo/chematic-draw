@@ -7,6 +7,9 @@ record remains available through the Git log and release tags.
 
 ### Changed
 
+- PDF exports embed their fonts, as journals ask: Arimo (the metrics of
+  Arial), or M PLUS 1p for text with Japanese. The converter and fonts load
+  only when a PDF is made.
 - Figures write the hydrogens first on a label at the left end of a chain
   (HO, H₂N).
 

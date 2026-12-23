@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useReactionSchemeStore } from '../store/reactionSchemeStore';
 import { toSvg } from '../wasm/wasmBridge';
-import { svgToPdfBase64 } from '../lib/svgToPdf';
+import { figurePdf } from '../lib/figurePdf';
 import { browserDocumentHost } from '../../lib/documentHost';
 import { exportSchemeAsJSON, importSchemeFromJSON, exportSchemeAsSVG, exportSchemeAsCSV, SchemeFontScale, SchemePageSize, SchemeSvgPreset } from '../lib/schemeExport';
 import { exportRxn, importRxn, lacksCoordinates, rxnSchemeV2000Losses, rxnV2000Losses } from '../lib/rxnExport';
@@ -80,8 +80,11 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
         // The browser has no print dialog for this; write the vector PDF here.
         // It supports no scaling transforms, which only the screen preset uses.
         if (svgPreset !== 'journal') throw new Error(isJapanese ? 'PDFは「論文（モノクロ）」で出力してください' : 'Choose the Journal preset for PDF');
-        browserDocumentHost.downloadBase64(fileName, svgToPdfBase64(svg), 'application/pdf');
-        setStatus(isJapanese ? '出版用PDFとして出力しました' : 'Exported publication PDF');
+        const pdf = await figurePdf(svg);
+        browserDocumentHost.downloadBase64(fileName, pdf.base64, 'application/pdf');
+        setStatus(pdf.embedded
+          ? (isJapanese ? '出版用PDFとして出力しました' : 'Exported publication PDF')
+          : (isJapanese ? 'PDFを出力しました（フォントは埋め込まれていません）' : 'Exported PDF (fonts are not embedded)'));
         return;
       }
       const writeResult = await api.exportPdf(result.filePath, svg);
