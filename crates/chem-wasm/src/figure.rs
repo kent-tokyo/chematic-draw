@@ -58,6 +58,52 @@ fn units_of(mol_json: &JsValue) -> Vec<UnitDto> {
     serde_wasm_bindgen::from_value::<UnitsDto>(mol_json.clone()).map_or_else(|_| Vec::new(), |d| d.sru)
 }
 
+/// A small caption beside the structure (atom number, R/S, E/Z), placed by the
+/// caller in the molecule's coordinates.
+#[derive(Deserialize)]
+struct NoteDto {
+    x: f64,
+    y: f64,
+    text: String,
+}
+
+#[derive(Deserialize)]
+struct NotesDto {
+    #[serde(default)]
+    notes: Vec<NoteDto>,
+}
+
+fn notes_of(mol_json: &JsValue) -> Vec<NoteDto> {
+    serde_wasm_bindgen::from_value::<NotesDto>(mol_json.clone())
+        .map_or_else(|_| Vec::new(), |d| d.notes)
+}
+
+/// Writes the notes over a depiction, widening the page to hold them.
+fn with_notes(svg: String, notes: &[NoteDto], scale: f64) -> String {
+    if notes.is_empty() {
+        return svg;
+    }
+    let size = LABEL_UNITS * 0.75;
+    let mut drawn = String::new();
+    let mut points = Vec::new();
+    for note in notes {
+        let (x, y) = (note.x * scale, note.y * scale);
+        let text = note.text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+        drawn.push_str(&format!(
+            "<text x=\"{x:.2}\" y=\"{y:.2}\" font-family=\"sans-serif\" font-size=\"{size}\" fill=\"#000000\" text-anchor=\"middle\" dominant-baseline=\"central\">{text}</text>\n"
+        ));
+        let half = size * 0.3 * note.text.chars().count() as f64;
+        points.extend([(x - half, y - size / 2.0), (x + half, y + size / 2.0)]);
+    }
+    let mut lines: Vec<String> = svg.lines().map(str::to_string).collect();
+    include_in_view(&mut lines, &points);
+    let svg = lines.join("\n");
+    match svg.rfind("</svg>") {
+        Some(end) => format!("{}{drawn}{}", &svg[..end], &svg[end..]),
+        None => svg,
+    }
+}
+
 /// Where the atoms go on the page. SVG and the canvas both count y downwards, so
 /// the drawing is used as it is: a figure with y flipped is a mirror image, and
 /// with its wedges kept that reads as the other enantiomer.
@@ -212,6 +258,7 @@ fn include_in_view(lines: &mut [String], points: &[(f64, f64)]) {
 fn render(
     dto: &MoleculeDto,
     units: &[UnitDto],
+    notes: &[NoteDto],
     scale: f64,
     padding: f64,
     black: bool,
@@ -239,7 +286,7 @@ fn render(
     }
     let svg = render_svg_with_label_colors(&molecule, &layout, &options, &labels);
     let svg = hydrogens_outward(&svg, &left_end_atoms(dto, scale));
-    Ok(with_units(svg, dto, units, scale))
+    Ok(with_notes(with_units(svg, dto, units, scale), notes, scale))
 }
 
 /// Positions of chain ends whose only bond leaves to the right: their
@@ -427,7 +474,7 @@ fn journal_finish(svg: &str, style: &JournalStyle, units_per_bond: f64) -> Strin
 pub fn to_svg(mol_json: &JsValue) -> Result<String, JsValue> {
     let dto: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
-    render(&dto, &units_of(mol_json), 1.0, 20.0, false)
+    render(&dto, &units_of(mol_json), &notes_of(mol_json), 1.0, 20.0, false)
 }
 
 /// The depiction with the ACS Document 1996 drawing settings, in black.
@@ -447,12 +494,37 @@ fn journal_svg(mol_json: &JsValue, style: &JournalStyle) -> Result<String, JsVal
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
     let units = LABEL_UNITS * style.bond / style.label;
     let scale = median_bond_length(&dto).map_or(1.0, |length| units / length);
-    Ok(journal_finish(&render(&dto, &units_of(mol_json), scale, 10.0, true)?, style, units))
+    let svg = render(&dto, &units_of(mol_json), &notes_of(mol_json), scale, 10.0, true)?;
+    Ok(journal_finish(&svg, style, units))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn writes_notes_and_widens_the_page_for_them() {
+        let svg = "<svg viewBox=\"0 0 10 10\" width=\"10\" height=\"10\">\n</svg>";
+        let note = NoteDto {
+            x: 30.0,
+            y: 5.0,
+            text: "(R)".to_string(),
+        };
+        let out = with_notes(svg.to_string(), &[note], 1.0);
+        assert!(out.contains(">(R)</text>"), "{out}");
+        assert!(!out.contains("viewBox=\"0 0 10 10\""), "{out}");
+    }
+
+    #[test]
+    fn keeps_the_drawing_the_right_way_up() {
+        let dto: MoleculeDto = serde_json::from_str(
+            r#"{"atoms":[{"id":1,"element":"C","x":0,"y":0,"charge":0,"atom_map":0},
+                         {"id":2,"element":"O","x":0,"y":40,"charge":0,"atom_map":0}],
+                "bonds":[{"id":1,"from":1,"to":2,"order":1,"stereo":0}]}"#,
+        )
+        .expect("molecule");
+        assert_eq!(page_coords(&dto), vec![(0.0, 0.0), (0.0, 40.0)]);
+    }
 
     #[test]
     fn writes_hydrogens_first_at_the_left_end() {

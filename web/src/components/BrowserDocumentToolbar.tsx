@@ -1,3 +1,4 @@
+import { withAtomNotes } from '../renderer/lib/figureNotes';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MoleculeDto } from '../renderer/store/types';
 import { moleculeFingerprint } from '../renderer/lib/moleculeKey';
@@ -324,9 +325,9 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     ].join('\n'))) return;
     try {
       if (format === 'svg') {
-        browserDocumentHost.download('chematic-structure.svg', wasmBridge.toSvg(molecule, useUIStore.getState().figureStyle), 'image/svg+xml;charset=utf-8');
+        browserDocumentHost.download('chematic-structure.svg', wasmBridge.toSvg(withAtomNotes(molecule), useUIStore.getState().figureStyle), 'image/svg+xml;charset=utf-8');
       } else if (format === 'pdf') {
-        const pdf = await figurePdf(wasmBridge.toSvg(molecule, useUIStore.getState().figureStyle));
+        const pdf = await figurePdf(wasmBridge.toSvg(withAtomNotes(molecule), useUIStore.getState().figureStyle));
         browserDocumentHost.downloadBase64('chematic-structure.pdf', pdf.base64, 'application/pdf');
         if (!pdf.embedded) {
           onStatus(ja ? '書き出しました（フォントは埋め込まれていません）' : 'Exported (fonts are not embedded)');
@@ -338,7 +339,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
         browserDocumentHost.download('chematic-structure.ket', writeKet(molecule), 'application/json;charset=utf-8');
       } else if (format === 'png') {
         const { pngDpi, pngTransparent, figureStyle } = useUIStore.getState();
-        const png = await svgToPngBytes(wasmBridge.toSvg(molecule, figureStyle), pngDpi, pngTransparent);
+        const png = await svgToPngBytes(wasmBridge.toSvg(withAtomNotes(molecule), figureStyle), pngDpi, pngTransparent);
         browserDocumentHost.download('chematic-structure.png', png, 'image/png');
       } else {
         const operation = format === 'mol' ? 'mol-v2000' : format === 'smiles' ? 'canonical-smiles' : format;

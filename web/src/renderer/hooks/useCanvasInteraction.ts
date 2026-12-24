@@ -36,6 +36,7 @@ export interface CanvasInteractionHandlers {
   onKeyDown: (e: React.KeyboardEvent<HTMLCanvasElement>) => void;
   onFocus: () => void;
   selectionRect: { left: number; top: number; right: number; bottom: number } | null;
+  lasso: [number, number][] | null;
 }
 
 export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractionHandlers {
@@ -48,9 +49,11 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
     bondFrom?: number;
     pushedUndo?: boolean;
     additive?: boolean;
+    lasso?: [number, number][];
     drawingKind?: 'arrow' | 'bracket';
   }>({ type: 'none', startX: 0, startY: 0 });
   const [selectionRect, setSelectionRect] = useState<{ left: number; top: number; right: number; bottom: number } | null>(null);
+  const [lasso, setLasso] = useState<[number, number][] | null>(null);
 
   const molecule = useMoleculeStore((s) => s.molecule);
   const activeTool = useCanvasStore((s) => s.activeTool);
@@ -112,6 +115,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         startY: screenY,
       };
       setSelectionRect(null);
+      setLasso(null);
 
       // Handle scheme view clicks - click on step to select and switch to edit
       if (scheme?.viewMode === 'scheme' && schemeLayout) {
@@ -206,8 +210,9 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
           setSelectedBondIdForInspector(bondId);
           setSelectedAtomIdForInspector(null);
           showInspector();
-        } else if (e.shiftKey) {
-          dragStateRef.current = { type: 'selection', startX: screenX, startY: screenY, additive: e.shiftKey };
+        } else if (e.shiftKey || e.altKey) {
+          // Shift draws a rectangle, Alt a freehand lasso (with Shift it adds).
+          dragStateRef.current = { type: 'selection', startX: screenX, startY: screenY, additive: e.shiftKey, lasso: e.altKey ? [[screenX, screenY]] : undefined };
           setSelectionRect({ left: screenX, top: screenY, right: screenX, bottom: screenY });
         } else {
           deselectAll();
@@ -363,6 +368,9 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         }
       } else if (dragStateRef.current.type === 'bond-drag') {
         setBondDrag(dragStateRef.current.bondFrom, { x: screenX, y: screenY });
+      } else if (dragStateRef.current.type === 'selection' && dragStateRef.current.lasso) {
+        dragStateRef.current.lasso.push([screenX, screenY]);
+        setLasso([...dragStateRef.current.lasso]);
       } else if (dragStateRef.current.type === 'selection') {
         setSelectionRect({
           left: Math.min(dragStateRef.current.startX, screenX),
@@ -422,11 +430,13 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         const right = Math.max(dragStateRef.current.startX, screenX);
         const top = Math.min(dragStateRef.current.startY, screenY);
         const bottom = Math.max(dragStateRef.current.startY, screenY);
-        if (right - left >= DRAG_THRESHOLD || bottom - top >= DRAG_THRESHOLD) {
-          selectRegion({ left, top, right, bottom }, { offset, zoom }, dragStateRef.current.additive === true);
+        const { lasso } = dragStateRef.current;
+        if (lasso ? lasso.length > 2 : right - left >= DRAG_THRESHOLD || bottom - top >= DRAG_THRESHOLD) {
+          selectRegion({ left, top, right, bottom }, { offset, zoom }, dragStateRef.current.additive === true, lasso);
           setStatus('Selected objects in region.');
         }
         setSelectionRect(null);
+        setLasso(null);
       }
 
       dragStateRef.current = { type: 'none', startX: 0, startY: 0 };
@@ -443,6 +453,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
     dragStateRef.current = { type: 'none', startX: 0, startY: 0 };
     setBondDrag(null);
     setSelectionRect(null);
+    setLasso(null);
   }, [setBondDrag]);
 
   // Keyboard-driven editing (accessibility Phase B2): a mouse click has no
@@ -624,6 +635,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
     onKeyDown,
     onFocus,
     selectionRect,
+    lasso,
   };
 }
 

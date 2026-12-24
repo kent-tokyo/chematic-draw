@@ -4,6 +4,7 @@
  * itself is remembered here: pasting that same SMILES back restores the exact
  * coordinates, labels and arrows instead of laying the structure out again.
  */
+import { withAtomNotes } from './figureNotes';
 import type { MoleculeDto } from '../store/types';
 import { useUIStore } from '../store/uiStore';
 import * as wasmBridge from '../wasm/wasmBridge';
@@ -72,7 +73,7 @@ export async function copyStructure(molecule: MoleculeDto): Promise<{ image: boo
     try {
       const { figureStyle, pngTransparent } = useUIStore.getState();
       const image = (async () => {
-        const svg = wasmBridge.toSvg(copied, figureStyle);
+        const svg = wasmBridge.toSvg(withAtomNotes(copied), figureStyle);
         return { svg, png: await svgToPngBytes(svg, IMAGE_DPI, pngTransparent) };
       })();
       // The item is built before anything is awaited, as Safari requires.

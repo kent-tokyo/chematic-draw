@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 test('editor keeps its document when CDXML import is cancelled', async ({ page }) => {
   await page.goto('./?editor=1');
@@ -643,4 +643,55 @@ test('fills a reagent table from a drawn reaction', async ({ page }) => {
   await expect(table).toContainText('10.01 mmol');
   await expect(table).toContainText('theory 440.8 mg · yield 49.9%');
   await table.screenshot({ path: '/tmp/stoichiometry.png' });
+});
+
+test('labels stereochemistry and atom numbers, lassos and rotates a selection', async ({ page }) => {
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByTestId('browser-open-input').setInputFiles({ name: 'alanine.smi', mimeType: 'text/plain', buffer: Buffer.from('C[C@@H](C(=O)O)N') });
+  await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 5b');
+  await page.getByTestId('settings-button').click();
+  await page.getByTestId('show-stereo-labels').check();
+  await page.getByTestId('show-atom-numbers').check();
+  await page.getByRole('button', { name: 'Close', exact: true }).last().click();
+
+  // The copied picture carries the same captions as the canvas.
+  const canvas = page.getByTestId('molecule-canvas');
+  const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
+  await canvas.focus();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: '/tmp/stereo.png' });
+  await page.keyboard.press(`${modifier}+a`);
+  await page.keyboard.press(`${modifier}+c`);
+  await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.read())[0]?.types.includes('image/png'))).toBe(true);
+  const png = await page.evaluate(async () => Array.from(new Uint8Array(await (await (await navigator.clipboard.read())[0].getType('image/png')).arrayBuffer())));
+  await writeFile('/tmp/stereo-copy.png', Buffer.from(png));
+  await page.keyboard.press('Escape');
+
+  const downloading = page.waitForEvent('download');
+  await page.getByTestId('browser-export-svg').click();
+  const svg = await readFile(await (await downloading).path(), 'utf8');
+  expect(svg).toContain('>(S)</text>');
+  expect(svg).toContain('>6</text>');
+
+  // A lasso around the whole drawing, then the grip turns it.
+  const box = (await canvas.boundingBox())!;
+  await page.keyboard.down('Alt');
+  await page.mouse.move(box.x + 5, box.y + 5);
+  await page.mouse.down();
+  for (const [x, y] of [[box.width - 5, 5], [box.width - 5, box.height - 5], [5, box.height - 5]]) {
+    await page.mouse.move(box.x + x, box.y + y, { steps: 3 });
+  }
+  await page.mouse.up();
+  await page.keyboard.up('Alt');
+  const grip = page.getByTestId('rotate-handle');
+  await expect(grip).toBeVisible();
+  const before = (await grip.boundingBox())!;
+  await page.mouse.move(before.x + 11, before.y + 11);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 140, before.y + 120, { steps: 5 });
+  await page.mouse.up();
+  await expect(canvas).toHaveAccessibleName(/6 atoms/);
+  await page.screenshot({ path: '/tmp/stereo-turned.png' });
 });

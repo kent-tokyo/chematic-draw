@@ -40,6 +40,10 @@ interface UIStoreState extends UIState {
   pngTransparent: boolean;
   /** Drawing settings of SVG, PNG and PDF exports. */
   figureStyle: FigureStyle;
+  /** Atom numbers on the canvas and in exported figures. */
+  atomNumbers: boolean;
+  /** R/S and E/Z beside stereocenters and double bonds. */
+  stereoLabels: boolean;
 
   // Actions
   setTheme: (theme: 'dark' | 'light') => void;
@@ -78,6 +82,8 @@ interface UIStoreState extends UIState {
   setPngDpi: (dpi: PngDpi) => void;
   setPngTransparent: (transparent: boolean) => void;
   setFigureStyle: (style: FigureStyle) => void;
+  setAtomNumbers: (shown: boolean) => void;
+  setStereoLabels: (shown: boolean) => void;
 }
 
 export const PNG_DPI_OPTIONS = [96, 150, 300, 600, 1200] as const;
@@ -116,6 +122,22 @@ function loadPngDpi(): PngDpi {
   return 300;
 }
 
+function loadFlag(key: string): boolean {
+  try {
+    return globalThis.localStorage?.getItem(key) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function saveFlag(key: string, value: boolean): void {
+  try {
+    globalThis.localStorage?.setItem(key, String(value));
+  } catch {
+    // Storage may be unavailable; the choice still holds for this session.
+  }
+}
+
 export const useUIStore = create<UIStoreState>((set) => ({
   // Initial state
   theme: 'dark',
@@ -145,6 +167,16 @@ export const useUIStore = create<UIStoreState>((set) => ({
   pngDpi: loadPngDpi(),
   pngTransparent: loadPngTransparent(),
   figureStyle: loadFigureStyle(),
+  atomNumbers: loadFlag('chematic-draw/atom-numbers'),
+  stereoLabels: loadFlag('chematic-draw/stereo-labels'),
+  setAtomNumbers: (atomNumbers) => {
+    saveFlag('chematic-draw/atom-numbers', atomNumbers);
+    set({ atomNumbers });
+  },
+  setStereoLabels: (stereoLabels) => {
+    saveFlag('chematic-draw/stereo-labels', stereoLabels);
+    set({ stereoLabels });
+  },
 
   setFigureStyle: (figureStyle) => {
     try {

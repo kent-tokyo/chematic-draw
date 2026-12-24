@@ -1,3 +1,6 @@
+import { RotateHandle } from './RotateHandle';
+import { atomNotes, CipLabel } from '../../lib/atomNotes';
+import { moleculeStructureKey } from '../../lib/moleculeKey';
 import React, { useRef, useEffect, useState, useMemo } from 'react';
 import { useMoleculeStore } from '../../store/moleculeStore';
 import { useCanvasStore } from '../../store/canvasStore';
@@ -122,6 +125,28 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
     };
   }, [displayMolecule, atomCount]);
 
+  const atomNumbers = useUIStore((s) => s.atomNumbers);
+  const stereoLabels = useUIStore((s) => s.stereoLabels);
+  const [cip, setCip] = useState<{ key: string; labels: CipLabel[] }>({ key: '', labels: [] });
+  // Stereo labels follow the geometry, so they are asked for again after a move.
+  useEffect(() => {
+    if (!stereoLabels || displayMolecule.atoms.length === 0) return;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => {
+      void runAnalysisInWorker('cip', displayMolecule, controller.signal)
+        .then((labels) => setCip({ key: moleculeStructureKey(displayMolecule), labels: labels as CipLabel[] }))
+        .catch(() => setCip({ key: '', labels: [] }));
+    }, 300);
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [displayMolecule, stereoLabels]);
+  const notes = useMemo(
+    () => atomNotes(displayMolecule, atomNumbers, stereoLabels && cip.key === moleculeStructureKey(displayMolecule) ? cip.labels : []),
+    [displayMolecule, atomNumbers, stereoLabels, cip],
+  );
+
   const canvasLabel =
     scheme?.viewMode === 'scheme' && scheme.steps.length > 0
       ? `Reaction scheme canvas: ${scheme.steps.length} step${scheme.steps.length === 1 ? '' : 's'}`
@@ -224,6 +249,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
         bondDragFrom,
         bondDragPos,
       });
+      renderer.drawNotes(notes, canvasState, theme);
 
       // Draw step indicator if in scheme
       if (scheme && scheme.steps.length > 0) {
@@ -245,7 +271,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
         hoverArrowId,
       });
     }
-  }, [displayMolecule, molecule, theme, offset, zoom, hoverAtomId, hoverBondId, selectedAtomIds, selectedBondIds, bondDragPos, bondDragFrom, activeSidebarPanel, mechanismArrows, selectedArrowId, hoverArrowId, scheme, schemeLayout, selectedStepIndex, hoveredStepIndex, canvasSize]);
+  }, [notes, displayMolecule, molecule, theme, offset, zoom, hoverAtomId, hoverBondId, selectedAtomIds, selectedBondIds, bondDragPos, bondDragFrom, activeSidebarPanel, mechanismArrows, selectedArrowId, hoverArrowId, scheme, schemeLayout, selectedStepIndex, hoveredStepIndex, canvasSize]);
 
   // Handle zoom
   const handleWheel = (e: React.WheelEvent) => {
@@ -375,6 +401,12 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
           {schemeCanvasDescription}
         </div>
       )}
+      {interactionHandlers.lasso && (
+        <svg aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
+          <polygon points={interactionHandlers.lasso.join(' ')} fill="rgba(77, 141, 255, 0.12)" stroke="#4d8dff" strokeDasharray="4 3" />
+        </svg>
+      )}
+      <RotateHandle />
       {interactionHandlers.selectionRect && (
         <div
           data-testid="selection-rectangle"
