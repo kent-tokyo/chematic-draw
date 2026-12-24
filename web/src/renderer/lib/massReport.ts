@@ -9,6 +9,7 @@ export interface MassAnalysis {
   isotopes: { mass: number; intensity: number }[];
 }
 
+const ELECTRON = 0.000549;
 const PROTON = 1.007276;
 const SODIUM_ION = 22.989221;
 
@@ -37,7 +38,7 @@ export function ions(analysis: MassAnalysis): Ion[] {
   const { charge, exact_mass: mass, formula } = analysis;
   if (charge !== 0) {
     const sign = `${Math.abs(charge) > 1 ? Math.abs(charge) : ''}${charge > 0 ? '+' : '-'}`;
-    return [{ label: `[M]${sign}`, formula, mz: mass / Math.abs(charge) }];
+    return [{ label: `[M]${sign}`, formula, mz: (mass - charge * ELECTRON) / Math.abs(charge) }];
   }
   const withAtom = (symbol: string, change: number) => formatFormula(new Map(counts).set(symbol, (counts.get(symbol) ?? 0) + change));
   return [

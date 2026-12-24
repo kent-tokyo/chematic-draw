@@ -5,6 +5,17 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.19.0 — 2026-12-24
+
+### Fixed
+
+- A double bond you draw has its E/Z in SMILES, the E/Z labels and KET files.
+  It was only in InChI and MOL: saving as KET and opening again lost the
+  geometry of 264 of 4,000 drug-like molecules; now 4.
+- The formula of an ion shows its charge (`C2H3O2-`).
+- The molecular weight counts isotopes: `[123I]` weighed as natural iodine.
+- The m/z of a charged compound allows for the electron.
+
 ## 2.18.0 — 2026-12-24
 
 ### Fixed

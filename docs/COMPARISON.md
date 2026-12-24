@@ -39,6 +39,23 @@ carbene is not kept. Stereocentres of the 13 stereo test files open as the
 drawn stereoisomer (checked against RDKit's CDXML reader). The test fails on
 any change from the recorded results.
 
+## Measured: agreement with RDKit
+
+4,000 drug-like molecules (ChEMBL, ClinTox, BBBP, NCI, Delaney) were opened,
+saved and reopened through the editor's own paths, with RDKit 2026.09.3 as the
+reference (v2.19.0).
+
+| Differs from RDKit | Molecules |
+|---|---|
+| Stereo changed on opening SMILES | 3 |
+| Stereo changed on opening a MOL file | 3 |
+| Changed by a KET save and reopen | 4 |
+| InChI | 7 |
+| Formula | 2 |
+| Molecular weight (by more than 0.5) | 1 |
+
+Offline structure-to-name covers 309 of the 4,000; the rest get no name.
+
 ## Evaluate a real workflow
 
 Use representative source files and the same target format for every tool.

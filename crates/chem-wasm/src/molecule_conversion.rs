@@ -51,7 +51,7 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
     }
     // Atoms may have moved since a geometry was stated.
     let mut current = dto.clone();
-    code_double_bonds(&mut current, Which::Stated);
+    code_double_bonds(&mut current, Which::All);
     let dto = &current;
     // A direction mark beside a double bond is not a wedge: keep it single
     // until the stereocentres are read.
