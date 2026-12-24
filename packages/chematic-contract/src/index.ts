@@ -172,13 +172,13 @@ export interface BatchProcessResult {
   errors: string[]; items: BatchItemResult[]; cancelled: boolean;
 }
 export interface BatchItemSummary { index: number; status: Exclude<BatchItemStatus, 'pending' | 'running'>; warnings: string[]; error?: string; inputAtomCount?: number; inputBondCount?: number; outputAtomCount?: number; outputBondCount?: number; properties?: Pick<Properties, 'formula' | 'molecular_weight' | 'logp' | 'tpsa'>; }
-export interface BatchProvenance { engine: 'chematic 1.3.13'; inputFormat?: string; outputFormat?: string; filterOptions?: BatchTask['filterOptions']; smartsPattern?: string; }
+export interface BatchProvenance { engine: 'chematic 1.3.14'; inputFormat?: string; outputFormat?: string; filterOptions?: BatchTask['filterOptions']; smartsPattern?: string; }
 export interface BatchResultSummary { operation: string; processed: number; failed: number; skipped: number; resultHash: string; errors: string[]; timestamp: number; provenance: BatchProvenance; cancelled?: boolean; items: BatchItemSummary[]; retry?: { task: BatchTask; molecules: Molecule[] }; }
 export interface StereoisomerResult { stereoisomers: Molecule[]; count: number; description: string; }
 export interface LipinskiViolation { rule: string; value: number; limit: number; violated: boolean; }
 export interface PropertyPrediction { property: string; predictedValue: number | string; source: string; }
 export interface DatabaseResult { molId: string; name: string; source: 'pubchem' | 'chemspider' | 'zinc'; similarity: number; smiles?: string; properties: Record<string, string | number>; }
-export interface SessionBundle { schema: 'chematic-draw/session-bundle'; schema_version: 2; app: { name: 'chematic-draw'; engine: 'chematic 1.3.13' }; source: { file_path: string | null }; document: { schema_version: 1; molecule: Molecule }; provenance: { operation: 'export-session-bundle'; structure_hash: string }; }
+export interface SessionBundle { schema: 'chematic-draw/session-bundle'; schema_version: 2; app: { name: 'chematic-draw'; engine: 'chematic 1.3.14' }; source: { file_path: string | null }; document: { schema_version: 1; molecule: Molecule }; provenance: { operation: 'export-session-bundle'; structure_hash: string }; }
 export type ReactionDocumentIssueCode = 'duplicate-step-id' | 'component-id' | 'coefficient' | 'continuity' | 'map-scope' | 'provenance';
 export interface ReactionDocumentIssue { code: ReactionDocumentIssueCode; path: string; message: string; }
 export interface RxnDocument { reactants: Molecule[]; products: Molecule[]; agents?: Molecule[]; reactantCoefficients?: number[]; productCoefficients?: number[]; }
@@ -341,7 +341,7 @@ export function validateMolecule(molecule: Molecule): string[] {
     ids.add(atom.id);
   }
   const bondIds = new Set<number>();
-  for (const bond of molecule.bonds) if (!bond || typeof bond !== 'object' || !Number.isInteger(bond.id) || bondIds.has(bond.id) || !ids.has(bond.from) || !ids.has(bond.to) || bond.from === bond.to || ![1, 2, 3, 4].includes(bond.order) || ![0, 1, 2].includes(bond.stereo)) return [`Invalid bond: ${bond?.id ?? 'unknown'}`]; else bondIds.add(bond.id);
+  for (const bond of molecule.bonds) if (!bond || typeof bond !== 'object' || !Number.isInteger(bond.id) || bondIds.has(bond.id) || !ids.has(bond.from) || !ids.has(bond.to) || bond.from === bond.to || ![0, 1, 2, 3, 4].includes(bond.order) || ![0, 1, 2].includes(bond.stereo)) return [`Invalid bond: ${bond?.id ?? 'unknown'}`]; else bondIds.add(bond.id);
   if (molecule.sru !== undefined && !(Array.isArray(molecule.sru) && molecule.sru.every((unit) => unit && typeof unit.id === 'string' && typeof unit.label === 'string' && unit.label.length <= 64 && ['ht', 'hh', 'eu'].includes(unit.connect) && Array.isArray(unit.atoms) && unit.atoms.every(Number.isInteger)))) return ['Invalid repeating unit'];
   if (molecule.drawing !== undefined) {
     const drawing = molecule.drawing;

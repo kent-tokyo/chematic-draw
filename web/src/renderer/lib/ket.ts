@@ -22,6 +22,7 @@ const KET_UP = 1;
 const KET_DOWN = 6;
 /** A double bond whose cis/trans is left open. */
 const KET_EITHER_DOUBLE = 3;
+const KET_HYDROGEN = 10;
 
 interface KetAtom { label?: string; type?: string; location?: number[]; charge?: number; isotope?: number; radical?: number; mapping?: number; implicitHCount?: number; [key: string]: unknown }
 interface KetBond { type?: number; atoms: number[]; stereo?: number; [key: string]: unknown }
@@ -34,9 +35,20 @@ interface KetNode { $ref?: string; type?: string; data?: { pos?: KetPoint[]; con
 const ATOM_KEYS = new Set(['label', 'location', 'charge', 'isotope', 'radical', 'mapping', 'implicitHCount', 'selected']);
 const BOND_KEYS = new Set(['type', 'atoms', 'stereo', 'selected']);
 /** KET query and special bond types, and the order the editor draws them with. */
-const BOND_ORDERS: Readonly<Record<number, number>> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 1, 6: 1, 7: 2, 8: 1, 9: 1, 10: 1 };
+const BOND_ORDERS: Readonly<Record<number, number>> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 1, 6: 1, 7: 2, 8: 1, 9: 1, 10: 0 };
 
 const others = (source: object, known: ReadonlySet<string>) => Object.fromEntries(Object.entries(source).filter(([key]) => !known.has(key)));
+
+/** `[C,N,O]`, or `[!C,N,O]` for the elements an atom may not be; undefined when an entry is not an element. */
+function elementListLabel(elements: unknown, not: boolean): string | undefined {
+  if (!Array.isArray(elements) || !elements.length || !elements.every((symbol) => typeof symbol === 'string' && Object.hasOwn(ATOMIC_NUMBERS_BY_ELEMENT, symbol))) return undefined;
+  return `[${not ? '!' : ''}${elements.join(',')}]`;
+}
+
+function ketElementList(label: string | null | undefined): KetAtom | undefined {
+  const list = /^\[(!?)([A-Za-z,]+)\]$/.exec(label ?? '');
+  return list ? { type: 'atom-list', elements: list[2].split(','), ...(list[1] ? { notList: true } : {}) } : undefined;
+}
 
 function arrowKind(mode: unknown): 'forward' | 'equilibrium' | 'retro' {
   const name = typeof mode === 'string' ? mode : '';
@@ -77,7 +89,8 @@ export function parseKet(text: string): Molecule {
       for (const atom of molecule.atoms ?? []) {
         // An atom list or R-group label has a type and no element.
         const typed = atom.type === 'atom-list' || atom.type === 'rg-label';
-        const written = atom.label ?? (typed ? (atom.type === 'rg-label' ? 'R' : 'A') : atom.type) ?? '?';
+        const list = atom.type === 'atom-list' ? elementListLabel(atom.elements, atom.notList === true) : undefined;
+        const written = atom.label ?? list ?? (typed ? (atom.type === 'rg-label' ? 'R' : 'A') : atom.type) ?? '?';
         const hydrogenIsotope = written === 'D' ? 2 : written === 'T' ? 3 : undefined;
         const label = hydrogenIsotope ? 'H' : written;
         const wildcard = typed || WILDCARDS.has(label);
@@ -105,7 +118,7 @@ export function parseKet(text: string): Molecule {
         const stereo = bond.type === 1 ? (bond.stereo === KET_UP ? 1 : bond.stereo === KET_DOWN ? 2 : 0) : 0;
         const either = bond.type === 2 && bond.stereo === KET_EITHER_DOUBLE;
         const kept: Record<string, unknown> = others(bond, BOND_KEYS);
-        if (!custom && bond.type !== order) kept.type = bond.type;
+        if (!custom && bond.type !== order && bond.type !== KET_HYDROGEN) kept.type = bond.type;
         if (bond.stereo && !stereo && !either) kept.stereo = bond.stereo;
         bonds.push({
           id: bonds.length, from: offset + from, to: offset + to, order, stereo,
@@ -164,13 +177,13 @@ export function parseKet(text: string): Molecule {
 
 /**
  * Whether a KET file holds bonds or atoms that the editor shows as something
- * simpler (query, coordination and hydrogen bonds, atom lists). They are kept
+ * simpler (query and coordination bonds, R-group labels). They are kept
  * when saving KET, but chemistry treats them as the simpler form.
  */
 export function ketSimplifiesContent(text: string): boolean {
   try {
     const molecule = parseKet(text);
-    return molecule.bonds.some((bond) => bond.ket?.type !== undefined || bond.ket?.customQuery !== undefined) || molecule.atoms.some((atom) => atom.ket?.type !== undefined);
+    return molecule.bonds.some((bond) => bond.ket?.type !== undefined || bond.ket?.customQuery !== undefined) || molecule.atoms.some((atom) => atom.ket?.type !== undefined && !/^\[/.test(atom.wildcard_label ?? ''));
   } catch {
     return false;
   }
@@ -215,8 +228,9 @@ export function writeKet(molecule: Molecule): string {
     const kept = atom.ket ?? {};
     // A list or R-group label stands in place of the element while the atom is still a wildcard.
     const typed = atom.wildcard && kept.type !== undefined;
+    const list = atom.wildcard && !typed ? ketElementList(atom.wildcard_label) : undefined;
     return {
-      ...(typed ? {} : { label: atom.wildcard ? (atom.wildcard_label && WILDCARDS.has(atom.wildcard_label) ? atom.wildcard_label : 'A') : atom.element }),
+      ...(typed ? {} : list ?? { label: atom.wildcard ? (atom.wildcard_label && WILDCARDS.has(atom.wildcard_label) ? atom.wildcard_label : 'A') : atom.element }),
       ...(typed ? kept : others(kept, new Set(['type', 'elements', '$refs']))),
       location: [toX(atom.x), toY(atom.y), 0],
       ...(atom.charge ? { charge: atom.charge } : {}),
@@ -236,7 +250,7 @@ export function writeKet(molecule: Molecule): string {
     const written = wedge ?? (bond.order === 2 && bond.either ? KET_EITHER_DOUBLE : bond.stereo === 0 ? stereo : undefined);
     return {
       ...kept,
-      ...(kept.customQuery === undefined ? { type: sameType ? type : bond.order } : {}),
+      ...(kept.customQuery === undefined ? { type: sameType ? type : bond.order === 0 ? KET_HYDROGEN : bond.order } : {}),
       atoms: [index.get(bond.from)!, index.get(bond.to)!],
       ...(written ? { stereo: written } : {}),
     };

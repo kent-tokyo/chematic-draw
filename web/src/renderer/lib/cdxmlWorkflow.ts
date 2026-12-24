@@ -1,6 +1,6 @@
 import type { MoleculeDto } from '../store/types';
 import { moleculeStructureKey } from './moleculeKey';
-import { aromaticAtomIds, cdxmlHydrogenAttributes, cdxmlWildcardLabel, exportCdxml } from './cdxmlExport';
+import { aromaticAtomIds, cdxmlHydrogenAttributes, cdxmlOrder, cdxmlWildcardAttributes, exportCdxml } from './cdxmlExport';
 import { ATOMIC_NUMBERS_BY_ELEMENT } from './chemicalElements';
 
 export interface RichCdxmlSession {
@@ -157,10 +157,6 @@ function shiftLabel(xml: string, dx: number, dy: number): string {
   });
 }
 
-function cdxmlOrder(order: number): string {
-  return order === 4 ? '1.5' : String(order);
-}
-
 function bondDisplay(bond: Bond): string | undefined {
   if (bond.stereo === 1) return 'WedgeBegin';
   if (bond.stereo === 2 || bond.stereo === 6) return 'WedgedHashBegin';
@@ -169,7 +165,7 @@ function bondDisplay(bond: Bond): string | undefined {
 
 function renderAtomTag(id: number, atom: Atom, hasAromaticBond: boolean): string {
   const attrs = [`id="${id}"`, `p="${atom.x} ${atom.y}"`];
-  if (atom.wildcard === true) attrs.push('NodeType="GenericNickname"', `GenericNickname="${escapeXml(cdxmlWildcardLabel(atom.wildcard_label))}"`);
+  if (atom.wildcard === true) attrs.push(...cdxmlWildcardAttributes(atom.wildcard_label));
   else attrs.push(`Element="${ATOMIC_NUMBERS[atom.element]}"`);
   if (atom.charge !== 0) attrs.push(`Charge="${atom.charge}"`);
   if (atom.isotope !== undefined) attrs.push(`Isotope="${atom.isotope}"`);
@@ -190,7 +186,7 @@ function atomIdentity(atom: Atom): string {
  */
 function patchRichCdxml(molecule: MoleculeDto, session: RichCdxmlSession): string | null {
   const original = session.molecule;
-  if (molecule.atoms.some((atom) => ATOMIC_NUMBERS[atom.element] === undefined && atom.wildcard !== true) || molecule.bonds.some((bond) => ![1, 2, 3, 4].includes(bond.order))) return null;
+  if (molecule.atoms.some((atom) => ATOMIC_NUMBERS[atom.element] === undefined && atom.wildcard !== true) || molecule.bonds.some((bond) => ![0, 1, 2, 3, 4].includes(bond.order))) return null;
   if (JSON.stringify(molecule.drawing ?? null) !== JSON.stringify(original.drawing ?? null)) return null;
   const source = session.source;
   const elements = scanXml(source);

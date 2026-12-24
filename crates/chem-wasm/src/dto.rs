@@ -19,7 +19,8 @@ use serde::{Deserialize, Serialize};
 /// atom. When true, `element` is a meaningless placeholder; check
 /// `wildcard` before trusting `element`. `wildcard_label` carries the
 /// label chematic keeps beside the wildcard: a ChemDraw generic query label
-/// (`A`, `AH`, `Q`, `QH`, `X`, `XH`, `M`, `MH`) or an R-group (`R`, `R1`…).
+/// (`A`, `AH`, `Q`, `QH`, `X`, `XH`, `M`, `MH`, `G`), an element list
+/// (`[C,N,O]`, `[!C,N,O]` for "not these") or an R-group (`R`, `R1`…).
 /// `None` is a plain `*`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AtomDto {
@@ -65,7 +66,7 @@ pub struct BondDto {
     pub id: u32,
     pub from: u32,
     pub to: u32,
-    pub order: u8,  // 1=Single, 2=Double, 3=Triple, 4=Aromatic
+    pub order: u8,  // 0=Hydrogen bond, 1=Single, 2=Double, 3=Triple, 4=Aromatic
     pub stereo: u8, // 0=None, 1=WedgeUp, 2=WedgeDown
     /// A double bond whose E/Z the source left open. The drawing does not
     /// state it, and saved files mark it "either".

@@ -29,16 +29,31 @@ export function cdxmlDocumentLosses(document: CdxmlDocument): CdxmlLoss[] {
     for (const [atomIndex, atom] of page.molecule.atoms.entries()) {
       if (ELEMENT_ATOMIC_NUMBERS[atom.element] === undefined && atom.wildcard !== true) losses.push({ code: 'unsupported-element', path: `${path}.molecule.atoms.${atomIndex}`, message: `CDXML does not support element: ${atom.element}` });
     }
-    for (const [bondIndex, bond] of page.molecule.bonds.entries()) if (![1, 2, 3, 4].includes(bond.order)) losses.push({ code: 'unsupported-bond', path: `${path}.molecule.bonds.${bondIndex}`, message: `CDXML does not support bond order: ${bond.order}` });
+    for (const [bondIndex, bond] of page.molecule.bonds.entries()) if (![0, 1, 2, 3, 4].includes(bond.order)) losses.push({ code: 'unsupported-bond', path: `${path}.molecule.bonds.${bondIndex}`, message: `CDXML does not support bond order: ${bond.order}` });
   }
   return losses;
 }
 
-const CDXML_WILDCARD_LABEL = /^(?:\*|A|AH|Q|QH|X|XH|M|MH|R|R[1-9][0-9]{0,3})$/;
+const CDXML_WILDCARD_LABEL = /^(?:\*|G|A|AH|Q|QH|X|XH|M|MH|R|R[1-9][0-9]{0,3})$/;
 
 /** The GenericNickname for a wildcard atom; unknown labels fall back to `*`. */
 export function cdxmlWildcardLabel(label: string | null | undefined): string {
   return label && CDXML_WILDCARD_LABEL.test(label) ? label : '*';
+}
+
+/** The `<n>` attributes of a wildcard atom: an element list or a nickname. */
+export function cdxmlWildcardAttributes(label: string | null | undefined): string[] {
+  const list = /^\[(!?)([A-Za-z,]+)\]$/.exec(label ?? '');
+  const numbers = list?.[2].split(',').map((symbol) => ELEMENT_ATOMIC_NUMBERS[symbol]);
+  if (list && numbers?.every((number) => number !== undefined)) {
+    return ['NodeType="ElementList"', `ElementList="${list[1] ? 'NOT ' : ''}${numbers.join(' ')}"`];
+  }
+  return ['NodeType="GenericNickname"', `GenericNickname="${escapeXml(cdxmlWildcardLabel(label))}"`];
+}
+
+/** Aromatic bonds are "1.5" and hydrogen bonds "hydrogen" in CDXML. */
+export function cdxmlOrder(order: number): string {
+  return order === 4 ? '1.5' : order === 0 ? 'hydrogen' : String(order);
 }
 
 /**
@@ -91,7 +106,7 @@ function writeFragment(
     const attrs = [`id="${idByAtomId.get(atom.id)}"`, `p="${atom.x} ${atom.y}"`];
     // Wildcards keep their ChemDraw generic label (A, Q, X, M, R1, ...) so a
     // CDXML round trip does not turn them into carbon.
-    if (atom.wildcard === true) attrs.push('NodeType="GenericNickname"', `GenericNickname="${escapeXml(cdxmlWildcardLabel(atom.wildcard_label))}"`);
+    if (atom.wildcard === true) attrs.push(...cdxmlWildcardAttributes(atom.wildcard_label));
     else attrs.push(`Element="${atomicNumber}"`);
     if (atom.charge !== 0) attrs.push(`Charge="${atom.charge}"`);
     if (atom.isotope !== undefined) attrs.push(`Isotope="${atom.isotope}"`);
@@ -109,7 +124,7 @@ function writeFragment(
     if (begin === undefined || end === undefined) throw new Error(`CDXML bond ${bond.id} references a missing atom`);
     // CDXML writes aromatic bonds as Order="1.5" and hashed wedges as
     // WedgedHashBegin; "4" and "DashBegin" are read back as other bonds.
-    const attrs = [`B="${begin}"`, `E="${end}"`, `Order="${bond.order === 4 ? '1.5' : bond.order}"`];
+    const attrs = [`B="${begin}"`, `E="${end}"`, `Order="${cdxmlOrder(bond.order)}"`];
     if (molecule.sru?.length) {
       const id = reserveId(usedIds);
       written.bonds?.set(bond.id, id);

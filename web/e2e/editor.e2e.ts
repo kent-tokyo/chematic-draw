@@ -619,7 +619,7 @@ test('reads an English systematic name offline and estimates its NMR shifts', as
   await page.getByTestId('sidebar-tab-nmr').click();
   const estimate = page.getByRole('region', { name: 'NMR estimate' });
   await expect(estimate).toContainText('13C NMR (estimated) δ 17');
-  await expect(estimate).toContainText('(3H)');
+  await expect(estimate).toContainText(/\([a-z]+, 3H\)/);
   await estimate.screenshot({ path: '/tmp/nmr.png' });
 });
 

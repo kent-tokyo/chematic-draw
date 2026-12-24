@@ -64,7 +64,7 @@ export function validateMoleculeDocument(molecule: MoleculeDto): string[] {
       if (bondEndpoints.has(endpoints)) errors.push(`Bond ${bond.id} duplicates an existing atom pair`);
       bondEndpoints.add(endpoints);
     }
-    if (![1, 2, 3, 4].includes(bond.order) || !VALID_BOND_STEREO.has(bond.stereo)) errors.push(`Bond ${bond.id} has unsupported order or stereo`);
+    if (![0, 1, 2, 3, 4].includes(bond.order) || !VALID_BOND_STEREO.has(bond.stereo)) errors.push(`Bond ${bond.id} has unsupported order or stereo`);
   }
   if (molecule.sdf_fields !== undefined && !(Array.isArray(molecule.sdf_fields)
     && molecule.sdf_fields.every((field) => field && typeof field.name === 'string' && typeof field.value === 'string'))) {

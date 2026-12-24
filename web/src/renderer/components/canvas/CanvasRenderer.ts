@@ -313,6 +313,15 @@ export class CanvasRenderer {
         this.ctx.lineTo(x2, y2);
         this.ctx.stroke();
       }
+    } else if (order === 0) {
+      // Hydrogen bond
+      this.ctx.save();
+      this.ctx.setLineDash([3 * zoom, 3 * zoom]);
+      this.ctx.beginPath();
+      this.ctx.moveTo(x1, y1);
+      this.ctx.lineTo(x2, y2);
+      this.ctx.stroke();
+      this.ctx.restore();
     } else if (order === 2) {
       // Double bond
       this.drawDoubleBond(x1, y1, x2, y2, zoom);
