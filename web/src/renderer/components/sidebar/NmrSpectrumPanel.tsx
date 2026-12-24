@@ -4,6 +4,7 @@ import { useUIStore } from '../../store/uiStore';
 import { MAX_NMR_JSON_LENGTH, serializeNmrSpectrum, validateNmrSpectrum, type NmrSpectrum } from '../../../../../packages/chematic-contract/src/index';
 import { parseBrukerPeakList } from '../../lib/nmrBrukerPeakList';
 import { downloadFile } from '../../lib/download';
+import { NmrEstimateSection } from './NmrEstimateSection';
 
 const EMPTY_SPECTRUM: NmrSpectrum = {
   schema: 'chematic-draw/nmr-spectrum', schema_version: 1, nucleus: '1H', peaks: [],
@@ -106,9 +107,10 @@ export function NmrSpectrumPanel() {
 
   return (
     <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <NmrEstimateSection />
       <div style={{ fontSize: '13px', fontWeight: 'bold', color: textColor }}>{isJapanese ? 'NMRスペクトル' : 'NMR spectrum'}</div>
       <div style={{ fontSize: '10px', color: labelColor, lineHeight: 1.4 }}>
-        {isJapanese ? '汎用JSONとBruker 1D peak listを表示・検証します。自動帰属と予測は行いません。' : 'Generic JSON and Bruker 1D peak lists are displayed and validated. Automatic assignment and prediction are not provided.'}
+        {isJapanese ? '実測データ（汎用JSON、Bruker 1D peak list）を表示・検証します。自動帰属は行いません。' : 'Measured data: Generic JSON and Bruker 1D peak lists are displayed and validated. There is no automatic assignment.'}
       </div>
       <textarea
         aria-label={isJapanese ? 'NMRスペクトルJSON' : 'NMR spectrum JSON'}

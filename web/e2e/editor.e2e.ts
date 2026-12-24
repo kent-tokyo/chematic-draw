@@ -606,3 +606,19 @@ test('copies a picture with SMILES and pastes the same drawing back', async ({ p
   await page.getByTestId('browser-copy-cdxml').click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('<CDXML');
 });
+
+test('reads an English systematic name offline and estimates its NMR shifts', async ({ page }) => {
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByTestId('browser-new').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'Name' }).click();
+  await page.getByLabel('Compound name').fill('ethyl acetate');
+  await page.getByRole('button', { name: 'Add structure' }).click();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 5b');
+  await page.getByTestId('sidebar-tab-nmr').click();
+  const estimate = page.getByRole('region', { name: 'NMR estimate' });
+  await expect(estimate).toContainText('13C NMR (estimated) δ 17');
+  await expect(estimate).toContainText('(3H)');
+  await estimate.screenshot({ path: '/tmp/nmr.png' });
+});

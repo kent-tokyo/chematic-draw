@@ -17,7 +17,7 @@ the editor.
 | Release authenticity | SHA256 checksums are published; binaries remain unsigned | Verify the checksum and obtain releases from the official repository |
 | External lookup | PubChem exact lookup requires network access. ChemSpider lookup is unavailable in the browser application. | Structure editing and conversion run locally. |
 | Web embedding | `<chematic-molecule>` validates and renders read-only SVG; the separate opt-in `<chematic-molecule-editor>` supports bounded immutable edits, pointer basics, and undo/redo | Chemistry parsing, analysis, provider lookup, and the full application UI remain outside the element |
-| NMR | Generic JSON plus Bruker 1D peak-list import, validation, provenance, peak plot, JSON export, and manual peak assignment/notes are supported | Raw FID/processed-spectrum import, other vendor formats, automatic assignment, prediction, and application-level persistence are not implemented |
+| NMR | 1H and 13C shifts are estimated from the drawing, with an uncertainty; measured data is imported as generic JSON or Bruker 1D peak lists with manual assignment | Estimates give no splitting, ignore solvent and stereochemistry, and skip H on N, O and S. Raw FID/processed-spectrum import, automatic assignment and application-level persistence are not implemented |
 
 ## Compatibility policy
 

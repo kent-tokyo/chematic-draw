@@ -1,10 +1,11 @@
 /**
  * Compound names to structures. Japanese, Chinese and Korean names come from
- * an offline table; anything else is asked of PubChem, only when the user says
+ * an offline table and English systematic names from the engine; anything else is asked of PubChem, only when the user says
  * so, because the name leaves the machine.
  */
 // The glue code is small; the table inside the .wasm is only fetched on use.
 import initNames, * as names from '../../wasm/names/names_wasm';
+import { runAnalysisInWorker } from './analysisWorkerClient';
 
 let ready: Promise<unknown> | null = null;
 
@@ -24,6 +25,19 @@ export async function offlineStructures(name: string): Promise<string[]> {
   });
   await ready;
   return preferSingleCompounds(JSON.parse(names.lookup_name(name)) as string[]);
+}
+
+/** Systematic English names, read offline by the engine; it never guesses. */
+export async function englishStructures(name: string): Promise<string[]> {
+  const smiles = await runAnalysisInWorker('english-name', undefined, undefined, undefined, name) as string;
+  return smiles ? [smiles] : [];
+}
+
+/** Offline lookup: the name table first, then English systematic names. */
+export async function localStructures(name: string): Promise<string[]> {
+  const found = await offlineStructures(name);
+  // Only plain Latin text can be an English name.
+  return found.length > 0 || !/^[\x20-\x7e]+$/.test(name) ? found : englishStructures(name);
 }
 
 export async function pubchemStructures(name: string, fetcher: typeof fetch = fetch): Promise<string[]> {

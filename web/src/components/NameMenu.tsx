@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { parsePastedContent } from '../renderer/lib/clipboard';
 import { pasteInto } from '../renderer/lib/drawing';
-import { offlineStructures, pubchemStructures } from '../renderer/lib/nameLookup';
+import { localStructures, pubchemStructures } from '../renderer/lib/nameLookup';
 import { useCanvasStore } from '../renderer/store/canvasStore';
 import { useMoleculeStore } from '../renderer/store/moleculeStore';
 
@@ -57,13 +57,13 @@ export function NameMenu({ language, onStatus }: NameMenuProps) {
   return (
     <details ref={menu} className="browser-smiles-menu">
       <summary>{ja ? '名前' : 'Name'}</summary>
-      <form onSubmit={(event) => { event.preventDefault(); if (name.trim()) void search(offlineStructures, false); }}>
+      <form onSubmit={(event) => { event.preventDefault(); if (name.trim()) void search(localStructures, false); }}>
         <label htmlFor="browser-name-input">{ja ? '化合物名を入力' : 'Compound name'}</label>
         <input id="browser-name-input" value={name} onChange={(event) => { setName(event.target.value); reset(); }} autoComplete="off" spellCheck={false} />
         <button type="submit" disabled={busy || !name.trim()}>{ja ? '追加' : 'Add structure'}</button>
         {unknown && (
           <>
-            <span role="status">{ja ? 'オフラインの辞書にありません。' : 'Not in the offline dictionary.'}</span>
+            <span role="status">{ja ? 'オフラインでは読み取れません。' : 'Not read offline.'}</span>
             <button type="button" disabled={busy} onClick={() => void search(pubchemStructures, true)}>
               {ja ? 'PubChem で検索（名前を送信します）' : 'Search PubChem (sends the name)'}
             </button>
