@@ -1,3 +1,4 @@
+import { insidePolygon } from '../lib/geometry';
 import { create } from 'zustand';
 import { MoleculeDto, AtomDto, BondDto, PropertiesDto } from './types';
 import type { DrawingArrow, DrawingBracket, DrawingText } from '../../../../packages/chematic-contract/src/index';
@@ -41,7 +42,7 @@ interface MoleculeStore {
   selectAtom: (id: number, additive: boolean) => void;
   selectBond: (id: number, additive: boolean) => void;
   selectAll: () => void;
-  selectRegion: (rect: { left: number; top: number; right: number; bottom: number }, canvasState: { offset: { x: number; y: number }; zoom: number }, additive: boolean) => void;
+  selectRegion: (rect: { left: number; top: number; right: number; bottom: number }, canvasState: { offset: { x: number; y: number }; zoom: number }, additive: boolean, lasso?: [number, number][]) => void;
   translateSelectedAtoms: (dx: number, dy: number) => void;
   /** Place several atoms at once, in one store update. */
   moveAtoms: (positions: ReadonlyArray<{ id: number; x: number; y: number }>) => void;
@@ -302,13 +303,13 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
     }));
   },
 
-  selectRegion: (rect, canvasState, additive) => {
+  selectRegion: (rect, canvasState, additive, lasso) => {
     set((state) => {
       const selectedAtomIds = new Set(additive ? state.molecule.atoms.filter((atom) => atom.selected).map((atom) => atom.id) : []);
       const inside = (x: number, y: number) => {
         const screenX = x * canvasState.zoom + canvasState.offset.x;
         const screenY = y * canvasState.zoom + canvasState.offset.y;
-        return screenX >= rect.left && screenX <= rect.right && screenY >= rect.top && screenY <= rect.bottom;
+        return lasso ? insidePolygon(screenX, screenY, lasso) : screenX >= rect.left && screenX <= rect.right && screenY >= rect.top && screenY <= rect.bottom;
       };
       for (const atom of state.molecule.atoms) if (inside(atom.x, atom.y)) selectedAtomIds.add(atom.id);
       const selectedBondIds = new Set(state.molecule.bonds.filter((bond) => selectedAtomIds.has(bond.from) && selectedAtomIds.has(bond.to)).map((bond) => bond.id));

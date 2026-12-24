@@ -1,3 +1,4 @@
+import { withAtomNotes } from '../lib/figureNotes';
 import { useCallback } from 'react';
 import { MoleculeDto } from '../store/types';
 import { svgToPngBase64 } from '../lib/svgToPng';
@@ -19,7 +20,7 @@ export function useDocumentExportActions({ molecule, filePath, setStatus, onExpo
     const api = getElectronApi();
     const result = await api?.fileSaveDialog?.('untitled.svg');
     if (!result || result.canceled || !result.filePath) return;
-    const content = await runAnalysisInWorker('svg', molecule) as string;
+    const content = await runAnalysisInWorker('svg', withAtomNotes(molecule)) as string;
     const writeResult = await api.fileWrite(result.filePath, content);
     setStatus(writeResult.success ? `Exported: ${result.filePath}` : `Export failed: ${writeResult.error}`);
   }, [molecule, setStatus]);
@@ -29,7 +30,7 @@ export function useDocumentExportActions({ molecule, filePath, setStatus, onExpo
     const result = await api?.fileSaveDialog?.('untitled.png');
     if (!result || result.canceled || !result.filePath) return;
     try {
-      const svg = await runAnalysisInWorker('svg', molecule) as string;
+      const svg = await runAnalysisInWorker('svg', withAtomNotes(molecule)) as string;
       const { pngDpi, pngTransparent } = useUIStore.getState();
       const base64 = await svgToPngBase64(svg, pngDpi, pngTransparent);
       const writeResult = await api.fileWriteBinary(result.filePath, base64);
@@ -44,7 +45,7 @@ export function useDocumentExportActions({ molecule, filePath, setStatus, onExpo
     const result = await api?.fileSaveDialog?.('untitled.pdf');
     if (!result || result.canceled || !result.filePath) return;
     try {
-      const svg = await runAnalysisInWorker('svg', molecule) as string;
+      const svg = await runAnalysisInWorker('svg', withAtomNotes(molecule)) as string;
       const writeResult = await api.exportPdf(result.filePath, svg);
       setStatus(writeResult.success ? `Exported: ${result.filePath}` : `Export failed: ${writeResult.error}`);
     } catch (error) {

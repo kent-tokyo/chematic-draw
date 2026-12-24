@@ -117,3 +117,14 @@ export function pointToSegmentDistance(
 
   return Math.hypot(px - nearX, py - nearY);
 }
+
+/** Even-odd test of a point against a closed freehand outline. */
+export function insidePolygon(x: number, y: number, outline: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i, i += 1) {
+    const [ax, ay] = outline[i];
+    const [bx, by] = outline[j];
+    if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+  }
+  return inside;
+}

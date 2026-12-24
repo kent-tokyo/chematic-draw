@@ -5,6 +5,20 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.17.0 — 2026-12-24
+
+### Added
+
+- R/S and E/Z labels and atom numbers, turned on in Settings, on the canvas and
+  in exported and copied figures.
+- Alt-drag on empty canvas draws a lasso selection (with Shift it adds).
+- A grip above a selection turns it to any angle; Shift snaps to 15°.
+
+### Changed
+
+- Stereodescriptors use chematic's accurate CIP rules: a centre they cannot
+  order gets no label.
+
 ## 2.16.0 — 2026-12-24
 
 ### Fixed

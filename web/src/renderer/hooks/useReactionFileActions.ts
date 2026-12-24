@@ -1,3 +1,4 @@
+import { withAtomNotes } from '../lib/figureNotes';
 import type React from 'react';
 import { useReactionSchemeStore } from '../store/reactionSchemeStore';
 import { toSvg } from '../wasm/wasmBridge';
@@ -54,7 +55,7 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
         schemeLayout,
         useReactionSchemeStore.getState().atomMappings,
         useReactionSchemeStore.getState().greenMetrics,
-        { preset: svgPreset, pageSize, fontScale, renderMolecule: (molecule) => toSvg(molecule, useUIStore.getState().figureStyle === 'nature' ? 'nature' : 'acs') }
+        { preset: svgPreset, pageSize, fontScale, renderMolecule: (molecule) => toSvg(withAtomNotes(molecule), useUIStore.getState().figureStyle === 'nature' ? 'nature' : 'acs') }
       );
       downloadFile(`${scheme.title || 'scheme'}_diagram.svg`, svg, 'image/svg+xml');
       setStatus(isJapanese ? 'SVGとして出力しました' : 'Exported as SVG');
@@ -76,7 +77,7 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
         schemeLayout,
         useReactionSchemeStore.getState().atomMappings,
         useReactionSchemeStore.getState().greenMetrics,
-        { preset: svgPreset, pageSize, fontScale, renderMolecule: (molecule) => toSvg(molecule, useUIStore.getState().figureStyle === 'nature' ? 'nature' : 'acs') }
+        { preset: svgPreset, pageSize, fontScale, renderMolecule: (molecule) => toSvg(withAtomNotes(molecule), useUIStore.getState().figureStyle === 'nature' ? 'nature' : 'acs') }
       );
       if (!api || !result?.filePath) {
         // The browser has no print dialog for this; write the vector PDF here.

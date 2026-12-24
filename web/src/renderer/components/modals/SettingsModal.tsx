@@ -23,6 +23,10 @@ export function SettingsModal() {
   const setPngTransparent = useUIStore((s) => s.setPngTransparent);
   const figureStyle = useUIStore((s) => s.figureStyle);
   const setFigureStyle = useUIStore((s) => s.setFigureStyle);
+  const atomNumbers = useUIStore((s) => s.atomNumbers);
+  const setAtomNumbers = useUIStore((s) => s.setAtomNumbers);
+  const stereoLabels = useUIStore((s) => s.stereoLabels);
+  const setStereoLabels = useUIStore((s) => s.setStereoLabels);
   const t = copy[language];
 
   return (
@@ -89,6 +93,14 @@ export function SettingsModal() {
           <option value="acs">ACS Document 1996</option>
           <option value="nature">Nature</option>
         </select>
+        <label style={{ fontSize: '13px' }}>
+          <input type="checkbox" data-testid="show-stereo-labels" checked={stereoLabels} onChange={(event) => setStereoLabels(event.target.checked)} />{' '}
+          {language === 'ja' ? 'R/S・E/Z を表示' : language === 'zh' ? '显示 R/S 和 E/Z' : 'Show R/S and E/Z labels'}
+        </label>
+        <label style={{ fontSize: '13px' }}>
+          <input type="checkbox" data-testid="show-atom-numbers" checked={atomNumbers} onChange={(event) => setAtomNumbers(event.target.checked)} />{' '}
+          {language === 'ja' ? '原子番号を表示' : language === 'zh' ? '显示原子编号' : 'Show atom numbers'}
+        </label>
         <label htmlFor="png-dpi" style={{ marginTop: '10px', fontWeight: 600, fontSize: '13px' }}>
           {language === 'ja' ? 'PNG 書き出し解像度' : language === 'zh' ? 'PNG 导出分辨率' : 'PNG export resolution'}
         </label>

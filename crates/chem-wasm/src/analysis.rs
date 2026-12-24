@@ -151,7 +151,9 @@ pub fn validate_molecule(mol_json: &JsValue) -> Result<JsValue, JsValue> {
 pub fn assign_cip(mol_json: &JsValue) -> Result<JsValue, JsValue> {
     let dto: MoleculeDto = from_js(mol_json)?;
     let chem_mol = dto_to_chem(&dto)?;
-    let assignments = chematic::chem::assign_cip(&chem_mol);
+    // The accurate rules drop a center they cannot order rather than guess it.
+    let assignments = chematic::chem::assign_cip_with_mode(&chem_mol, chematic::chem::CipMode::Accurate)
+        .map_err(|e| JsValue::from_str(&format!("CIP assignment failed: {e:?}")))?;
     let result: Vec<StereoAssignmentDto> = assignments
         .assignments
         .into_iter()
@@ -159,7 +161,11 @@ pub fn assign_cip(mol_json: &JsValue) -> Result<JsValue, JsValue> {
             let atom_id = dto.atoms.get(idx.0 as usize)?.id;
             Some(StereoAssignmentDto {
                 atom_id,
-                code: format!("{code:?}"),
+                code: match format!("{code:?}").as_str() {
+                    "LowerR" => "r".to_string(),
+                    "LowerS" => "s".to_string(),
+                    other => other.to_string(),
+                },
             })
         })
         .collect();

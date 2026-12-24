@@ -1,3 +1,4 @@
+import type { AtomNote } from '../../lib/atomNotes';
 import { MoleculeDto, AtomDto, BondDto } from '../../store/types';
 import { ATOM_LABEL_FONT_SIZE, ATOM_RADIUS, atomLabelText, withDerivedLabels } from '../../lib/atomLabel';
 import { sruBrackets } from '../../lib/sru';
@@ -197,6 +198,16 @@ export class CanvasRenderer {
 
     this.drawRepeatUnits(molecule, state, options.theme);
     this.drawDocumentGraphics(molecule, state, options.theme);
+  }
+
+  drawNotes(notes: AtomNote[], state: Pick<CanvasState, 'offset' | 'zoom'>, theme: 'dark' | 'light') {
+    this.ctx.font = `${ATOM_LABEL_FONT_SIZE * 0.75 * state.zoom}px Arial`;
+    this.ctx.fillStyle = COLORS[theme].atomLabel;
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    for (const note of notes) {
+      this.ctx.fillText(note.text, note.x * state.zoom + state.offset.x, note.y * state.zoom + state.offset.y);
+    }
   }
 
   private drawRepeatUnits(molecule: MoleculeDto, state: Pick<CanvasState, 'offset' | 'zoom'>, theme: 'dark' | 'light') {
