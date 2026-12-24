@@ -3,6 +3,7 @@ import { useUIStore } from '../../store/uiStore';
 import { useMoleculeStore } from '../../store/moleculeStore';
 import { ElementPicker } from '../inspector/ElementPicker';
 import * as wasmBridge from '../../wasm/wasmBridge';
+import { standardizeInWorker } from '../../lib/standardizeInWorker';
 import { BOND_STEREO } from '../../../../../packages/chematic-contract/src/index';
 import { alignSelectedAtoms, rotateSelectedAtoms } from '../../lib/selectionTransforms';
 
@@ -131,7 +132,7 @@ export function ContextMenu() {
   } else {
     menuItems.push(
       { label: labels.cleanLayout, action: () => { pushUndo(); setMolecule(wasmBridge.cleanLayout(molecule)); } },
-      { label: labels.standardize, action: () => { pushUndo(); setMolecule(wasmBridge.standardizeMolecule(molecule)); } }
+      { label: labels.standardize, action: () => { void standardizeInWorker(molecule); } }
     );
   }
 

@@ -1,12 +1,12 @@
 import { addMolSru, withMolSru } from '../lib/sru';
-import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, iupac_name, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, assign_cip, to_svg, mass_analysis, nmr_estimate, english_name_to_smiles } from '../../../../web/src/wasm/pkg/chem_wasm';
+import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, iupac_name, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, assign_cip, to_svg, generate_3d_coords, minimize_3d_uff, standardize_molecule, mass_analysis, nmr_estimate, english_name_to_smiles } from '../../../../web/src/wasm/pkg/chem_wasm';
 import { MoleculeDto } from '../store/types';
 import { parseCdxmlDrawing, withCdxmlSru } from '../lib/cdxmlDrawing';
 import { parseSdfFields, withSdfFields } from '../lib/sdfData';
 import { parseSessionBundle, serializeSessionBundle } from '../lib/sessionBundle';
 
-export type AnalysisOperation = 'properties' | 'extended-properties' | 'mass' | 'nmr-estimate' | 'english-name' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg' | 'cip';
-export interface AnalysisTask { id: string; operation: AnalysisOperation; molecule?: MoleculeDto; comparison?: MoleculeDto; text?: string; }
+export type AnalysisOperation = 'properties' | 'extended-properties' | 'mass' | 'nmr-estimate' | 'english-name' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg' | 'cip' | 'coords-3d' | 'minimize-3d' | 'standardize';
+export interface AnalysisTask { id: string; operation: AnalysisOperation; molecule?: MoleculeDto; comparison?: MoleculeDto; text?: string; coords?: unknown; }
 
 let ready: Promise<unknown> | null = null;
 function ensureReady(): Promise<unknown> {
@@ -17,7 +17,7 @@ function ensureReady(): Promise<unknown> {
 self.onmessage = (event: MessageEvent<AnalysisTask>) => {
   void (async () => {
     try {
-      const { id, operation, molecule, comparison, text } = event.data;
+      const { id, operation, molecule, comparison, text, coords } = event.data;
       let value: unknown;
       if (operation === 'parse-session') {
         value = parseSessionBundle(text ?? '').document.molecule;
@@ -54,6 +54,9 @@ self.onmessage = (event: MessageEvent<AnalysisTask>) => {
             case 'cml': value = to_cml(molecule); break;
             case 'svg': value = to_svg(molecule); break;
             case 'cip': value = assign_cip(molecule); break;
+            case 'coords-3d': value = generate_3d_coords(molecule); break;
+            case 'minimize-3d': value = minimize_3d_uff(molecule, coords); break;
+            case 'standardize': value = standardize_molecule(molecule); break;
             case 'iupac': value = iupac_name(molecule); break;
             case 'identifiers': {
               const inchi = mol_to_inchi(molecule);

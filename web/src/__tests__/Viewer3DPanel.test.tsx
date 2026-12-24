@@ -1,11 +1,11 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Viewer3DPanel } from '../renderer/components/sidebar/Viewer3DPanel';
-import * as wasmBridge from '../renderer/wasm/wasmBridge';
+import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
 import * as moleculeStore from '../renderer/store/moleculeStore';
 import * as uiStore from '../renderer/store/uiStore';
 
-jest.mock('../renderer/wasm/wasmBridge');
+jest.mock('../renderer/lib/analysisWorkerClient');
 jest.mock('../renderer/store/moleculeStore');
 jest.mock('../renderer/store/uiStore');
 
@@ -50,8 +50,7 @@ describe('Viewer3DPanel', () => {
       ],
     };
 
-    (wasmBridge.generate3dCoords as jest.Mock).mockReturnValue(mockCoords);
-    (wasmBridge.minimize3d as jest.Mock).mockReturnValue(mockCoords);
+    (runAnalysisInWorker as jest.Mock).mockResolvedValue(mockCoords);
 
     render(<Viewer3DPanel />);
 
@@ -59,8 +58,7 @@ describe('Viewer3DPanel', () => {
     fireEvent.click(generateButton);
 
     await waitFor(() => {
-      expect(wasmBridge.generate3dCoords).toHaveBeenCalled();
-      expect(wasmBridge.minimize3d).toHaveBeenCalled();
+      expect((runAnalysisInWorker as jest.Mock).mock.calls.map((call) => call[0])).toEqual(['coords-3d', 'minimize-3d']);
     });
   });
 
@@ -68,8 +66,7 @@ describe('Viewer3DPanel', () => {
     const mockCoords = {
       atoms: [{ id: 0, element: 'C', x: 0.5, y: 0.5, z: 0 }],
     };
-    (wasmBridge.generate3dCoords as jest.Mock).mockReturnValueOnce(mockCoords);
-    (wasmBridge.minimize3d as jest.Mock).mockReturnValueOnce(mockCoords);
+    (runAnalysisInWorker as jest.Mock).mockResolvedValue(mockCoords);
 
     render(<Viewer3DPanel />);
     const generateButton = screen.getByText(/3D 生成/i);
@@ -82,15 +79,29 @@ describe('Viewer3DPanel', () => {
     // Second click (e.g. after switching to a molecule WASM can't handle)
     // fails — the previous molecule's coordinates must not be left
     // displayed as if they were still current.
-    (wasmBridge.generate3dCoords as jest.Mock).mockImplementationOnce(() => {
-      throw new Error('Unknown element: CH3');
-    });
+    await waitFor(() => expect(generateButton).toBeEnabled());
+    (runAnalysisInWorker as jest.Mock).mockRejectedValueOnce(new Error('Unknown element: CH3'));
     fireEvent.click(generateButton);
 
     await waitFor(() => {
       expect(screen.getByText(/Unknown element: CH3/)).toBeInTheDocument();
     });
     expect(exportButton).toBeDisabled();
+  });
+
+  it('keeps the first shape when optimisation is stopped', async () => {
+    const mockCoords = { atoms: [{ id: 0, element: 'C', x: 0, y: 0, z: 0 }] };
+    (runAnalysisInWorker as jest.Mock)
+      .mockResolvedValueOnce(mockCoords)
+      .mockReturnValueOnce(new Promise(() => {}));
+
+    render(<Viewer3DPanel />);
+    fireEvent.click(screen.getByText('3D 生成'));
+    fireEvent.click(await screen.findByText('Stop'));
+
+    expect((runAnalysisInWorker as jest.Mock).mock.calls[1][2].aborted).toBe(true);
+    expect(screen.getByText('XYZ エクスポート')).toBeEnabled();
+    expect(screen.getByRole('status')).toHaveTextContent('before optimisation');
   });
 
   it('should disable export button when no coordinates', () => {
@@ -124,8 +135,7 @@ describe('Viewer3DPanel', () => {
         { id: 1, element: 'Xe', x: 1, y: 0, z: 0 },
       ],
     };
-    (wasmBridge.generate3dCoords as jest.Mock).mockReturnValue(mockCoords);
-    (wasmBridge.minimize3d as jest.Mock).mockReturnValue(mockCoords);
+    (runAnalysisInWorker as jest.Mock).mockResolvedValue(mockCoords);
     const createObjectURL = jest.fn(() => 'blob:xyz');
     const revokeObjectURL = jest.fn();
     Object.assign(URL, { createObjectURL, revokeObjectURL });

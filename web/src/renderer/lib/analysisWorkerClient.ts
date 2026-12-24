@@ -14,7 +14,7 @@ export const disposeAnalysisWorkers = () => pool.dispose();
 
 interface AnalysisWorkerResponse { id: string; operation?: AnalysisOperation; value?: unknown; error?: string; }
 
-export function runAnalysisInWorker(operation: AnalysisOperation, molecule: MoleculeDto | undefined, signal?: AbortSignal, comparison?: MoleculeDto, text?: string): Promise<unknown> {
+export function runAnalysisInWorker(operation: AnalysisOperation, molecule: MoleculeDto | undefined, signal?: AbortSignal, comparison?: MoleculeDto, text?: string, options: { coords?: unknown; timeoutMs?: number } = {}): Promise<unknown> {
   const worker = pool.acquire();
   const id = `analysis-${++nextId}`;
   return new Promise((resolve, reject) => {
@@ -23,7 +23,7 @@ export function runAnalysisInWorker(operation: AnalysisOperation, molecule: Mole
     const fail = (error: Error) => { if (settled) return; settled = true; cleanup(); pool.discard(worker); reject(error); };
     const succeed = (value: unknown) => { if (settled) return; settled = true; cleanup(); pool.release(worker); resolve(value); };
     const onAbort = () => fail(new Error('Analysis worker aborted'));
-    const timeoutId = window.setTimeout(() => fail(new Error('Analysis worker timed out')), ANALYSIS_WORKER_TIMEOUT_MS);
+    const timeoutId = window.setTimeout(() => fail(new Error('Analysis worker timed out')), options.timeoutMs ?? ANALYSIS_WORKER_TIMEOUT_MS);
     worker.onmessage = ({ data }: MessageEvent<AnalysisWorkerResponse>) => {
       if (data.id !== id) return;
       if (data.error) fail(new Error(data.error));
@@ -39,7 +39,7 @@ export function runAnalysisInWorker(operation: AnalysisOperation, molecule: Mole
     }
     signal?.addEventListener('abort', onAbort, { once: true });
     try {
-      worker.postMessage({ id, operation, ...(molecule ? { molecule } : {}), ...(comparison ? { comparison } : {}), ...(text !== undefined ? { text } : {}) });
+      worker.postMessage({ id, operation, ...(molecule ? { molecule } : {}), ...(comparison ? { comparison } : {}), ...(text !== undefined ? { text } : {}), ...(options.coords !== undefined ? { coords: options.coords } : {}) });
     } catch (error) {
       fail(error instanceof Error ? error : new Error(String(error)));
     }

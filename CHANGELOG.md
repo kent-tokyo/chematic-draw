@@ -5,6 +5,13 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Performance
+
+- 3D generation and Standardize no longer freeze the page. 3D used to block it
+  for about 4 s on a 62-atom molecule and about 100 s on a 198-atom one. The
+  first shape now appears at once, optimisation can be stopped, and it gives up
+  after 30 s.
+
 ## 2.17.0 — 2026-12-24
 
 ### Added
