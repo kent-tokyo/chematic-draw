@@ -5,6 +5,21 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.14.0 — 2026-12-24
+
+### Added
+
+- Copy puts a picture (300 dpi PNG) on the clipboard along with the SMILES, so
+  a structure can be pasted into a document. The picture holds the structures;
+  text, arrows and brackets are not in it yet.
+- Copy CDXML in the export menu, for ChemDraw's Paste Special.
+
+### Fixed
+
+- Pasting a structure copied in the editor keeps its coordinates, text, arrows
+  and brackets. It used to be laid out again from SMILES.
+- Copying after Select All no longer drops text and arrows.
+
 ## 2.13.0 — 2026-12-24
 
 ### Added

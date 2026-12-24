@@ -8,7 +8,15 @@ import { getElectronApi } from '../electronApi';
 export function moleculeForClipboard(molecule: MoleculeDto): MoleculeDto {
   const selectedAtoms = molecule.atoms.filter((atom) => atom.selected);
   const selectedBonds = molecule.bonds.filter((bond) => bond.selected);
+  // Everything selected is the whole drawing, with its text, arrows and brackets.
   if (selectedAtoms.length === 0 && selectedBonds.length === 0) return molecule;
+  if (selectedAtoms.length === molecule.atoms.length) {
+    return {
+      ...molecule,
+      atoms: molecule.atoms.map(({ selected: _selected, ...atom }) => atom),
+      bonds: molecule.bonds.map(({ selected: _selected, ...bond }) => bond),
+    };
+  }
 
   const atomIds = new Set(selectedAtoms.map((atom) => atom.id));
   selectedBonds.forEach((bond) => {

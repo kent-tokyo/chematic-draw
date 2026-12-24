@@ -582,3 +582,27 @@ test('reports exact mass and analysis lines for the drawing', async ({ page }) =
   await expect(report).toContainText('[M+Na]+ calcd for C9H8NaO4 203.0315');
   await report.screenshot({ path: '/tmp/mass.png' });
 });
+
+test('copies a picture with SMILES and pastes the same drawing back', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByTestId('browser-new').click();
+  await page.locator('.browser-smiles-menu summary', { hasText: 'Name' }).click();
+  await page.getByLabel('Compound name').fill('アスピリン');
+  await page.getByRole('button', { name: 'Add structure' }).click();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('13a • 13b');
+  const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
+  await page.keyboard.press(`${modifier}+a`);
+  await page.keyboard.press(`${modifier}+c`);
+  await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.read())[0]?.types.slice().sort().join(' ')))
+    .toBe('image/png text/html text/plain');
+  const html = await page.evaluate(async () => (await (await navigator.clipboard.read())[0].getType('text/html')).text());
+  expect(html).toContain('<img');
+  await page.getByTestId('browser-new').click();
+  await page.keyboard.press(`${modifier}+v`);
+  await expect(page.getByTestId('toolbar-summary')).toContainText('13a • 13b');
+  await page.getByTestId('browser-copy-cdxml').click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('<CDXML');
+});

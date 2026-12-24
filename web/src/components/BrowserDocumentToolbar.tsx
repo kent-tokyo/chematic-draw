@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { MoleculeDto } from '../renderer/store/types';
 import { moleculeFingerprint } from '../renderer/lib/moleculeKey';
 import { writeKet } from '../renderer/lib/ket';
-import { parsePastedContent } from '../renderer/lib/clipboard';
+import { moleculeForClipboard, parsePastedContent } from '../renderer/lib/clipboard';
 import { NameMenu } from './NameMenu';
 import { createSessionBundle, serializeSessionBundle, parseSessionBundle } from '../renderer/lib/sessionBundle';
 import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
@@ -300,6 +300,16 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     }
   };
 
+  const handleCopyCdxml = async () => {
+    if (!confirmBrowserExport(molecule, 'cdxml', language)) return;
+    try {
+      await browserDocumentHost.writeClipboard(exportCdxml(moleculeForClipboard(molecule)));
+      onStatus(ja ? 'CDXMLをコピーしました（ChemDraw では Paste Special の CDXML Text）' : 'CDXML copied (in ChemDraw: Paste Special, CDXML Text)');
+    } catch (error) {
+      onStatus(`${ja ? 'コピーに失敗しました' : 'Copy failed'}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
   const handleExport = async (format: 'mol' | 'mol-v3000' | 'sdf' | 'cml' | 'cdxml' | 'ket' | 'smiles' | 'svg' | 'png' | 'pdf') => {
     const source = format === 'cdxml' ? cdxmlSession.current : null;
     const preserved = source !== null && canPreserveCdxml(molecule, 'export.cdxml', source);
@@ -380,6 +390,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       <button type="button" data-testid="browser-export-png" onClick={() => void handleExport('png')} style={buttonStyle}>PNG</button>
       <button type="button" data-testid="browser-export-pdf" onClick={() => void handleExport('pdf')} style={buttonStyle}>PDF</button>
       <button type="button" data-testid="browser-copy-smiles" onClick={handleCopy} style={buttonStyle}>{ja ? 'SMILESコピー' : 'Copy SMILES'}</button>
+      <button type="button" data-testid="browser-copy-cdxml" onClick={() => void handleCopyCdxml()} style={buttonStyle}>{ja ? 'CDXMLコピー' : 'Copy CDXML'}</button>
       </div></details>
     </div>
   );
