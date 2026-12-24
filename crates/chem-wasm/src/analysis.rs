@@ -1,6 +1,7 @@
 //! Properties, naming, identifiers and checks of one molecule.
 
 use wasm_bindgen::prelude::*;
+use crate::double_bond::{Which, code_double_bonds};
 use crate::dto::{ExtendedPropertiesDto, MoleculeDto, PropertiesDto, StereoAssignmentDto, ValidationResultDto};
 use crate::js::{from_js, to_js};
 use crate::molecule_conversion::dto_to_chem;
@@ -177,18 +178,28 @@ pub fn assign_cip(mol_json: &JsValue) -> Result<JsValue, JsValue> {
 /// library sees the double-bond geometry that was drawn.
 #[wasm_bindgen]
 pub fn mol_to_inchi(mol_json: &JsValue) -> Result<String, JsValue> {
-    let dto: MoleculeDto = from_js(mol_json)?;
+    let mut dto: MoleculeDto = from_js(mol_json)?;
+    // Coordinates would give a configuration to a double bond that was left
+    // open, so then the geometry goes in as direction marks on the others.
+    let open = dto.bonds.iter().any(|bond| bond.either);
+    if open {
+        code_double_bonds(&mut dto, Which::All);
+    }
 
     let chem_mol = dto_to_chem(&dto)?;
-    // Canvas units are y-down with 60 per bond; InChI expects y-up angstroms.
-    let positions: Vec<[f64; 3]> = dto
-        .atoms
-        .iter()
-        .map(|atom| [atom.x / 40.0, -atom.y / 40.0, 0.0])
-        .collect();
+    let inchi = if open {
+        chematic_inchi::standard_inchi(&chem_mol)
+    } else {
+        // Canvas units are y-down with 60 per bond; InChI expects y-up angstroms.
+        let positions: Vec<[f64; 3]> = dto
+            .atoms
+            .iter()
+            .map(|atom| [atom.x / 40.0, -atom.y / 40.0, 0.0])
+            .collect();
+        chematic_inchi::standard_inchi_with_positions(&chem_mol, &positions)
+    };
 
-    chematic_inchi::standard_inchi_with_positions(&chem_mol, &positions)
-        .map_err(|e| JsValue::from_str(&format!("InChI generation failed: {e}")))
+    inchi.map_err(|e| JsValue::from_str(&format!("InChI generation failed: {e}")))
 }
 
 /// Standard InChIKey of a standard InChI string.
