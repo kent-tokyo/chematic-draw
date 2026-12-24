@@ -36,15 +36,24 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      - name: Reuse built WASM (unchanged Rust sources)
+        id: wasm-web
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web/src/wasm
+          key: wasm-web-${{ runner.os }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'crates/**', 'web/package.json') }}
+      - if: steps.wasm-web.outputs.cache-hit != 'true'
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
           targets: wasm32-unknown-unknown
-      - run: cargo install wasm-pack --version 0.13.1 --locked
+      - if: steps.wasm-web.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.13.1 --locked
       - run: npm ci
         working-directory: web
       - uses: ./.github/actions/playwright-browsers
-      - run: npm run build:wasm
+      - if: steps.wasm-web.outputs.cache-hit != 'true'
+        run: npm run build:wasm
         working-directory: web
       - run: npm run lint
         working-directory: web

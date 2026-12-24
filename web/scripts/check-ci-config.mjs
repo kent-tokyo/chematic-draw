@@ -53,6 +53,13 @@ for (const command of ['npm run build:wasm', 'npm run build:wasm:test', 'npm run
   check(browserRelease.includes(command), `Browser release must run ${command}.`);
 }
 check(browserRelease.includes("!startsWith(github.ref, 'refs/tags/v1.')"), 'Browser releases must not replace the legacy 1.x path.');
+// A cache is only shared between workflows when key and paths match exactly.
+const wasmCaches = (path) => [...read(path).matchAll(/path: (\|(?:\n {12}\S+)+|\S+)\n\s+key: (wasm-(?:web|node)-.+)/g)].map(([, paths, key]) => `${key} ${paths}`);
+const testCaches = new Set(wasmCaches('.github/workflows/test.yml'));
+for (const path of ['.github/workflows/web-release.yml', '.github/workflows/playground-pages.yml']) {
+  const caches = wasmCaches(path);
+  check(caches.length > 0 && caches.every((cache) => testCaches.has(cache)), `${path} must restore the WASM caches that test.yml saves.`);
+}
 const desktopRelease = read('.github/workflows/build.yml');
 check(/tags:\s*\n\s*- 'v1\.\*'/.test(desktopRelease)
   && /release-gate:\s*\n\s+name:\s*Release Candidate Gate\s*\n\s+if:\s*startsWith\(github\.ref, 'refs\/tags\/v1\.'\)/.test(desktopRelease),
