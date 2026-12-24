@@ -20,7 +20,10 @@ describe('mass report', () => {
   });
 
   it('reports a charged drawing as drawn and orders formulas without carbon alphabetically', () => {
-    expect(ions({ ...aspirin, charge: -1 })).toEqual([{ label: '[M]-', formula: 'C9H8O4', mz: 180.042259 }]);
+    const [anion] = ions({ ...aspirin, charge: -1 });
+    expect(anion).toMatchObject({ label: '[M]-', formula: 'C9H8O4' });
+    // The extra electron weighs 0.00055.
+    expect(anion.mz).toBeCloseTo(180.042808, 6);
     expect(formatFormula(new Map([['O', 4], ['H', 2], ['S', 1]]))).toBe('H2O4S');
   });
 });

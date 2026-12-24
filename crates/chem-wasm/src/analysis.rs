@@ -17,8 +17,8 @@ pub fn get_properties(mol_json: &JsValue) -> Result<JsValue, JsValue> {
 
     let atom_count = mol.atoms.len() as u32;
     let bond_count = mol.bonds.len() as u32;
-    let formula = chem_mol.total_formula();
-    let mw = chem::molecular_weight(&chem_mol);
+    let formula = crate::mass::charged_formula(&chem_mol);
+    let mw = crate::mass::molecular_weight(&chem_mol);
     let logp = chem::logp_crippen(&chem_mol);
     let tpsa = chem::tpsa(&chem_mol);
     let hba = chem::hba_count(&chem_mol) as u32;

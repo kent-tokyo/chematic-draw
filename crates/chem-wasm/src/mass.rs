@@ -38,9 +38,25 @@ pub struct MassAnalysis {
     pub isotopes: Vec<IsotopePeak>,
 }
 
-pub(crate) fn analyze(mol: &Molecule) -> MassAnalysis {
-    let mut totals: BTreeMap<&str, (u32, f64)> = BTreeMap::new();
-    let mut charge = 0i32;
+/// Net charge of the drawn atoms.
+fn net_charge(mol: &Molecule) -> i32 {
+    mol.atoms().map(|(_, atom)| i32::from(atom.charge)).sum()
+}
+
+/// Molecular formula with the net charge behind it (`C4H12N+`, `C2O4-2`).
+pub(crate) fn charged_formula(mol: &Molecule) -> String {
+    let formula = mol.total_formula();
+    match net_charge(mol) {
+        0 => formula,
+        1 => format!("{formula}+"),
+        -1 => format!("{formula}-"),
+        charge => format!("{formula}{charge:+}"),
+    }
+}
+
+/// Count and total weight of each element; an isotope weighs its own mass.
+fn element_totals(mol: &Molecule) -> BTreeMap<&'static str, (u32, f64)> {
+    let mut totals: BTreeMap<&'static str, (u32, f64)> = BTreeMap::new();
     let mut add = |symbol, count: u32, weight: f64| {
         let entry = totals.entry(symbol).or_insert((0, 0.0));
         entry.0 += count;
@@ -50,7 +66,6 @@ pub(crate) fn analyze(mol: &Molecule) -> MassAnalysis {
         if atom.wildcard {
             continue;
         }
-        charge += i32::from(atom.charge);
         let weight = atom
             .isotope
             .and_then(|number| isotope_mass(atom.element, number))
@@ -62,6 +77,15 @@ pub(crate) fn analyze(mol: &Molecule) -> MassAnalysis {
             add(hydrogen.symbol(), u32::from(hydrogens), average_atomic_weight(hydrogen));
         }
     }
+    totals
+}
+
+pub(crate) fn molecular_weight(mol: &Molecule) -> f64 {
+    element_totals(mol).values().map(|(_, weight)| weight).sum()
+}
+
+pub(crate) fn analyze(mol: &Molecule) -> MassAnalysis {
+    let totals = element_totals(mol);
     let molecular_weight: f64 = totals.values().map(|(_, weight)| weight).sum();
     let elements = totals
         .iter()
@@ -78,8 +102,8 @@ pub(crate) fn analyze(mol: &Molecule) -> MassAnalysis {
         .map(|(mass, intensity)| IsotopePeak { mass, intensity })
         .collect();
     MassAnalysis {
-        formula: mol.total_formula(),
-        charge,
+        formula: charged_formula(mol),
+        charge: net_charge(mol),
         molecular_weight,
         exact_mass: chematic::chem::exact_mass(mol),
         elements,

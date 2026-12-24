@@ -38,3 +38,23 @@ it('keeps a double bond beside a stereocentre through a MOL file', () => {
   expect(wasm.mol_to_inchi(reread)).toBe(wasm.mol_to_inchi(molecule));
   expect(wasm.to_canonical_smiles(reread)).toMatch(/[\\/]/);
 });
+
+const atom = (id: number, x: number, y: number) => ({ id, element: 'C', x, y, charge: 0, atom_map: 0 });
+
+it('reads E/Z from a drawn double bond in SMILES and in its label', () => {
+  const trans = {
+    atoms: [atom(0, 0, 0), atom(1, 40, 20), atom(2, 80, 0), atom(3, 120, 20)],
+    bonds: [
+      { id: 4, from: 0, to: 1, order: 1, stereo: 0 },
+      { id: 5, from: 1, to: 2, order: 2, stereo: 0 },
+      { id: 6, from: 2, to: 3, order: 1, stereo: 0 },
+    ],
+  };
+  expect(wasm.to_canonical_smiles(trans)).toMatch(/[\\/]/);
+  expect(wasm.assign_cip(trans)).toEqual([{ atom_id: 1, code: 'E' }]);
+});
+
+it('states the charge in a formula and weighs isotopes', () => {
+  expect(wasm.get_properties(wasm.parse_any('CC(=O)[O-]')).formula).toBe('C2H3O2-');
+  expect(wasm.get_properties(wasm.parse_any('[O-][99Tc](=O)(=O)=O')).molecular_weight).toBeCloseTo(162.9, 1);
+});
