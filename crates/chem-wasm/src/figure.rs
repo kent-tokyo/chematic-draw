@@ -1,6 +1,6 @@
 //! Depiction SVG for figures: the default look and the ACS journal settings.
 
-use super::{MoleculeDto, dto_to_chem, dto_to_coords};
+use super::{MoleculeDto, dto_to_chem};
 use chematic::depict::{LabelColors, Layout, Point, RenderOptions, render_svg_with_label_colors};
 use serde::Deserialize;
 use wasm_bindgen::prelude::*;
@@ -58,12 +58,19 @@ fn units_of(mol_json: &JsValue) -> Vec<UnitDto> {
     serde_wasm_bindgen::from_value::<UnitsDto>(mol_json.clone()).map_or_else(|_| Vec::new(), |d| d.sru)
 }
 
+/// Where the atoms go on the page. SVG and the canvas both count y downwards, so
+/// the drawing is used as it is: a figure with y flipped is a mirror image, and
+/// with its wedges kept that reads as the other enantiomer.
+fn page_coords(dto: &MoleculeDto) -> Vec<(f64, f64)> {
+    dto.atoms.iter().map(|atom| (atom.x, atom.y)).collect()
+}
+
 type Line = [(f64, f64); 4];
 
 /// The unit's brackets (tick, end, end, tick) and label position, in the
 /// molecule's coordinates. The same geometry as `lib/sru.ts`.
 fn unit_brackets(dto: &MoleculeDto, unit: &UnitDto) -> Option<(Vec<Line>, (f64, f64))> {
-    let coords = dto_to_coords(dto);
+    let coords = page_coords(dto);
     let at = |id: u32| dto.atoms.iter().position(|a| a.id == id).map(|i| coords[i]);
     let members: Vec<u32> = unit.atoms.iter().copied().filter(|id| at(*id).is_some()).collect();
     if members.is_empty() {
@@ -211,7 +218,7 @@ fn render(
 ) -> Result<String, JsValue> {
     let molecule = dto_to_chem(dto)?;
     let layout = Layout {
-        coords: dto_to_coords(dto)
+        coords: page_coords(dto)
             .into_iter()
             .map(|(x, y)| Point {
                 x: x * scale,
@@ -238,7 +245,7 @@ fn render(
 /// Positions of chain ends whose only bond leaves to the right: their
 /// hydrogens are written first (HO, H₂N), as a chemist writes them.
 fn left_end_atoms(dto: &MoleculeDto, scale: f64) -> Vec<(f64, f64)> {
-    let coords = dto_to_coords(dto);
+    let coords = page_coords(dto);
     let index = |id: u32| dto.atoms.iter().position(|a| a.id == id);
     let mut neighbours = vec![Vec::new(); dto.atoms.len()];
     for bond in &dto.bonds {
