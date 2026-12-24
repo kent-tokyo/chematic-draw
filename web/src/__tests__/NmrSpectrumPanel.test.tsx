@@ -2,6 +2,9 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NmrSpectrumPanel } from '../renderer/components/sidebar/NmrSpectrumPanel';
 
+// The estimate above the measured data runs in the analysis worker.
+jest.mock('../renderer/lib/analysisWorkerClient', () => ({ runAnalysisInWorker: jest.fn(() => new Promise(() => {})) }));
+
 describe('NmrSpectrumPanel', () => {
   it('renders a validated experimental spectrum without inventing assignments', () => {
     render(<NmrSpectrumPanel />);

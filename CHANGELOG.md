@@ -5,6 +5,23 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.15.0 — 2026-12-24
+
+### Added
+
+- 1H and 13C NMR shift estimates from the drawing, in the NMR panel, with an
+  uncertainty per signal and a line to copy. Click a value to select its atoms.
+  The model is fitted to NMRexp (CC BY 4.0); it gives no splitting.
+- English systematic names are read into structures offline (chains, simple
+  rings, benzene derivatives, common functional groups). It never guesses:
+  other names can still be searched on PubChem.
+
+### Changed
+
+- The chemistry engine is chematic main 693cc85e, after v1.3.13. It is faster
+  on drawings with many separate molecules and keeps stereo, hydrogens and bond
+  types through more file round trips.
+
 ## 2.14.0 — 2026-12-24
 
 ### Added

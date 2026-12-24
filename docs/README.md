@@ -21,7 +21,7 @@ maintainer reference for public copy and metadata.
 
 ## Current release
 
-The `v2.14.0` browser release uses `chematic` v1.3.12. The last desktop release,
+The `v2.15.0` browser release uses `chematic` v1.3.13 plus later main (693cc85e). The last desktop release,
 `v1.0.16`, uses v1.2.11. See the [changelog](../CHANGELOG.md) for release history.
 
 ## Boundaries to read before relying on an output

@@ -14,6 +14,7 @@ mod formats;
 mod js;
 mod mass;
 mod molecule_conversion;
+mod predict;
 mod reaction;
 mod reaction_api;
 mod search;
