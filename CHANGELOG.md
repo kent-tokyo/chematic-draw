@@ -5,6 +5,23 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.16.0 — 2026-12-24
+
+### Fixed
+
+- SVG, PNG, PDF and copied figures, reaction scheme figures and the viewer's
+  picture were upside down compared with the canvas. With wedge bonds that shows
+  the other enantiomer: check figures with stereochemistry exported with 2.15.0
+  or earlier.
+
+### Added
+
+- A reagent table in the reaction panel, made from the reaction on the canvas:
+  structures before the arrow are reactants, above or below it reagents, past it
+  products. Enter the amount of one reactant (mg or mmol) and the equivalents to
+  get mmol, mg, µL (with a density), theoretical yield and percent yield. Copy
+  the table as tab-separated text into a spreadsheet.
+
 ## 2.15.0 — 2026-12-24
 
 ### Added

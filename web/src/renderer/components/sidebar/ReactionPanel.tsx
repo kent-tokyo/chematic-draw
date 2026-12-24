@@ -14,6 +14,7 @@ import { ReactionWorkflowNavigator, ReactionWorkflowStage, ReactionWorkflowStage
 import { useReactionExecution } from '../../hooks/useReactionExecution';
 import { useReactionFileActions } from '../../hooks/useReactionFileActions';
 import { ReactionStepNavigator } from './ReactionStepNavigator';
+import { StoichiometrySection } from './StoichiometrySection';
 
 export function ReactionPanel() {
   const theme = useUIStore((s) => s.theme);
@@ -276,6 +277,8 @@ export function ReactionPanel() {
           fontFamily: 'inherit',
         }}
       />
+
+      <StoichiometrySection />
 
       <ReactionWorkflowNavigator
         stages={workflowStages}

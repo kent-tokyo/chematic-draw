@@ -264,7 +264,8 @@ pub fn to_svg_with_metadata(mol_json: &JsValue) -> Result<String, JsValue> {
     let coords = dto_to_coords(&mol);
 
     let layout = Layout {
-        coords: coords.into_iter().map(|(x, y)| Point { x, y }).collect(),
+        // dto_to_coords counts y upwards, SVG downwards.
+        coords: coords.into_iter().map(|(x, y)| Point { x, y: -y }).collect(),
     };
 
     let opts = RenderOptions::with_cpk_colors_for(&chem_mol);

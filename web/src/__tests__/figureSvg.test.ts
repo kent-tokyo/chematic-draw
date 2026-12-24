@@ -25,3 +25,17 @@ it('sizes an ACS figure so that a bond prints at 14.4 pt with 0.6 pt lines and 1
   expect(Number(/stroke-width="([\d.]+)"/.exec(svg)![1]) * pointsPerUnit).toBeCloseTo(0.6, 1);
   expect(svg).not.toMatch(/fill="#(?!000000)[0-9A-Fa-f]{6}"/);
 });
+
+it('draws the figure the same way up as the canvas', () => {
+  // NH2 on the left, OH straight below the last carbon (canvas y grows downwards).
+  const atom = (id: number, element: string, x: number, y: number) => ({ id, element, x, y, charge: 0, atom_map: 0 });
+  const bond = (id: number, from: number, to: number) => ({ id, from, to, order: 1, stereo: 0 });
+  const molecule = {
+    atoms: [atom(1, 'N', 0, 0), atom(2, 'C', 40, 20), atom(3, 'C', 80, 0), atom(4, 'O', 80, 40)],
+    bonds: [bond(1, 1, 2), bond(2, 2, 3), bond(3, 3, 4)],
+  };
+  for (const svg of [wasm.to_svg(molecule), wasm.to_svg_acs(molecule), wasm.to_svg_nature(molecule)]) {
+    const labelY = (label: RegExp) => Number(new RegExp(`<text[^>]* y="([-\\d.]+)"[^>]*>${label.source}<`).exec(svg)![1]);
+    expect(labelY(/(?:OH|HO)/)).toBeGreaterThan(labelY(/(?:H₂N|NH₂|H<[^\n]*N)/));
+  }
+});

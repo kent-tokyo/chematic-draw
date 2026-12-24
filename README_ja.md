@@ -22,6 +22,7 @@ SMILESを入力するか構造ファイルを開き、そのまま書き出し�
   ChemDrawに近い／コンパクトなワークスペース
 - 物性、Lipinski、立体異性体、SMARTS、ECFP4類似度、有界MCS、3D、対応NMRデータの確認
 - 反応スキーム、機構矢印、係数、条件の編集と、構造的一貫性診断、複数反応物SMIRKS実行
+- キャンバスの反応式から試薬量の表（当量、mmol、質量、体積、理論収量、収率）を作成
 - SMILES、MOL V2000/V3000、SDF、CML、対応CDXML、RXN、反応JSON、SVG、PNG、PDF、
   session bundleの入出力。情報が失われる場合は明示します。
 - 日本語・英語・簡体字中国語、ダークモード。PubChemは明示的なネットワーク検索です。
@@ -60,6 +61,6 @@ Node.js 24+、Rust、`wasm32-unknown-unknown` target、`wasm-pack`が必要で�
 [`packages/chematic-contract`](packages/chematic-contract/README.md)と
 [`packages/chematic-web`](packages/chematic-web/README.md)にあります。
 
-`v2.15.0`は`chematic` v1.3.13 以降の main（693cc85e）を使用します。
+`v2.16.0`は`chematic` v1.3.13 以降の main（693cc85e）を使用します。
 MITライセンスです。開発方針は[Contributing](CONTRIBUTING.md)、脆弱性報告は
 [Security](SECURITY.md)を参照してください。

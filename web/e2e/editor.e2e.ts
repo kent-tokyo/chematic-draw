@@ -622,3 +622,25 @@ test('reads an English systematic name offline and estimates its NMR shifts', as
   await expect(estimate).toContainText('(3H)');
   await estimate.screenshot({ path: '/tmp/nmr.png' });
 });
+
+test('fills a reagent table from a drawn reaction', async ({ page }) => {
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  // Ethanol, an arrow, acetaldehyde.
+  const cdxml = Buffer.from('<?xml version="1.0"?><CDXML><page id="1">'
+    + '<fragment id="2"><n id="3" p="100 100"/><n id="4" p="114 108"/><n id="5" p="128 100" Element="8"/><b id="6" B="3" E="4"/><b id="7" B="4" E="5"/></fragment>'
+    + '<arrow id="20" Head3D="240 100 0" Tail3D="160 100 0" ArrowheadHead="Full"/>'
+    + '<fragment id="8"><n id="9" p="270 100"/><n id="10" p="284 108"/><n id="11" p="298 100" Element="8"/><b id="12" B="9" E="10"/><b id="13" B="10" E="11" Order="2"/></fragment>'
+    + '</page></CDXML>');
+  await page.getByTestId('browser-open-input').setInputFiles({ name: 'oxidation.cdxml', mimeType: 'application/xml', buffer: cdxml });
+  await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 4b');
+  await page.getByTestId('sidebar-tab-reactions').click();
+  const table = page.getByRole('region', { name: 'Stoichiometry' });
+  await expect(table).toContainText('C2H6O');
+  await table.getByLabel('Amount').fill('461');
+  await table.getByLabel('Actual mg').fill('220');
+  await expect(table).toContainText('10.01 mmol');
+  await expect(table).toContainText('theory 440.8 mg · yield 49.9%');
+  await table.screenshot({ path: '/tmp/stoichiometry.png' });
+});
