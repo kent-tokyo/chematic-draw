@@ -251,4 +251,13 @@ describe('Real WASM performance (smoke gate + report)', () => {
     expect(properties.pains_violations).toBe(false);
     expect(report.at(-1)!.maxMs).toBeLessThan(3000);
   });
+
+  it('stays fast on a page of many separate molecules', () => {
+    // Ring perception once compared rings across molecules (chematic#2455).
+    const page = wasm.parse_any([...Array(40).fill('C1CCCC1'), ...Array(40).fill('c1ccccc1')].join('.'));
+    measure('get_extended_properties', { name: 'fragments_440', molecule: page }, () =>
+      wasm.get_extended_properties(page)
+    );
+    expect(report.at(-1)!.maxMs).toBeLessThan(500);
+  });
 });
