@@ -12,6 +12,7 @@ mod figure;
 mod fingerprint;
 mod formats;
 mod js;
+mod mass;
 mod molecule_conversion;
 mod reaction;
 mod reaction_api;

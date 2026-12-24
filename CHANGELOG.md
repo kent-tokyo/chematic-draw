@@ -5,6 +5,19 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.13.0 — 2026-12-24
+
+### Added
+
+- Mass and composition in the Property prediction panel: exact mass, the
+  elemental analysis and HRMS lines ([M+H]+, [M+Na]+, [M-H]-) written as a
+  paper reports them, each with a copy button, and the isotope pattern. They
+  cover everything on the canvas.
+
+### Fixed
+
+- The functional group list showed internal debug text.
+
 ## 2.12.0 — 2026-12-24
 
 ### Added
