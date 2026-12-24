@@ -1,11 +1,15 @@
 import React, { useRef, useEffect, useMemo, useState } from 'react';
 import { useUIStore } from '../../store/uiStore';
 import { useMoleculeStore } from '../../store/moleculeStore';
-import * as wasmBridge from '../../wasm/wasmBridge';
-import { Coords3dDto } from '../../wasm/wasmBridge';
+import type { Coords3dDto } from '../../wasm/wasmBridge';
 import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { formatCoordsAsXyz } from '../../lib/xyzExport';
 import { downloadFile } from '../../lib/download';
+import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
+
+const COORDS_TIMEOUT_MS = 60_000;
+// Force-field optimisation grows steeply with size; give up and keep the first shape.
+const OPTIMIZE_TIMEOUT_MS = 30_000;
 
 interface Viewer3dState {
   angleX: number;
@@ -33,7 +37,8 @@ export function Viewer3DPanel() {
   // rotation state below remains the only render-driving update.
   const lastMouseRef = useRef({ x: 0, y: 0 });
   const [isGenerating, setIsGenerating] = useState(false);
-  const generationRunRef = useRef(0);
+  const [isUnoptimized, setIsUnoptimized] = useState(false);
+  const generationRef = useRef<AbortController | null>(null);
 
   const moleculeKey = useMemo(() => moleculeStructureKey(molecule), [molecule]);
   // Keep generated coordinates tied to the molecule that produced them. This
@@ -41,33 +46,55 @@ export function Viewer3DPanel() {
   // an effect after a molecule edit, avoiding a one-render stale 3D preview.
   const displayCoords3d = coords3dMoleculeKey === moleculeKey ? coords3d : null;
 
+  // A structure that changed, or a closed panel, no longer needs the running job.
+  useEffect(() => () => generationRef.current?.abort(), [moleculeKey]);
+
   const bgColor = theme === 'dark' ? '#1a1f2a' : '#ffffff';
   const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
   const accentColor = '#4d8dff';
   const isJapanese = language === 'ja';
 
-  // Generate 3D coordinates
+  // Generate 3D coordinates off the main thread: a large molecule takes seconds.
   const handleGenerate3d = async () => {
     if (molecule.atoms.length === 0) return;
-    const generationRun = ++generationRunRef.current;
+    generationRef.current?.abort();
+    const run = new AbortController();
+    generationRef.current = run;
+    const current = () => generationRef.current === run && !run.signal.aborted;
+    const inWorker = (operation: 'coords-3d' | 'minimize-3d', timeoutMs: number, coords?: Coords3dDto) =>
+      runAnalysisInWorker(operation, molecule, run.signal, undefined, undefined, { coords, timeoutMs }) as Promise<Coords3dDto>;
+    setIsGenerating(true);
+    setGenerationError(null);
+    setIsUnoptimized(false);
+    let shown = false;
     try {
-      setIsGenerating(true);
-      setGenerationError(null);
-      const raw3d = wasmBridge.generate3dCoords(molecule);
-      const optimized = wasmBridge.minimize3d(molecule, raw3d);
-      if (generationRun !== generationRunRef.current) return;
-      setCoords3d(optimized);
+      const raw3d = await inWorker('coords-3d', COORDS_TIMEOUT_MS);
+      if (!current()) return;
+      // Show the first shape while it is being optimised.
+      setCoords3d(raw3d);
       setCoords3dMoleculeKey(moleculeKey);
+      setIsUnoptimized(true);
+      shown = true;
+      const optimized = await inWorker('minimize-3d', OPTIMIZE_TIMEOUT_MS, raw3d);
+      if (!current()) return;
+      setCoords3d(optimized);
+      setIsUnoptimized(false);
     } catch (err) {
-      if (generationRun !== generationRunRef.current) return;
+      // Stopping or a failed optimisation keeps the shape already on screen.
+      if (!current() || shown) return;
       // Clear any stale result rather than leaving a previous (possibly
       // different molecule's) 3D structure displayed as if it were current.
       setCoords3d(null);
       setCoords3dMoleculeKey(null);
       setGenerationError(err instanceof Error ? err.message : String(err));
     } finally {
-      if (generationRun === generationRunRef.current) setIsGenerating(false);
+      if (generationRef.current === run) setIsGenerating(false);
     }
+  };
+
+  const handleStop = () => {
+    generationRef.current?.abort();
+    setIsGenerating(false);
   };
 
   // Mouse interaction
@@ -291,6 +318,17 @@ export function Viewer3DPanel() {
           {isJapanese ? 'XYZを出力' : 'XYZ エクスポート'}
         </button>
       </div>
+
+      {isGenerating && (
+        <button type="button" onClick={handleStop}>{isJapanese ? '中止' : 'Stop'}</button>
+      )}
+      {isUnoptimized && displayCoords3d && (
+        <div role="status">
+          {isGenerating
+            ? (isJapanese ? '形を最適化しています…（大きな分子は時間がかかります）' : 'Optimising the shape… (large molecules take a while)')
+            : (isJapanese ? '最適化していない形を表示しています' : 'Showing the shape before optimisation')}
+        </div>
+      )}
 
       {generationError && (
         <div style={{ fontSize: '10px', color: '#f26d6d', padding: '8px', backgroundColor: theme === 'dark' ? '#3a2a2a' : '#fdecea', borderRadius: '4px' }}>

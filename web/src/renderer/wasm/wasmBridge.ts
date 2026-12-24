@@ -165,7 +165,7 @@ export function editCdxmlDocumentJson(text: string, edit: unknown): string {
  * operation that rebuilds the structure must carry them over. The structure
  * keeps its atom and bond order, which is how KET data finds its atom again.
  */
-function keepDocumentFields(source: MoleculeDto, result: MoleculeDto): MoleculeDto {
+export function keepDocumentFields(source: MoleculeDto, result: MoleculeDto): MoleculeDto {
   const sameAtoms = source.atoms.length === result.atoms.length
     && source.atoms.every((atom, i) => atom.element === result.atoms[i].element);
   const sameBonds = sameAtoms && source.bonds.length === result.bonds.length;
