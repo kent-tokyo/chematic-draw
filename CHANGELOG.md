@@ -5,6 +5,20 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.18.0 — 2026-12-24
+
+### Fixed
+
+- Opening a structure no longer states stereo that it did not have. A stated
+  stereocentre next to an open one gave the open one a configuration too: of
+  4,000 drug-like molecules, 61 opened as a different stereoisomer from SMILES
+  and 51 from a MOL file (RDKit as the reference); now 3 each.
+- InChI and InChIKey leave a double bond open when SMILES or the file did.
+  It used to take the geometry of the layout: InChI differed from RDKit for
+  163 of the 4,000 molecules; now 7.
+- A double bond next to a stereocentre keeps E/Z when the wedge was on the
+  bond between them: the wedge moves to another bond of that centre.
+
 ### Performance
 
 - 3D generation and Standardize no longer freeze the page. 3D used to block it

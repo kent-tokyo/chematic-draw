@@ -1,6 +1,6 @@
 use super::{AtomDto, BondDto, MoleculeDto};
 use crate::double_bond::{
-    Which, code_double_bonds, direction_marks, orient_marks, stated_double_bonds,
+    Which, blocking_wedges, code_double_bonds, direction_marks, orient_marks, stated_double_bonds,
 };
 use wasm_bindgen::JsValue;
 
@@ -100,11 +100,36 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
         let coords: Vec<(f64, f64)> = dto.atoms.iter().map(|atom| (atom.x, -atom.y)).collect();
         chematic::perception::apply_stereo_from_2d(&mut molecule, &coords);
         chematic::perception::apply_local_parity_from_wedges(&mut molecule, &coords);
+        drop_wide_end_parity(&mut molecule);
     }
     for (idx, order) in marked {
         molecule.set_bond_order(idx, order);
     }
     Ok(molecule)
+}
+
+/// A wedge or hash states the centre at its narrow end (`from`). The core also
+/// gives the atom at the wide end a chirality, which is wanted only when the
+/// bond was drawn backwards: when the narrow end cannot be a centre.
+fn drop_wide_end_parity(molecule: &mut chematic::core::Molecule) {
+    use chematic::core::{BondOrder, Chirality};
+    let wedges: Vec<_> = molecule
+        .bonds()
+        .filter(|(_, b)| matches!(b.order, BondOrder::Up | BondOrder::Down))
+        .map(|(_, b)| (b.atom1, b.atom2))
+        .collect();
+    let centre = |atom| molecule.atom(atom).chirality != Chirality::None;
+    let invented: Vec<_> = wedges
+        .iter()
+        .map(|&(_, wide)| wide)
+        .filter(|&atom| {
+            centre(atom)
+                && wedges.iter().all(|&(narrow, wide)| narrow != atom && (wide != atom || centre(narrow)))
+        })
+        .collect();
+    for atom in invented {
+        molecule.set_chirality(atom, Chirality::None);
+    }
 }
 
 /// Convert chematic's molecule representation to a renderer DTO.
@@ -184,11 +209,58 @@ pub(crate) fn chem_to_dto(
     }
     // A file's drawing states the geometry of its double bonds.
     if coords.is_some() {
+        move_blocking_wedges(mol, &mut dto);
         code_double_bonds(&mut dto, Which::All);
     } else if rewedged {
         code_double_bonds(&mut dto, Which::These(&stated));
     }
     dto
+}
+
+/// Move a wedge off the only bond that can carry a double bond's geometry, to
+/// another bond of the same stereocentre that states the same configuration.
+/// The wedge stays where it is when there is no such bond.
+fn move_blocking_wedges(mol: &chematic::core::Molecule, dto: &mut MoleculeDto) {
+    if !has_tetrahedral_stereo(mol) {
+        return;
+    }
+    for wedge in blocking_wedges(dto) {
+        let centre = dto.bonds[wedge].from;
+        let beside_double = |atom: u32| {
+            dto.bonds
+                .iter()
+                .any(|b| b.order == 2 && (b.from == atom || b.to == atom))
+        };
+        let others: Vec<usize> = dto
+            .bonds
+            .iter()
+            .enumerate()
+            .filter(|(i, b)| {
+                *i != wedge
+                    && b.order == 1
+                    && b.stereo == 0
+                    && (b.from == centre && !beside_double(b.to)
+                        || b.to == centre && !beside_double(b.from))
+            })
+            .map(|(i, _)| i)
+            .collect();
+        'bonds: for other in others {
+            for stereo in [1, 2] {
+                let mut moved = dto.clone();
+                moved.bonds[wedge].stereo = 0;
+                let bond = &mut moved.bonds[other];
+                if bond.to == centre {
+                    bond.to = bond.from;
+                    bond.from = centre;
+                }
+                bond.stereo = stereo;
+                if dto_keeps_stereo(mol, &moved) {
+                    *dto = moved;
+                    break 'bonds;
+                }
+            }
+        }
+    }
 }
 
 /// Hydrogens missing from the atom's normal valence, or `None` when it is

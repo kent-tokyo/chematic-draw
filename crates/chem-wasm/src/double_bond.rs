@@ -228,6 +228,26 @@ pub(crate) fn mark_unstated(dto: &mut MoleculeDto) {
     }
 }
 
+/// Wedges or hashes that are the only single bond at one end of a double bond
+/// whose geometry is drawn. They leave no bond there to carry that geometry.
+pub(crate) fn blocking_wedges(dto: &MoleculeDto) -> Vec<usize> {
+    let graph = Graph::new(dto);
+    let classes = atom_classes(&graph);
+    let mut found = Vec::new();
+    for (i, bond) in dto.bonds.iter().enumerate() {
+        if bond.order != 2 || bond.either || !graph.can_be_e_or_z(i, &classes) {
+            continue;
+        }
+        for end in [bond.from, bond.to] {
+            let singles = graph.singles(end);
+            if singles.iter().all(|&s| graph.is_real_wedge(s)) {
+                found.extend(singles);
+            }
+        }
+    }
+    found
+}
+
 /// Stereo code of a bond read in the direction `first` -> second atom.
 fn read_code(from: &[u32], codes: &[u8], bond: usize, first: u32) -> u8 {
     match (codes[bond], from[bond] == first) {
