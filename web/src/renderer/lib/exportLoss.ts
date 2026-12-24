@@ -55,10 +55,15 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
     if (unsupportedElements.length > 0) {
       losses.push({ code: 'unsupported-format', message: `CDXML cannot write element${unsupportedElements.length === 1 ? '' : 's'}: ${unsupportedElements.join(', ')}.` });
     }
-    const unsupportedBondOrders = [...new Set(molecule.bonds.filter((bond) => ![1, 2, 3, 4].includes(bond.order)).map((bond) => bond.order))];
+    const unsupportedBondOrders = [...new Set(molecule.bonds.filter((bond) => ![0, 1, 2, 3, 4].includes(bond.order)).map((bond) => bond.order))];
     if (unsupportedBondOrders.length > 0) {
       losses.push({ code: 'unsupported-format', message: `CDXML cannot write bond order${unsupportedBondOrders.length === 1 ? '' : 's'}: ${unsupportedBondOrders.join(', ')}.` });
     }
+  }
+
+  const hydrogenBonds = molecule.bonds.filter((bond) => bond.order === 0).length;
+  if (hydrogenBonds > 0 && format !== 'cdxml' && format !== 'ket') {
+    losses.push({ code: 'unsupported-format', message: `${hydrogenBonds} hydrogen bond${hydrogenBonds === 1 ? '' : 's'} may be read as another bond from this format.` });
   }
 
   if (wildcardCount > 0 && molFormats.includes(format) && format !== 'cdxml') {

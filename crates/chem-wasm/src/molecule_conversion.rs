@@ -39,12 +39,11 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
         };
         let idx = builder.add_atom(chem_atom);
         if atom.wildcard {
-            if let Some(label) = atom
-                .wildcard_label
-                .as_deref()
-                .and_then(parse_wildcard_label)
-            {
+            let text = atom.wildcard_label.as_deref().unwrap_or_default();
+            if let Some(label) = parse_wildcard_label(text) {
                 builder.set_wildcard_label(idx, label);
+            } else if let Some(label) = parse_query_label(text) {
+                builder.set_query_label(idx, label);
             }
         }
         id_to_idx.insert(atom.id, idx);
@@ -77,6 +76,7 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
                 .any(|b| b.order == 2 && (b.from == bond.from || b.to == bond.from));
         let stereo = if carbonyl_oxygen { 0 } else { bond.stereo };
         let order = match (bond.order, stereo) {
+            (0, _) => ChemBondOrder::Zero,
             (_, 1) => ChemBondOrder::Up,
             (_, 2) => ChemBondOrder::Down,
             (1, _) => ChemBondOrder::Single,
@@ -140,7 +140,11 @@ pub(crate) fn chem_to_dto(
     use chematic::core::{AtomIdx, BondIdx};
     use chematic::depict::compute_layout;
 
-    let wildcard_label = |idx: AtomIdx| mol.wildcard_label(idx).map(wildcard_label_symbol);
+    let wildcard_label = |idx: AtomIdx| {
+        mol.wildcard_label(idx)
+            .map(wildcard_label_symbol)
+            .or_else(|| mol.query_label(idx).and_then(query_label_text))
+    };
     let display_label = |idx: AtomIdx| {
         if mol.atom(idx).wildcard {
             return Some(wildcard_label(idx).unwrap_or_else(|| "*".to_string()));
@@ -361,6 +365,43 @@ pub(crate) fn wildcard_label_symbol(label: chematic::core::WildcardLabel) -> Str
             None => "R".to_string(),
         },
     }
+}
+
+/// The text form of a query label: `G`, `[C,N,O]`, or `[!C,N,O]` for the
+/// elements an atom may not be.
+fn query_label_text(label: &chematic::core::QueryLabel) -> Option<String> {
+    use chematic::core::{Element, QueryLabel};
+    match label {
+        QueryLabel::AnyGroup => Some("G".to_string()),
+        QueryLabel::Elements(list) => {
+            let symbols: Option<Vec<_>> = list
+                .atomic_numbers()
+                .iter()
+                .map(|&z| Element::from_atomic_number(z).map(|element| element.symbol()))
+                .collect();
+            let not = if list.is_negated() { "!" } else { "" };
+            Some(format!("[{not}{}]", symbols?.join(",")))
+        }
+        _ => None,
+    }
+}
+
+/// Parse what `query_label_text` writes.
+fn parse_query_label(text: &str) -> Option<chematic::core::QueryLabel> {
+    use chematic::core::{Element, ElementList, QueryLabel};
+    if text == "G" {
+        return Some(QueryLabel::AnyGroup);
+    }
+    let list = text.strip_prefix('[')?.strip_suffix(']')?;
+    let (symbols, negated) = match list.strip_prefix('!') {
+        Some(rest) => (rest, true),
+        None => (list, false),
+    };
+    let numbers: Option<Vec<u8>> = symbols
+        .split(',')
+        .map(|symbol| Element::from_symbol(symbol).map(|element| element.atomic_number()))
+        .collect();
+    ElementList::new(numbers?, negated).map(QueryLabel::Elements)
 }
 
 /// Parse a DTO wildcard label; unknown text leaves a plain `*`.

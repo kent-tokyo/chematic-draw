@@ -250,7 +250,7 @@ function renderMoleculeSvg(molecule: MoleculeDto, x: number, y: number, width: n
     const lines = Math.min(Math.max(Math.round(bond.order), 1), 3);
     for (let line = 0; line < lines; line++) {
       const offset = (line - (lines - 1) / 2) * 3;
-      const dash = bond.order === 1 && bond.stereo === 2 ? ' stroke-dasharray="3,3"' : '';
+      const dash = bond.order === 0 || (bond.order === 1 && bond.stereo === 2) ? ' stroke-dasharray="3,3"' : '';
       svg += `<line x1="${(a.x + nx * offset).toFixed(2)}" y1="${(a.y + ny * offset).toFixed(2)}" x2="${(b.x + nx * offset).toFixed(2)}" y2="${(b.y + ny * offset).toFixed(2)}" stroke="${ink}" stroke-width="1.2"${dash}/>`;
     }
   }

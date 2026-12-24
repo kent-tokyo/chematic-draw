@@ -13,6 +13,7 @@ export function confirmBrowserExport(molecule: MoleculeDto, format: BrowserExpor
     return false;
   }
   const chemical = format === 'mol' || format === 'mol-v3000' || format === 'sdf' || format === 'cml' || format === 'cdxml' || format === 'ket' || format === 'smiles';
+  let lostLabels = false;
   let losses = exportLosses(molecule, format === 'sdf' || format === 'cml' || format === 'cdxml' || format === 'ket' ? format : format === 'mol' || format === 'mol-v3000' ? 'mol-v2000' : 'smiles')
     .filter((loss) => chemical || loss.code === 'drawing');
   if ((format === 'mol' || format === 'mol-v3000' || format === 'sdf') && losses.some((loss) => loss.code === 'wildcard' || loss.code === 'isotope')) {
@@ -22,6 +23,9 @@ export function confirmBrowserExport(molecule: MoleculeDto, format: BrowserExpor
       if (roundTrip.atoms.length === molecule.atoms.length) {
         const preserves = (property: 'isotope' | 'wildcard') => molecule.atoms.every((atom, index) =>
           (atom[property] ?? (property === 'wildcard' ? false : null)) === (roundTrip.atoms[index][property] ?? (property === 'wildcard' ? false : null)));
+        // Element lists and G come back as a plain wildcard.
+        lostLabels = preserves('wildcard') && molecule.atoms.some((atom, index) => atom.wildcard && /^(\[|G$)/.test(atom.wildcard_label ?? '')
+          && atom.wildcard_label !== roundTrip.atoms[index].wildcard_label);
         losses = losses.filter((loss) => (loss.code !== 'wildcard' || !preserves('wildcard')) && (loss.code !== 'isotope' || !preserves('isotope')));
       }
     } catch {
@@ -42,6 +46,11 @@ export function confirmBrowserExport(molecule: MoleculeDto, format: BrowserExpor
   }
   if (plainCml && molecule.atoms.some((atom) => atom.atom_map !== 0)) {
     warnings.push(ja ? '原子マップ番号は CML に保存されません。' : 'Atom mapping numbers are not preserved in CML.');
+  }
+  if (lostLabels) {
+    warnings.push(ja
+      ? '元素リストと G のラベルは失われ、ワイルドカード（*）になります。'
+      : 'Element lists and G labels are lost and become wildcards (*).');
   }
   if (format === 'smiles' && molecule.atoms.length > 0) {
     if (molecule.atoms.some((atom) => atom.wildcard && atom.wildcard_label && atom.wildcard_label !== '*')) {

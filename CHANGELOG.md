@@ -5,6 +5,39 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.20.0 — 2026-12-24
+
+### Added
+
+- 1H NMR estimates show the splitting of each signal and typical J ranges
+  (`t, J 6-8 Hz`), and the line to copy includes it (`1.20 (t, 3H)`). The rules
+  are first-order; a signal they cannot call is `m`.
+- English names of heteroaromatic, fused and substituted heterocycles are read
+  offline (`2-chloropyridine`, `1H-indole`, `quinoline`). A name that fits more
+  than one tautomer is refused.
+- Hydrogen bonds: drawn dashed, chosen in the bond inspector, and kept in CDXML
+  and KET.
+
+### Fixed
+
+- ChemDraw files with element lists (`[C,N,O]`, `[!C,N,O]`), the `G` label or
+  hydrogen bonds open and are saved back; they were refused. Of 75 ChemDraw
+  files, 69 open (was 65) and 65 survive a save and reopen (was 61); the other
+  6 are malformed on purpose.
+- SVG, PNG and PDF figures show R-group and generic query labels (`R1`, `X`).
+  They were left out, so the atom looked like a carbon: check figures with such
+  labels exported with 2.19.0 or earlier.
+- An atom list in a KET file shows its elements instead of `A`, and a hydrogen
+  bond in KET is no longer treated as a single bond.
+- Saving as MOL or SDF warns when an element list or `G` becomes a plain
+  wildcard.
+
+### Changed
+
+- The chemistry engine is chematic main 769df681, after v1.3.14. The InChIKey
+  and canonical SMILES of some charge-separated sulfoxides change; they now
+  match RDKit.
+
 ## 2.19.0 — 2026-12-24
 
 ### Fixed

@@ -335,6 +335,7 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
               <option value={2}>{language === 'ja' ? '二重結合' : 'Double'}</option>
               <option value={3}>{language === 'ja' ? '三重結合' : 'Triple'}</option>
               <option value={4}>{language === 'ja' ? '芳香族' : 'Aromatic'}</option>
+              <option value={0}>{language === 'ja' ? '水素結合' : 'Hydrogen bond'}</option>
             </select>
           </div>
 

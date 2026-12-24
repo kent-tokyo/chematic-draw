@@ -286,7 +286,72 @@ fn render(
     }
     let svg = render_svg_with_label_colors(&molecule, &layout, &options, &labels);
     let svg = hydrogens_outward(&svg, &left_end_atoms(dto, scale));
+    let svg = with_wildcard_labels(dashed_hydrogen_bonds(svg, dto, scale), dto, scale);
     Ok(with_notes(with_units(svg, dto, units, scale), notes, scale))
+}
+
+/// The renderer draws a hydrogen bond as a solid line; dash it, so that it does
+/// not read as a covalent bond.
+fn dashed_hydrogen_bonds(svg: String, dto: &MoleculeDto, scale: f64) -> String {
+    let coords = page_coords(dto);
+    let at = |id: u32| dto.atoms.iter().position(|a| a.id == id).map(|i| coords[i]);
+    let starts: Vec<String> = dto
+        .bonds
+        .iter()
+        .filter(|b| b.order == 0)
+        .filter_map(|b| Some((at(b.from)?, at(b.to)?)))
+        .map(|(a, b)| {
+            let [x1, y1, x2, y2] = [a.0, a.1, b.0, b.1].map(|v| v * scale);
+            format!("<line x1=\"{x1:.2}\" y1=\"{y1:.2}\" x2=\"{x2:.2}\" y2=\"{y2:.2}\"")
+        })
+        .collect();
+    if starts.is_empty() {
+        return svg;
+    }
+    let lines: Vec<String> = svg
+        .split('\n')
+        .map(|line| match starts.iter().find(|start| line.trim_start().starts_with(*start)) {
+            Some(start) => line.replacen(start, &format!("{start} stroke-dasharray=\"3 3\""), 1),
+            None => line.to_string(),
+        })
+        .collect();
+    lines.join("\n")
+}
+
+/// Writes R-group, query and element-list labels, which the renderer leaves
+/// out: without them the atom looks like a carbon.
+fn with_wildcard_labels(svg: String, dto: &MoleculeDto, scale: f64) -> String {
+    let mut drawn = String::new();
+    let mut points = Vec::new();
+    for (atom, (x, y)) in dto.atoms.iter().zip(page_coords(dto)).filter(|(a, _)| a.wildcard) {
+        let (x, y) = (x * scale, y * scale);
+        let mut label = atom.wildcard_label.clone().unwrap_or_else(|| "*".to_string());
+        match atom.charge {
+            0 => {}
+            1 => label.push('⁺'),
+            -1 => label.push('⁻'),
+            charge => label.push_str(&format!("({charge:+})")),
+        }
+        let width = 8.0 * label.chars().count() as f64;
+        let wide = width.max(16.0);
+        let text = label.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+        drawn.push_str(&format!(
+            "  <rect x=\"{:.2}\" y=\"{:.2}\" width=\"{wide:.2}\" height=\"14.00\" fill=\"white\"/>\n  <text x=\"{x:.2}\" y=\"{y:.2}\" font-family=\"sans-serif\" font-size=\"{LABEL_UNITS}\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#000000\">{text}</text>\n",
+            x - wide / 2.0,
+            y - 7.0,
+        ));
+        points.extend([(x - wide / 2.0, y - 7.0), (x + wide / 2.0, y + 7.0)]);
+    }
+    if points.is_empty() {
+        return svg;
+    }
+    let mut lines: Vec<String> = svg.lines().map(str::to_string).collect();
+    include_in_view(&mut lines, &points);
+    let svg = lines.join("\n");
+    match svg.rfind("</svg>") {
+        Some(end) => format!("{}{drawn}{}", &svg[..end], &svg[end..]),
+        None => svg,
+    }
 }
 
 /// Positions of chain ends whose only bond leaves to the right: their
@@ -524,6 +589,21 @@ mod tests {
         )
         .expect("molecule");
         assert_eq!(page_coords(&dto), vec![(0.0, 0.0), (0.0, 40.0)]);
+    }
+
+    #[test]
+    fn labels_wildcards_and_dashes_hydrogen_bonds() {
+        let dto: MoleculeDto = serde_json::from_str(
+            r#"{"atoms":[{"id":1,"element":"O","x":0,"y":0,"charge":0,"atom_map":0},
+                         {"id":2,"element":"C","x":40,"y":0,"charge":0,"atom_map":0,"wildcard":true,"wildcard_label":"R1"},
+                         {"id":3,"element":"O","x":0,"y":40,"charge":0,"atom_map":0}],
+                "bonds":[{"id":1,"from":1,"to":2,"order":1,"stereo":0},
+                         {"id":2,"from":1,"to":3,"order":0,"stereo":0}]}"#,
+        )
+        .expect("molecule");
+        let svg = render(&dto, &[], &[], 1.0, 20.0, true).expect("figure");
+        assert!(svg.contains(">R1</text>"), "{svg}");
+        assert_eq!(svg.matches("stroke-dasharray").count(), 1, "{svg}");
     }
 
     #[test]

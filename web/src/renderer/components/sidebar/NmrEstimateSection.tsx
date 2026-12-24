@@ -3,7 +3,7 @@ import { useUIStore } from '../../store/uiStore';
 import { useMoleculeStore } from '../../store/moleculeStore';
 import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
-import { NmrEstimate, NmrSignal, shiftLine, skippedReason } from '../../lib/nmrEstimate';
+import { NmrEstimate, NmrSignal, shiftLine, skippedReason, splittingText } from '../../lib/nmrEstimate';
 
 type State = { key: string } & ({ estimate: NmrEstimate } | { error: string });
 
@@ -63,7 +63,7 @@ export function NmrEstimateSection() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                 {spectrum.signals.map((signal) => (
                   <button type="button" key={signal.atoms.join('-')} onClick={() => select(signal)} title={japanese ? '該当する原子を選択' : 'Select these atoms'} style={{ fontSize: 10, fontFamily: 'monospace' }}>
-                    {signal.shift.toFixed(nucleus === '1H' ? 2 : 1)} ±{signal.uncertainty.toFixed(nucleus === '1H' ? 2 : 1)}
+                    {signal.shift.toFixed(nucleus === '1H' ? 2 : 1)} ±{signal.uncertainty.toFixed(nucleus === '1H' ? 2 : 1)}{signal.multiplicity ? ` ${splittingText(signal)}` : ''}
                   </button>
                 ))}
               </div>
@@ -78,8 +78,8 @@ export function NmrEstimateSection() {
       ))}
       <span style={{ color: muted, fontSize: 9, lineHeight: 1.4 }}>
         {japanese
-          ? '±は測定値の8割が入った幅です。分裂、溶媒、立体は考慮しません。モデルは NMRexp（CC BY 4.0）で学習。'
-          : '± is the range that held four in five measured shifts. No splitting, solvent or stereochemistry. Model fitted to NMRexp (CC BY 4.0).'}
+          ? '±は測定値の8割が入った幅です。分裂は一次の n+1 則、J は典型的な範囲で、m は判定できない信号です。溶媒は考慮しません。モデルは NMRexp（CC BY 4.0）で学習。'
+          : '± is the range that held four in five measured shifts. Splitting follows the first-order n+1 rule with typical J ranges; m marks signals it cannot call. Solvent is not considered. Model fitted to NMRexp (CC BY 4.0).'}
       </span>
     </section>
   );

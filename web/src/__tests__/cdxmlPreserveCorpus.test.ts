@@ -33,6 +33,6 @@ it('keeps the ChemDraw document after moving the whole structure', () => {
     expect(output.match(/<page\b/g)?.length).toBe(source.match(/<page\b/g)?.length);
     expect(output.match(/<colortable\b/g)?.length).toBe(source.match(/<colortable\b/g)?.length);
   }
-  // 12 files hold abbreviations the editor expands; those are rebuilt.
-  expect({ opened, preserved }).toEqual({ opened: 65, preserved: 53 });
+  // 13 files hold abbreviations the editor expands; those are rebuilt.
+  expect({ opened, preserved }).toEqual({ opened: 69, preserved: 56 });
 }, 600_000);
