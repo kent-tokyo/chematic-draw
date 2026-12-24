@@ -28,6 +28,8 @@ Desktop releases from the 1.x series remain available on [GitHub Releases](https
 - Inspect properties, Lipinski rules, stereoisomers, SMARTS matches, ECFP4
   similarity, bounded MCS results, local 3D structures, 1H/13C NMR shift
   estimates and measured NMR data.
+- Fill a reagent table (equivalents, mmol, mass, volume, theoretical and percent
+  yield) from the reaction drawn on the canvas;
 - Author reaction schemes, mechanism arrows, coefficients, and conditions;
   review structural-consistency diagnostics and run bounded multi-reactant
   SMIRKS transformations.
@@ -74,5 +76,5 @@ Electron-free embedding package are documented in
 [`packages/chematic-contract`](packages/chematic-contract/README.md) and
 [`packages/chematic-web`](packages/chematic-web/README.md).
 
-Version `v2.15.0` uses `chematic` v1.3.13 plus later main (693cc85e). The app is MIT-licensed. See
+Version `v2.16.0` uses `chematic` v1.3.13 plus later main (693cc85e). The app is MIT-licensed. See
 [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) for project policy.
