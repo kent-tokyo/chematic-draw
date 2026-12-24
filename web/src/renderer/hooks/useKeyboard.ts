@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useUIStore } from '../store/uiStore';
-import { MoleculeDto, Tool } from '../store/types';
+import { Tool } from '../store/types';
 import * as clipboard from '../lib/clipboard';
 import * as wasmBridge from '../wasm/wasmBridge';
-import { runAnalysisInWorker } from '../lib/analysisWorkerClient';
 import { isEditableTarget, matchesShortcut } from '../lib/shortcuts';
+import { copyStructure, recallCopy } from '../lib/structureClipboard';
 import { promptLabel } from '../lib/groups';
 import { HOVER_ELEMENT_KEYS, pasteInto, placeRing, sproutBond } from '../lib/drawing';
 
@@ -90,7 +90,7 @@ export function useKeyboard(openSidebar?: () => void) {
             setStatus('Nothing selected to cut');
             return;
           }
-          clipboard.copyMoleculeSmiles(molecule)
+          copyStructure(molecule)
             .then(() => {
               pushUndo();
               selectedAtoms.forEach((atom) => removeAtom(atom.id));
@@ -106,8 +106,8 @@ export function useKeyboard(openSidebar?: () => void) {
       if (shortcut('copy')) {
         if (!isInput) {
           e.preventDefault();
-          clipboard.copyMoleculeSmiles(molecule)
-            .then(() => setStatus('Copied SMILES'))
+          copyStructure(molecule)
+            .then(({ image }) => setStatus(image ? 'Copied picture and SMILES' : 'Copied SMILES'))
             .catch(() => setStatus('Copy failed'));
         }
         return;
@@ -118,13 +118,13 @@ export function useKeyboard(openSidebar?: () => void) {
         if (!isInput) {
           e.preventDefault();
           clipboard.pasteFromClipboard()
-            .then((content) => runAnalysisInWorker('parse', undefined, undefined, undefined, content) as Promise<MoleculeDto>)
+            .then((content) => recallCopy(content) ?? clipboard.parsePastedContent(content))
             .then((mol) => {
               pushUndo();
               const current = useMoleculeStore.getState().molecule;
               const next = pasteInto(current, mol);
               setMolecule(next);
-              if (current.atoms.length > 0) useCanvasStore.getState().fitView(next);
+              useCanvasStore.getState().fitView(next);
               setStatus('Pasted structure');
             })
             .catch(() => setStatus('Paste failed: invalid format'));
