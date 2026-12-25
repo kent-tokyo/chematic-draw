@@ -55,3 +55,38 @@ export function atomAt(drawn: ReadonlyArray<{ id: number; x: number; y: number; 
   }
   return null;
 }
+
+/** A structure read from a file with its own 3D coordinates. */
+export interface Structure3d {
+  format: string;
+  atoms: Array<Point3 & { element: string; radius: number }>;
+  /** The unit cell's edge vectors, for a crystal. */
+  cell: [number, number, number][] | null;
+}
+
+/** The pairs of atoms that sit within bonding distance (1.25 × their covalent radii). */
+export function inferBonds(atoms: ReadonlyArray<Point3 & { radius: number }>): [number, number][] {
+  // Sorted along x, an atom only needs comparing with the ones a bond length ahead.
+  const order = atoms.map((_, i) => i).sort((a, b) => atoms[a].x - atoms[b].x);
+  const reach = 2.5 * atoms.reduce((max, atom) => Math.max(max, atom.radius), 0);
+  const bonds: [number, number][] = [];
+  for (let i = 0; i < order.length; i++) {
+    const a = atoms[order[i]];
+    for (let j = i + 1; j < order.length && atoms[order[j]].x - a.x <= reach; j++) {
+      const b = atoms[order[j]];
+      const distance = length(sub(a, b));
+      if (distance > 0.4 && distance <= (a.radius + b.radius) * 1.25) bonds.push([order[i], order[j]]);
+    }
+  }
+  return bonds;
+}
+
+/** The twelve edges of a unit cell that starts at the origin. */
+export function cellEdges(cell: ReadonlyArray<readonly [number, number, number]>): [Point3, Point3][] {
+  const corner = (bits: number): Point3 => {
+    const [x, y, z] = [0, 1, 2].map((axis) => cell.reduce((sum, vector, i) => sum + (bits & (1 << i) ? vector[axis] : 0), 0));
+    return { x, y, z };
+  };
+  return [0, 1, 2, 3, 4, 5, 6, 7].flatMap((bits) => [1, 2, 4].filter((edge) => !(bits & edge))
+    .map((edge): [Point3, Point3] => [corner(bits), corner(bits | edge)]));
+}
