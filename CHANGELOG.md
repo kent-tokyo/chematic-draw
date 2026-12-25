@@ -5,6 +5,17 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.30.0 — 2026-12-25
+
+### Added
+
+- The 3D view opens PDB, mmCIF, crystal CIF and XYZ files (up to 5,000 atoms),
+  with the unit cell of a crystal, and measures distances and angles in them.
+
+### Changed
+
+- The 3D view works out bonds once per structure, not on every rotation.
+
 ## 2.29.0 — 2026-12-25
 
 ### Added

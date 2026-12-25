@@ -19,6 +19,7 @@ mod reaction;
 mod reaction_api;
 mod search;
 mod semantic;
+mod structure3d;
 #[cfg(test)]
 mod tests;
 mod three_d;

@@ -8,6 +8,7 @@ import * as uiStore from '../renderer/store/uiStore';
 jest.mock('../renderer/lib/analysisWorkerClient');
 jest.mock('../renderer/store/moleculeStore');
 jest.mock('../renderer/store/uiStore');
+jest.mock('../renderer/wasm/wasmBridge', () => ({}));
 
 // A single stable molecule object, reused (not recreated) across every
 // mocked useMoleculeStore call: the panel's molecule-change-clears-3D-state
@@ -226,5 +227,25 @@ describe('Viewer3DPanel', () => {
     expect((runAnalysisInWorker as jest.Mock).mock.calls.length).toBeGreaterThan(calls);
     getContext.mockRestore();
     jest.useRealTimers();
+  });
+
+  it('opens a structure file, measures picked atoms and closes it', async () => {
+    const wasm = jest.requireMock('../renderer/wasm/wasmBridge');
+    const file = (name: string) => Object.assign(new File(['x'], name), { text: async () => 'x' });
+    wasm.readStructure3d = jest.fn().mockReturnValue({
+      format: 'CIF', cell: [[4, 0, 0], [0, 4, 0], [0, 0, 4]],
+      atoms: [{ element: 'Na', x: 0, y: 0, z: 0, radius: 1.66 }, { element: 'Cl', x: 2, y: 2, z: 2, radius: 1.02 }],
+    });
+    render(<Viewer3DPanel />);
+    fireEvent.change(screen.getByTestId('viewer-3d-file'), { target: { files: [] } });
+    fireEvent.change(screen.getByTestId('viewer-3d-file'), { target: { files: [file('salt.cif')] } });
+    expect(await screen.findByTestId('viewer-3d-opened')).toHaveTextContent('salt.cif: CIF, 2 atoms (unit cell)');
+    fireEvent.click(screen.getByTestId('viewer-3d-canvas'));
+    fireEvent.click(screen.getByText('XYZ エクスポート'));
+    fireEvent.click(screen.getByText('Close'));
+    expect(screen.queryByTestId('viewer-3d-opened')).not.toBeInTheDocument();
+    wasm.readStructure3d.mockImplementation(() => { throw new Error('No atoms'); });
+    fireEvent.change(screen.getByTestId('viewer-3d-file'), { target: { files: [file('bad.cif')] } });
+    expect(await screen.findByText(/No atoms/)).toBeInTheDocument();
   });
 });
