@@ -338,7 +338,7 @@ export function Viewer3DPanel() {
 
       {/* Info */}
       <div style={{ fontSize: '9px', color: labelColor, lineHeight: '1.4' }}>
-        {isJapanese ? '分子から3D座標を生成し、UFF力場で最適化します。' : 'Generate 3D coordinates from the molecule and optimize them with the UFF force field.'}
+        {isJapanese ? '分子から3D座標を生成し、MMFF94力場で最適化します。' : 'Generate 3D coordinates from the molecule and optimize them with the MMFF94 force field.'}
       </div>
     </div>
   );

@@ -32,6 +32,6 @@ use fingerprint::{
     bitvec_to_hex, decode_fingerprint_pair, dice_similarity, fingerprint_with_metadata,
     hex_to_bitvec, tanimoto_similarity,
 };
-use molecule_conversion::dto_to_chem;
+use molecule_conversion::{dto_to_chem, dto_to_perceived};
 #[cfg(test)]
 use reaction::{execute_reaction, execute_reaction_many, ReactionError, ReactionOutcome};

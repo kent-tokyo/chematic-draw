@@ -72,3 +72,41 @@ it('keeps every stereocentre of a caged acetal', () => {
   const expected = 'InChI=1S/C14H20O6/c1-6-9-4-5-10-11(9)14(19-12(6)17-7(2)15)20-13(10)18-8(3)16/h6,9-14H,4-5H2,1-3H3/t6-,9+,10+,11-,12-,13+,14+/m0/s1';
   for (const path of Object.values(PATHS)) expect(wasm.mol_to_inchi(path(opened))).toBe(expected);
 });
+
+describe('editing and analysis keep the structure', () => {
+  const molecule = (text: string) => wasm.parse_any(text) as MoleculeDto;
+  const inchi = (m: MoleculeDto) => wasm.mol_to_inchi(m) as string;
+
+  it('finds a benzene ring drawn with single and double bonds', () => {
+    const drawn = molecule('C1=CC=CC=C1CC(=O)O');
+    expect(drawn.bonds.some((bond) => bond.order === 4)).toBe(false);
+    expect(Array.from(wasm.smarts_search(drawn, 'c1ccccc1'))).toHaveLength(6);
+  });
+
+  it('reports matched atoms by id, once each', () => {
+    const m = molecule('CCO');
+    const moved = { ...m, atoms: m.atoms.map((atom) => ({ ...atom, id: atom.id + 10 })),
+      bonds: m.bonds.map((bond) => ({ ...bond, from: bond.from + 10, to: bond.to + 10 })) };
+    expect(Array.from(wasm.smarts_search(moved, '[#6]'))).toEqual([10, 11]);
+  });
+
+  it.each([
+    'CN1CCC[C@H]1c2cccnc2',
+    'CCCN1CC[C@@H]2Cc3c(O)cccc3C[C@H]12',
+    'N[C@]1(CS[C@H]2[C@@H]([C@@H]12)C(=O)O)C(=O)O',
+    'C/C=C/C(=O)O',
+  ])('keeps the stereochemistry of %s through Clean Layout', (smiles) => {
+    const m = molecule(smiles);
+    expect(inchi(wasm.clean_layout(m) as MoleculeDto)).toBe(inchi(m));
+  });
+
+  it.each([
+    ['[Na+].CC(=O)[O-]', '[Na+].CC(=O)[O-]'],
+    ['CCC[N+](=O)[O-]', 'CCC[N+](=O)[O-]'],
+    ['CC(=O)[O-]', 'CC(=O)O'],
+  ])('standardizes %s without breaking it', (input, expected) => {
+    const out = wasm.standardize_molecule(molecule(input)) as MoleculeDto;
+    expect(inchi(out)).toBe(inchi(molecule(expected)));
+  });
+});
+

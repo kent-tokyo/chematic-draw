@@ -123,7 +123,7 @@ describe('Viewer3DPanel', () => {
 
     render(<Viewer3DPanel />);
 
-    expect(screen.getByText('分子から3D座標を生成し、UFF力場で最適化します。')).toBeInTheDocument();
+    expect(screen.getByText('分子から3D座標を生成し、MMFF94力場で最適化します。')).toBeInTheDocument();
     expect(screen.getByText('XYZを出力')).toBeDisabled();
     expect(screen.getByText('3D 生成')).toBeDisabled();
   });

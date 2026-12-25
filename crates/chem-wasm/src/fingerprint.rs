@@ -1,4 +1,4 @@
-use super::{dto_to_chem, MoleculeDto};
+use super::{dto_to_perceived, MoleculeDto};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -45,7 +45,7 @@ pub fn get_fingerprint(mol_json: &JsValue) -> Result<String, JsValue> {
 
     let dto: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
-    let chem_mol = dto_to_chem(&dto)?;
+    let chem_mol = dto_to_perceived(&dto)?;
     Ok(bitvec_to_hex(&fp::ecfp4(&chem_mol)))
 }
 
@@ -77,7 +77,7 @@ pub(super) fn fingerprint_with_metadata(chem_mol: &chematic::core::Molecule) -> 
 pub fn get_fingerprint_with_metadata(mol_json: &JsValue) -> Result<JsValue, JsValue> {
     let dto: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
-    let chem_mol = dto_to_chem(&dto)?;
+    let chem_mol = dto_to_perceived(&dto)?;
     serde_wasm_bindgen::to_value(&fingerprint_with_metadata(&chem_mol))
         .map_err(|e| JsValue::from_str(&format!("Serialization error: {e}")))
 }

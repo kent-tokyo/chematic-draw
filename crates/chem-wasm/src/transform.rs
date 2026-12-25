@@ -19,22 +19,63 @@ pub fn clean_layout(mol_json: &JsValue) -> Result<JsValue, JsValue> {
         return to_js(&mol);
     }
 
+    // compute_layout returns screen-space Y (Y-down); chem_to_dto takes Y up.
     let layout = compute_layout(&chem_mol);
-    let mut new_atoms = mol.atoms.clone();
+    let coords: Vec<(f64, f64)> = (0..mol.atoms.len())
+        .map(|i| {
+            let pt = layout.get(AtomIdx(i as u32));
+            (pt.x, -pt.y)
+        })
+        .collect();
+    to_js(&redrawn(mol, &chem_to_dto(&chem_mol, Some(&coords))))
+}
 
-    // compute_layout returns screen-space Y (Y-down), no negation needed.
-    // The Layout type has a .get(AtomIdx) method that returns a Point struct.
-    for (i, atom) in new_atoms.iter_mut().enumerate() {
-        let pt = layout.get(AtomIdx(i as u32));
-        atom.x = pt.x;
-        atom.y = pt.y;
+fn net_charge(mol: &chematic::core::Molecule) -> i32 {
+    mol.atoms().map(|(_, atom)| i32::from(atom.charge)).sum()
+}
+
+/// Nitrogens carrying two oxygens, one by a double bond and one charged.
+fn nitro_count(mol: &chematic::core::Molecule) -> usize {
+    use chematic::core::BondOrder;
+    mol.atoms()
+        .filter(|(idx, atom)| {
+            let oxygens: Vec<_> = mol
+                .neighbors(*idx)
+                .filter(|(n, _)| mol.atom(*n).element.symbol() == "O")
+                .collect();
+            atom.element.symbol() == "N"
+                && oxygens.iter().any(|(_, b)| mol.bond(*b).order == BondOrder::Double)
+                && oxygens.iter().any(|(n, _)| mol.atom(*n).charge < 0)
+                && mol.neighbors(*idx).any(|(n, b)| {
+                    mol.atom(n).element.symbol() == "C" && mol.bond(b).order == BondOrder::Single
+                })
+        })
+        .count()
+}
+
+/// `mol` moved to the positions of `drawn`, which lists the same atoms in the
+/// same order. Wedges depend on where the neighbours lie, so take its wedges too.
+fn redrawn(mut mol: MoleculeDto, drawn: &MoleculeDto) -> MoleculeDto {
+    let index: std::collections::HashMap<u32, usize> =
+        mol.atoms.iter().enumerate().map(|(i, a)| (a.id, i)).collect();
+    for (atom, moved) in mol.atoms.iter_mut().zip(&drawn.atoms) {
+        atom.x = moved.x;
+        atom.y = moved.y;
     }
-
-    let result = MoleculeDto {
-        atoms: new_atoms,
-        bonds: mol.bonds.clone(),
-    };
-    to_js(&result)
+    for bond in &mut mol.bonds {
+        let (Some(&from), Some(&to)) = (index.get(&bond.from), index.get(&bond.to)) else {
+            continue;
+        };
+        let ends = [(from as u32, to as u32), (to as u32, from as u32)];
+        if let Some(new) = drawn.bonds.iter().find(|b| ends.contains(&(b.from, b.to))) {
+            if new.from == to as u32 {
+                std::mem::swap(&mut bond.from, &mut bond.to);
+            }
+            bond.stereo = new.stereo;
+            bond.either = new.either;
+        }
+    }
+    mol
 }
 
 /// Standardize molecule: neutralize charges, remove explicit H, apply canonical tautomer.
@@ -53,7 +94,18 @@ pub fn standardize_molecule(mol_json: &JsValue) -> Result<JsValue, JsValue> {
         zwitterion_handling: chematic::chem::ZwitterionHandling::Normalize,
     };
 
-    let standardized = standardize(&chem_mol, &opts);
+    let mut opts = opts;
+    let mut standardized = standardize(&chem_mol, &opts);
+    // Neutralizing one side of a salt leaves the other charged: keep the salt.
+    if net_charge(&standardized).abs() > net_charge(&chem_mol).abs() {
+        opts.neutralize_charges = false;
+        standardized = standardize(&chem_mol, &opts);
+    }
+    // A nitro group is not to be rewritten as its aci tautomer.
+    if nitro_count(&standardized) < nitro_count(&chem_mol) {
+        opts.canonical_tautomer = false;
+        standardized = standardize(&chem_mol, &opts);
+    }
     to_js(&chem_to_dto(&standardized, None))
 }
 
