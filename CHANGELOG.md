@@ -5,6 +5,10 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Fixed
+
+- The 3D panel and the arrow type dialog now follow the language setting.
+
 ## 2.30.0 — 2026-12-25
 
 ### Added
@@ -89,7 +93,6 @@ record remains available through the Git log and release tags.
 
 ### Fixed
 
-- The 3D panel and the arrow type dialog now follow the language setting.
 - SVG, PNG, PDF and copied figures now include the page's text, arrows and
   brackets. Before, none of them did, so a reaction scheme read from ChemDraw
   lost all of its arrows and reagent text in the figure.
