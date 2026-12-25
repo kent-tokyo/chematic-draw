@@ -10,16 +10,38 @@ import { useUIStore } from '../store/uiStore';
 import * as wasmBridge from '../wasm/wasmBridge';
 import { runAnalysisInWorker } from './analysisWorkerClient';
 import { moleculeForClipboard } from './clipboard';
+import { validateMoleculeDocument } from './documentCommands';
 import { svgToPngBytes } from './svgToPng';
 
 const STORAGE_KEY = 'chematic-draw/last-copy-v1';
 const IMAGE_DPI = 300;
+/** Other sites on the same origin can read local storage, so a copy is not kept for long. */
+const KEEP_MS = 24 * 60 * 60 * 1000;
 
-let lastCopy: { text: string; molecule: MoleculeDto } | null = null;
+interface Copy { text: string; molecule: MoleculeDto; at: number; }
+
+let lastCopy: Copy | null = null;
+
+/** The stored copy, unless it is old, damaged or not a valid document; those are removed. */
+function storedCopy(): Copy | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    try {
+      const copy = JSON.parse(raw) as Copy;
+      if (Date.now() - copy.at < KEEP_MS && validateMoleculeDocument(copy.molecule).length === 0) return copy;
+    } catch { /* not JSON */ }
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch { /* storage disabled */ }
+  return null;
+}
+
+// Clear an old copy when the editor is opened, not only at the next paste.
+storedCopy();
 
 function remember(text: string, molecule: MoleculeDto): void {
   if (!text) return;
-  lastCopy = { text, molecule };
+  lastCopy = { text, molecule, at: Date.now() };
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lastCopy));
   } catch {
@@ -30,12 +52,8 @@ function remember(text: string, molecule: MoleculeDto): void {
 
 /** The drawing that was copied as `text`, if this editor put it on the clipboard. */
 export function recallCopy(text: string): MoleculeDto | null {
-  let stored = lastCopy;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    // Another tab may have copied since this one did.
-    if (raw) stored = JSON.parse(raw) as typeof lastCopy;
-  } catch { /* fall back to this tab's copy */ }
+  // Another tab may have copied since this one did.
+  const stored = storedCopy() ?? (lastCopy && Date.now() - lastCopy.at < KEEP_MS ? lastCopy : null);
   return stored && stored.text === text ? stored.molecule : null;
 }
 
