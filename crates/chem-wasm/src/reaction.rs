@@ -35,7 +35,13 @@ pub(crate) fn execute_reaction_many(
 ) -> Result<Vec<MoleculeDto>, ReactionError> {
     let product_sets = chematic::rxn::run_reactants(smirks, chem_molecules)?;
     let mut all_products = Vec::new();
+    // A symmetric reactant matches several ways and gives the same products.
+    let mut seen = std::collections::HashSet::new();
     for product_set in product_sets {
+        let key: Vec<String> = product_set.iter().map(chematic::smiles::canonical_smiles).collect();
+        if !seen.insert(key) {
+            continue;
+        }
         for product in product_set {
             all_products.push(chem_to_dto(&product, None));
         }
@@ -77,7 +83,7 @@ impl ReactionOutcome {
 }
 
 /// Replace aromatic bond orders with single and double ones, where possible.
-fn kekulize_dto(dto: &mut MoleculeDto) {
+pub(crate) fn kekulize_dto(dto: &mut MoleculeDto) {
     if !dto.bonds.iter().any(|b| b.order == 4) {
         return;
     }
