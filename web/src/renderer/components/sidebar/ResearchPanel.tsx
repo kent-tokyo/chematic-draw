@@ -10,7 +10,7 @@ import { panelColors } from '../../lib/theme';
 
 type ResearchState = { sourceKey: string } & (
   | { status: 'idle' | 'loading' }
-  | { status: 'success'; properties: PropertiesDto; iupacName: string; inchi: string; inchikey: string; identifierError?: string }
+  | { status: 'success'; properties: PropertiesDto; iupacName: string | null /* still being named */; inchi: string; inchikey: string; identifierError?: string }
   | { status: 'error'; message: string }
 );
 
@@ -42,14 +42,19 @@ export function ResearchPanel() {
     if (activeSidebarPanel !== 'research') return;
     const currentMolecule = useMoleculeStore.getState().molecule;
     const controller = new AbortController();
+    // Naming loads its own WASM on first use, so the rest is shown without it.
+    const naming = runAnalysisInWorker('iupac', currentMolecule, controller.signal).catch(() => '(unavailable)');
     void Promise.all([
       runAnalysisInWorker('properties', currentMolecule, controller.signal),
-      runAnalysisInWorker('iupac', currentMolecule, controller.signal).catch(() => '(unavailable)'),
       runAnalysisInWorker('identifiers', currentMolecule, controller.signal).catch((err) => ({ error: err instanceof Error ? err.message : String(err) })),
-    ]).then(([properties, iupacName, identifiers]) => {
+    ]).then(([properties, identifiers]) => {
       if (controller.signal.aborted) return;
       const identifierResult = identifiers as { inchi?: string; inchikey?: string; error?: string };
-      setState({ status: 'success', properties: properties as PropertiesDto, iupacName: iupacName as string, inchi: identifierResult.inchi ?? '', inchikey: identifierResult.inchikey ?? '', identifierError: identifierResult.error, sourceKey: molKey });
+      setState({ status: 'success', properties: properties as PropertiesDto, iupacName: null, inchi: identifierResult.inchi ?? '', inchikey: identifierResult.inchikey ?? '', identifierError: identifierResult.error, sourceKey: molKey });
+      void naming.then((iupacName) => {
+        if (controller.signal.aborted) return;
+        setState((shown) => (shown.status === 'success' && shown.sourceKey === molKey ? { ...shown, iupacName: iupacName as string } : shown));
+      });
     }).catch((err) => {
       if (!controller.signal.aborted) setState({ status: 'error', message: err instanceof Error ? err.message : String(err), sourceKey: molKey });
     });
@@ -59,6 +64,7 @@ export function ResearchPanel() {
   const loading = visibleState.status === 'loading' || visibleState.status === 'idle';
   const properties = visibleState.status === 'success' ? visibleState.properties : null;
   const iupacName = visibleState.status === 'success' ? visibleState.iupacName : '';
+  const naming = iupacName === null;
   const inchi = visibleState.status === 'success' ? visibleState.inchi : '';
   const inchikey = visibleState.status === 'success' ? visibleState.inchikey : '';
   const identifierError = visibleState.status === 'success' ? visibleState.identifierError : undefined;
@@ -104,9 +110,9 @@ export function ResearchPanel() {
                 minHeight: '32px',
               }}
             >
-              {iupacName}
+              {naming ? <span style={{ color: labelColor }}>{language === 'ja' ? '名前を作成中…' : 'Naming…'}</span> : iupacName}
             </div>
-            {nameOmitsStereo(iupacName, inchi) && (
+            {nameOmitsStereo(iupacName ?? '', inchi) && (
               <div data-testid="research-name-no-stereo" style={{ fontSize: '9px', color: labelColor, marginTop: '4px' }}>
                 {language === 'ja' ? 'この名前には立体（R/S・E/Z）が含まれていません。' : 'This name does not state the stereochemistry (R/S, E/Z).'}
               </div>
