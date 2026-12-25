@@ -2,7 +2,7 @@ import { MoleculeDto, ReactionSchemeContext, MechanismStep } from '../../store/t
 import type { CanvasState } from '../../store/types';
 import { SchemeLayout, StepBox, StepArrow } from '../../lib/schemeLayout';
 import { COLORS } from './canvasColors';
-import type { RenderOptions } from './CanvasRenderer';
+import type { RenderOptions } from './renderOptions';
 
 type DrawMolecule = (molecule: MoleculeDto, state: Pick<CanvasState, 'offset' | 'zoom'>, options: RenderOptions) => void;
 

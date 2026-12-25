@@ -1,7 +1,7 @@
 import { MoleculeDto, MechanismArrow } from '../../store/types';
 import { calculateArrowPath, getArrowHeadPoints, getLabelPosition, CanvasState as ArrowCanvasState } from '../../lib/arrowGeometry';
 import { COLORS } from './canvasColors';
-import type { RenderOptions } from './CanvasRenderer';
+import type { RenderOptions } from './renderOptions';
 
 export function drawMechanismArrows(
   ctx: CanvasRenderingContext2D,
