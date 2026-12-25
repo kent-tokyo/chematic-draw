@@ -11,6 +11,18 @@ record remains available through the Git log and release tags.
 - **Batch SDF → SMILES / SDF** in the export menu converts every record of an SDF file at once, keeping names and data items, and reports the records it cannot read.
 - A SMILES double bond at a ring with branches (an oxime or imine beside stereocentres, a porphyrin meso carbon) no longer gets a configuration from the layout.
 
+## 2.25.0 — 2026-12-25
+
+### Added
+
+- The 3D viewer and the drawing share the selection: click an atom in 3D to
+  select it in the drawing (Shift adds), and what is selected in the drawing is
+  marked in 3D.
+- Two selected atoms show their distance, a chain of three its angle, and a
+  chain of four its dihedral angle.
+- Once a 3D shape has been made, editing the structure (up to 100 atoms)
+  rebuilds it.
+
 ## 2.24.0 — 2026-12-25
 
 ### Added

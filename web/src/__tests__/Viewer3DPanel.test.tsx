@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { Viewer3DPanel } from '../renderer/components/sidebar/Viewer3DPanel';
 import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
 import * as moleculeStore from '../renderer/store/moleculeStore';
@@ -186,5 +186,45 @@ describe('Viewer3DPanel', () => {
     const canvas = screen.getByTestId('viewer-3d-canvas');
     fireEvent.wheel(canvas, { deltaY: -100 });
     expect(canvas).toBeInTheDocument();
+  });
+
+  it('selects the clicked atom, shows the measurement and rebuilds after an edit', async () => {
+    jest.useFakeTimers();
+    let current = { ...stableMolecule, atoms: stableMolecule.atoms.map((atom) => ({ ...atom, selected: true })) };
+    const selectAtom = jest.fn();
+    const deselectAll = jest.fn();
+    const hook = moleculeStore.useMoleculeStore as unknown as jest.Mock & { getState: () => unknown };
+    hook.mockImplementation((selector: (s: { molecule: typeof current }) => unknown) => selector({ molecule: current }));
+    hook.getState = () => ({ selectAtom, deselectAll });
+    (runAnalysisInWorker as jest.Mock).mockResolvedValue({
+      atoms: [{ id: 0, element: 'C', x: 0, y: 0, z: 0 }, { id: 1, element: 'C', x: 1.5, y: 0, z: 0 }],
+    });
+    const gradient = { addColorStop: jest.fn() };
+    const context = new Proxy({}, { get: (_target, name) => (name === 'createRadialGradient' ? () => gradient : jest.fn()), set: () => true });
+    const getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D);
+
+    const { rerender } = render(<Viewer3DPanel />);
+    fireEvent.click(screen.getByText(/3D 生成/i));
+    expect(await screen.findByTestId('viewer-3d-measure')).toHaveTextContent('1.500');
+
+    const canvas = screen.getByTestId('viewer-3d-canvas') as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600 }) as DOMRect;
+    fireEvent.click(canvas, { clientX: 1, clientY: 1 });
+    expect(deselectAll).toHaveBeenCalled();
+    // Somewhere across the middle row one of the two atoms is under the pointer.
+    for (let x = 0; x <= 800 && selectAtom.mock.calls.length === 0; x += 10) {
+      fireEvent.mouseDown(canvas, { clientX: x, clientY: 300 });
+      fireEvent.mouseUp(canvas, { clientX: x, clientY: 300 });
+      fireEvent.click(canvas, { clientX: x, clientY: 300, shiftKey: true });
+    }
+    expect(selectAtom).toHaveBeenCalledWith(expect.any(Number), true);
+
+    const calls = (runAnalysisInWorker as jest.Mock).mock.calls.length;
+    current = { ...current, atoms: current.atoms.map((atom) => ({ ...atom, element: 'N' })) };
+    rerender(<Viewer3DPanel />);
+    await act(async () => { jest.advanceTimersByTime(700); });
+    expect((runAnalysisInWorker as jest.Mock).mock.calls.length).toBeGreaterThan(calls);
+    getContext.mockRestore();
+    jest.useRealTimers();
   });
 });
