@@ -12,3 +12,25 @@ serde_json     = "1"
 [profile.release]
 opt-level = 3
 lto = true
+
+# The chemistry that computes stays at opt-level 3. File formats, naming, depiction
+# and figure export run once per action, so build them small: the browser
+# downloads the WASM before the app can start.
+
+[profile.release.package.chematic-mol]
+opt-level = "s"
+
+[profile.release.package.chematic-iupac]
+opt-level = "s"
+
+[profile.release.package.chematic-depict]
+opt-level = "s"
+
+[profile.release.package.roxmltree]
+opt-level = "s"
+
+[profile.release.package.serde_json]
+opt-level = "s"
+
+[profile.release.package.tiny-skia]
+opt-level = "s"

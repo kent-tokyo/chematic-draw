@@ -5,6 +5,13 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Changed
+
+- The first load is faster on a slow connection: the chemistry WASM is smaller
+  and is downloaded while the app's script is still loading.
+- CI installs the released wasm-pack binary, and the unit test job no longer
+  runs the size optimiser on a build that it does not ship.
+
 ## 2.21.0 — 2026-12-25
 
 ### Added

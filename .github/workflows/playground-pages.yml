@@ -48,7 +48,7 @@ jobs:
           toolchain: stable
           targets: wasm32-unknown-unknown
       - if: steps.wasm-web.outputs.cache-hit != 'true'
-        run: cargo install wasm-pack --version 0.13.1 --locked
+        uses: ./.github/actions/wasm-pack
       - run: npm ci
         working-directory: web
       - uses: ./.github/actions/playwright-browsers

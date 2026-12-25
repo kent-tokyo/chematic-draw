@@ -1,0 +1,15 @@
+name: Install wasm-pack
+description: Install the released wasm-pack binary (building it from source takes a minute or more).
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        ARCHIVE: wasm-pack-v0.13.1-x86_64-unknown-linux-musl
+        SHA256: c539d91ccab2591a7e975bcf82c82e1911b03335c80aa83d67ad25ed2ad06539
+      run: |
+        curl -fsSL --retry 3 -o "$RUNNER_TEMP/wasm-pack.tar.gz" "https://github.com/rustwasm/wasm-pack/releases/download/v0.13.1/$ARCHIVE.tar.gz"
+        echo "$SHA256  $RUNNER_TEMP/wasm-pack.tar.gz" | sha256sum -c -
+        tar -xzf "$RUNNER_TEMP/wasm-pack.tar.gz" -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/$ARCHIVE" >> "$GITHUB_PATH"
