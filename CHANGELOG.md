@@ -5,6 +5,21 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Changed
+
+- The first compound-name lookup downloads less: the Japanese/Chinese/Korean
+  table, the English table and the naming rules are separate, and the table
+  starts loading when the name menu is opened.
+- The Research panel shows properties and identifiers without waiting for the
+  name.
+- CI optimises the chemistry WASM faster, and runs the browser tests on main
+  once, in the deploy.
+
+### Fixed
+
+- An English name is looked up in the English table first, so that `propofol`
+  no longer gives the structure of propranolol.
+
 ## 2.23.0 — 2026-12-25
 
 ### Fixed

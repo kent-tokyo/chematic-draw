@@ -19,6 +19,7 @@ module.exports = {
     '\\.ttf\\?url$': '<rootDir>/web/src/__mocks__/analysisWorkerUrl.ts',
     '^.+/wasm/pdf/pdf_wasm$': '<rootDir>/web/src/__mocks__/pdfWasm.ts',
     '^.+/wasm/names/names_wasm$': '<rootDir>/web/src/__mocks__/namesWasm.ts',
+    '^.+/wasm/names-(cjk|en)/names_(cjk|en)$': '<rootDir>/web/src/__mocks__/namesWasm.ts',
     '\\.(css)$': '<rootDir>/web/src/__mocks__/styleMock.js',
   },
   setupFilesAfterEnv: ['<rootDir>/web/src/test-setup.ts'],

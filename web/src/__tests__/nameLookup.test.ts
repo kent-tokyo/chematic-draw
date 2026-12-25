@@ -4,10 +4,12 @@
 import { preferSingleCompounds, pubchemStructures } from '../renderer/lib/nameLookup';
 
 let names: any;
+let english: any;
 let chem: any;
 beforeAll(() => {
   /* eslint-disable @typescript-eslint/no-require-imports -- the generated nodejs builds are CommonJS */
-  names = require('../renderer/wasm/names-node');
+  names = require('../renderer/wasm/names-cjk-node');
+  english = require('../renderer/wasm/names-en-node');
   chem = require('../renderer/wasm/pkg-node');
   /* eslint-enable @typescript-eslint/no-require-imports */
 });
@@ -79,6 +81,13 @@ describe('offline Japanese names', () => {
     }
     // Both are names of several compounds, so PubChem or the user decides.
     expect(missing).toEqual(['グルコース', 'キシレン']);
+  });
+});
+
+describe('offline English names', () => {
+  it('reads trivial names from the English table', () => {
+    for (const name of ['aspirin', 'Caffeine', 'propofol']) expect([name, JSON.parse(english.lookup_name(name)).length]).toEqual([name, 1]);
+    expect(JSON.parse(english.lookup_name('not a compound'))).toEqual([]);
   });
 });
 

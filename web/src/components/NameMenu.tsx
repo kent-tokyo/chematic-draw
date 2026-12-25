@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { parsePastedContent } from '../renderer/lib/clipboard';
 import { pasteInto } from '../renderer/lib/drawing';
-import { localStructures, pubchemStructures } from '../renderer/lib/nameLookup';
+import { localStructures, prepareNameLookup, pubchemStructures } from '../renderer/lib/nameLookup';
 import { useCanvasStore } from '../renderer/store/canvasStore';
 import { useMoleculeStore } from '../renderer/store/moleculeStore';
 
@@ -55,7 +55,7 @@ export function NameMenu({ language, onStatus }: NameMenuProps) {
   });
 
   return (
-    <details ref={menu} className="browser-smiles-menu">
+    <details ref={menu} className="browser-smiles-menu" onToggle={(event) => { if (event.currentTarget.open) prepareNameLookup(language); }}>
       <summary>{ja ? '名前' : 'Name'}</summary>
       <form onSubmit={(event) => { event.preventDefault(); if (name.trim()) void search(localStructures, false); }}>
         <label htmlFor="browser-name-input">{ja ? '化合物名を入力' : 'Compound name'}</label>
