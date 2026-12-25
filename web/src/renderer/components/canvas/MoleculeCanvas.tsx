@@ -3,6 +3,7 @@ import { useFormulaSummary } from '../../hooks/useFormulaSummary';
 import { useAtomNotes } from '../../hooks/useAtomNotes';
 import { useCanvasResize } from '../../hooks/useCanvasResize';
 import { useTemplateDrop } from '../../hooks/useTemplateDrop';
+import { useEditPageObject } from '../../hooks/useEditPageObject';
 import { RotateHandle } from './RotateHandle';
 import React, { useRef, useEffect, useMemo } from 'react';
 import { useMoleculeStore } from '../../store/moleculeStore';
@@ -30,6 +31,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
   useKeyboard(onOpenSidebar);
   const interactionHandlers = useCanvasInteraction(onOpenSidebar);
   const { handleContextMenu } = useContextMenu(onOpenSidebar);
+  const editPageObject = useEditPageObject();
 
   // Get state directly to avoid selector infinite loops
   const molecule = useMoleculeStore((s) => s.molecule);
@@ -229,6 +231,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
         }}
         onPointerCancel={interactionHandlers.onPointerCancel}
         onPointerLeave={interactionHandlers.onPointerLeave}
+        onDoubleClick={editPageObject}
         onContextMenu={handleContextMenu}
         onDragOver={handleDragOver}
         onDrop={handleDrop}

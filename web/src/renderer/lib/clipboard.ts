@@ -1,3 +1,4 @@
+import { filterDrawing, selectedItems } from './pageObjects';
 import { MoleculeDto } from '../store/types';
 import { runAnalysisInWorker } from './analysisWorkerClient';
 import { isKet, parseKet } from './ket';
@@ -8,9 +9,10 @@ import { getElectronApi } from '../electronApi';
 export function moleculeForClipboard(molecule: MoleculeDto): MoleculeDto {
   const selectedAtoms = molecule.atoms.filter((atom) => atom.selected);
   const selectedBonds = molecule.bonds.filter((bond) => bond.selected);
+  const items = selectedItems(molecule);
   // Everything selected is the whole drawing, with its text, arrows and brackets.
-  if (selectedAtoms.length === 0 && selectedBonds.length === 0) return molecule;
-  if (selectedAtoms.length === molecule.atoms.length) {
+  if (selectedAtoms.length === 0 && selectedBonds.length === 0 && items.length === 0) return molecule;
+  if (selectedAtoms.length === molecule.atoms.length && molecule.atoms.length > 0) {
     return {
       ...molecule,
       atoms: molecule.atoms.map(({ selected: _selected, ...atom }) => atom),
@@ -28,6 +30,7 @@ export function moleculeForClipboard(molecule: MoleculeDto): MoleculeDto {
     bonds: molecule.bonds
       .filter((bond) => selectedBonds.includes(bond) || (atomIds.has(bond.from) && atomIds.has(bond.to)))
       .map(({ selected: _selected, ...bond }) => bond),
+    ...(items.length > 0 && { drawing: filterDrawing(molecule.drawing!, (item) => !!item.selected) }),
   };
 }
 
@@ -44,6 +47,7 @@ export function duplicateMoleculeSelection(molecule: MoleculeDto, offsetX = 20, 
   const duplicateAtomIds = new Set(merged.atoms.filter((atom) => !originalAtomIds.has(atom.id)).map((atom) => atom.id));
   const originalBondIds = new Set(molecule.bonds.map((bond) => bond.id));
   return {
+    ...molecule,
     atoms: merged.atoms.map((atom) => ({ ...atom, selected: duplicateAtomIds.has(atom.id) })),
     bonds: merged.bonds.map((bond) => ({ ...bond, selected: !originalBondIds.has(bond.id) && duplicateAtomIds.has(bond.from) && duplicateAtomIds.has(bond.to) })),
   };

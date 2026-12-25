@@ -1,3 +1,4 @@
+import { withAtomNotes } from '../renderer/lib/figureNotes';
 import React, { useMemo, useState } from 'react';
 import type { MoleculeDto } from '../renderer/store/types';
 import { parsePastedContent } from '../renderer/lib/clipboard';
@@ -23,7 +24,7 @@ export function BrowserViewer({ ready, language, onLanguageChange, onEdit }: Pro
   const [busy, setBusy] = useState(false);
   const svg = useMemo(() => {
     if (!molecule) return '';
-    try { return wasm.toSvg(molecule); } catch { return ''; }
+    try { return wasm.toSvg(withAtomNotes(molecule)); } catch { return ''; }
   }, [molecule]);
 
   const showStructure = async (text: string, selectedRecord: { index: number; total: number } | null = null) => {

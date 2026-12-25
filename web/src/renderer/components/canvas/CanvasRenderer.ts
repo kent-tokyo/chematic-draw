@@ -1,3 +1,5 @@
+import { itemPrimitives } from '../../lib/pageObjects';
+import { bondLengthOf } from '../../lib/drawing';
 import type { AtomNote } from '../../lib/atomNotes';
 import { MoleculeDto, AtomDto, BondDto } from '../../store/types';
 import { ATOM_LABEL_FONT_SIZE, ATOM_RADIUS, atomLabelText, withDerivedLabels } from '../../lib/atomLabel';
@@ -202,48 +204,33 @@ export class CanvasRenderer {
   ) {
     const drawing = molecule.drawing;
     if (!drawing) return;
-    const color = COLORS[theme].bond;
-    const point = (x: number, y: number) => ({ x: x * state.zoom + state.offset.x, y: y * state.zoom + state.offset.y });
+    const point = (x: number, y: number): [number, number] => [x * state.zoom + state.offset.x, y * state.zoom + state.offset.y];
+    const length = bondLengthOf(molecule);
     this.ctx.save();
-    this.ctx.strokeStyle = color;
-    this.ctx.fillStyle = color;
-    this.ctx.lineWidth = 2;
-    this.ctx.font = `${Math.max(11, 14 * state.zoom)}px sans-serif`;
-
-    for (const item of drawing.texts) {
-      const p = point(item.x, item.y);
-      this.ctx.fillText(item.text, p.x, p.y);
-    }
-
-    for (const item of drawing.arrows) {
-      const from = point(item.x1, item.y1);
-      const to = point(item.x2, item.y2);
-      const angle = Math.atan2(to.y - from.y, to.x - from.x);
-      const head = 10;
+    this.ctx.lineWidth = bondLineWidth(state.zoom);
+    this.ctx.textAlign = 'left';
+    this.ctx.textBaseline = 'alphabetic';
+    for (const item of [...drawing.texts, ...drawing.arrows, ...drawing.brackets]) {
+      const color = item.selected ? COLORS[theme].selected : COLORS[theme].bond;
+      this.ctx.strokeStyle = color;
+      this.ctx.fillStyle = color;
+      const { lines, polygons, texts } = itemPrimitives(item, length);
       this.ctx.beginPath();
-      this.ctx.moveTo(from.x, from.y);
-      this.ctx.lineTo(to.x, to.y);
-      this.ctx.moveTo(to.x, to.y);
-      this.ctx.lineTo(to.x - head * Math.cos(angle - Math.PI / 6), to.y - head * Math.sin(angle - Math.PI / 6));
-      this.ctx.moveTo(to.x, to.y);
-      this.ctx.lineTo(to.x - head * Math.cos(angle + Math.PI / 6), to.y - head * Math.sin(angle + Math.PI / 6));
+      for (const [x1, y1, x2, y2] of lines) {
+        this.ctx.moveTo(...point(x1, y1));
+        this.ctx.lineTo(...point(x2, y2));
+      }
       this.ctx.stroke();
-    }
-
-    for (const item of drawing.brackets) {
-      const a = point(item.x1, item.y1);
-      const b = point(item.x2, item.y2);
-      const cap = 9;
-      this.ctx.beginPath();
-      this.ctx.moveTo(a.x + cap, a.y);
-      this.ctx.lineTo(a.x, a.y);
-      this.ctx.lineTo(a.x, b.y);
-      this.ctx.lineTo(a.x + cap, b.y);
-      this.ctx.moveTo(b.x - cap, a.y);
-      this.ctx.lineTo(b.x, a.y);
-      this.ctx.lineTo(b.x, b.y);
-      this.ctx.lineTo(b.x - cap, b.y);
-      this.ctx.stroke();
+      for (const corners of polygons) {
+        this.ctx.beginPath();
+        corners.forEach(([x, y], i) => this.ctx[i ? 'lineTo' : 'moveTo'](...point(x, y)));
+        this.ctx.closePath();
+        this.ctx.fill();
+      }
+      for (const text of texts) {
+        this.ctx.font = `${text.size * state.zoom}px Arial`;
+        this.ctx.fillText(text.text, ...point(text.x, text.y));
+      }
     }
     this.ctx.restore();
   }

@@ -1,18 +1,20 @@
+import { mapSelected, selectedPoints } from '../../lib/pageObjects';
+import type { MoleculeDto } from '../../store/types';
 import React, { useRef } from 'react';
 import { useCanvasStore } from '../../store/canvasStore';
 import { useMoleculeStore } from '../../store/moleculeStore';
 import { useUIStore } from '../../store/uiStore';
 
-type Drag = { centre: { x: number; y: number }; start: number; atoms: { id: number; x: number; y: number }[]; moved: boolean };
+type Drag = { centre: { x: number; y: number }; start: number; origin: MoleculeDto; moved: boolean };
 
-/** Grip above a selection: dragging it turns the selected atoms about their middle. */
+/** Grip above a selection: dragging it turns the selection about their middle. */
 export function RotateHandle() {
   const molecule = useMoleculeStore((s) => s.molecule);
   const zoom = useCanvasStore((s) => s.zoom);
   const offset = useCanvasStore((s) => s.offset);
   const japanese = useUIStore((s) => s.language) === 'ja';
   const drag = useRef<Drag | null>(null);
-  const selected = molecule.atoms.filter((atom) => atom.selected);
+  const selected = selectedPoints(molecule);
   if (selected.length < 2) return null;
 
   const xs = selected.map((atom) => atom.x);
@@ -35,10 +37,10 @@ export function RotateHandle() {
       current.moved = true;
     }
     const [c, s] = [Math.cos(angle), Math.sin(angle)];
-    useMoleculeStore.getState().moveAtoms(current.atoms.map((atom) => {
-      const dx = atom.x - current.centre.x;
-      const dy = atom.y - current.centre.y;
-      return { id: atom.id, x: current.centre.x + dx * c - dy * s, y: current.centre.y + dx * s + dy * c };
+    useMoleculeStore.getState().setMolecule(mapSelected(current.origin, (point) => {
+      const dx = point.x - current.centre.x;
+      const dy = point.y - current.centre.y;
+      return { x: current.centre.x + dx * c - dy * s, y: current.centre.y + dx * s + dy * c };
     }));
   };
 
@@ -52,7 +54,7 @@ export function RotateHandle() {
       onPointerDown={(event) => {
         event.stopPropagation();
         event.currentTarget.setPointerCapture?.(event.pointerId);
-        drag.current = { centre, start: angleAt(event, centre), atoms: selected.map(({ id, x, y }) => ({ id, x, y })), moved: false };
+        drag.current = { centre, start: angleAt(event, centre), origin: molecule, moved: false };
       }}
       onPointerMove={turn}
       onPointerUp={() => { drag.current = null; }}

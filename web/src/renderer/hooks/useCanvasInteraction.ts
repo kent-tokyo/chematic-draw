@@ -1,3 +1,5 @@
+import type { MoleculeDto } from '../store/types';
+import { mapSelected, selectedItems } from '../lib/pageObjects';
 import { useCallback, useRef, useState } from 'react';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useCanvasStore } from '../store/canvasStore';
@@ -36,7 +38,7 @@ export interface CanvasInteractionHandlers {
 
 export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractionHandlers {
   const dragStateRef = useRef<{
-    type: 'none' | 'atom-drag' | 'bond-drag' | 'drawing-drag' | 'pan' | 'selection';
+    type: 'none' | 'atom-drag' | 'object-drag' | 'bond-drag' | 'drawing-drag' | 'pan' | 'selection';
     startX: number;
     startY: number;
     atomId?: number;
@@ -45,6 +47,8 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
     pushedUndo?: boolean;
     additive?: boolean;
     lasso?: [number, number][];
+    /** The molecule as it was when a drag of the selection began. */
+    origin?: MoleculeDto;
     drawingKind?: 'arrow' | 'bracket';
   }>({ type: 'none', startX: 0, startY: 0 });
   const [selectionRect, setSelectionRect] = useState<{ left: number; top: number; right: number; bottom: number } | null>(null);
@@ -82,6 +86,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
   const selectAtom = useMoleculeStore((s) => s.selectAtom);
   const selectBond = useMoleculeStore((s) => s.selectBond);
   const selectRegion = useMoleculeStore((s) => s.selectRegion);
+  const selectDrawingItem = useMoleculeStore((s) => s.selectDrawingItem);
   const deselectAll = useMoleculeStore((s) => s.deselectAll);
   const pushUndo = useMoleculeStore((s) => s.pushUndo);
   const setSelectedAtomIdForInspector = useUIStore((s) => s.setSelectedAtomIdForInspector);
@@ -168,7 +173,14 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
       if (activeTool === Tool.Select) {
         const atomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
         const bondId = atomId === null ? hitTestBond(molecule, screenX, screenY, canvasState, radius) : null;
-        if (atomId !== null) {
+        const itemId = atomId === null && bondId === null ? hitTestDrawing(molecule, screenX, screenY, canvasState) : null;
+        if (itemId !== null) {
+          if (e.button === 2) return;
+          const additive = e.shiftKey || e.ctrlKey;
+          // A selected item drags the whole selection with it.
+          if (additive || !selectedItems(molecule).some((item) => item.id === itemId)) selectDrawingItem(itemId, additive);
+          dragStateRef.current = { type: 'object-drag', startX: screenX, startY: screenY, origin: useMoleculeStore.getState().molecule };
+        } else if (atomId !== null) {
           // Context-menu right-clicks must not collapse an existing
           // multi-selection into the atom under the pointer. The dedicated
           // context-menu handler records the target and updates the Inspector;
@@ -184,7 +196,11 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
             atomId,
             atomDragOffsets: dragAtoms.map((atom) => ({ id: atom.id, dx: atom.x - worldPos.x, dy: atom.y - worldPos.y })),
           };
-          selectAtom(atomId, e.shiftKey || e.ctrlKey);
+          // Text and arrows selected along with this atom come too.
+          if (selectedAtoms.some((atom) => atom.id === atomId) && selectedItems(molecule).length > 0 && !(e.shiftKey || e.ctrlKey)) {
+            dragStateRef.current = { type: 'object-drag', startX: screenX, startY: screenY, origin: molecule };
+          }
+          if (dragStateRef.current.type !== 'object-drag') selectAtom(atomId, e.shiftKey || e.ctrlKey);
           // Tracks "most recently clicked," not "currently selected" — a
           // Shift/Ctrl-click that toggles this atom back off still leaves
           // the Inspector showing it, same as right-click's "last thing you
@@ -285,7 +301,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         }
       }
     },
-    [molecule, activeTool, activeSidebarPanel, arrowSelectionMode, pendingSourceAtomId, mechanismArrows, selectAtom, selectBond, deselectAll, removeAtom, removeBond, removeDrawingItem, updateAtom, addAtom, addDrawingText, setMolecule, pushUndo, setStatus, scheme, schemeLayout, setSelectedStepIndex, goToStep, setViewMode, setSelectedAtomIdForInspector, setSelectedBondIdForInspector, showInspector]
+    [molecule, activeTool, activeSidebarPanel, arrowSelectionMode, pendingSourceAtomId, mechanismArrows, selectAtom, selectBond, deselectAll, removeAtom, removeBond, removeDrawingItem, updateAtom, addAtom, addDrawingText, setMolecule, pushUndo, setStatus, scheme, schemeLayout, setSelectedStepIndex, goToStep, setViewMode, setSelectedAtomIdForInspector, setSelectedBondIdForInspector, showInspector, selectDrawingItem]
   );
 
   const onMouseMove = useCallback(
@@ -355,6 +371,14 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
           const offsets = dragStateRef.current.atomDragOffsets ?? [{ id: dragStateRef.current.atomId, dx: 0, dy: 0 }];
           moveAtoms(offsets.map((atom) => ({ id: atom.id, x: worldPos.x + atom.dx, y: worldPos.y + atom.dy })));
         }
+      } else if (dragStateRef.current.type === 'object-drag' && dragStateRef.current.origin) {
+        if (dragStateRef.current.pushedUndo || dist > DRAG_THRESHOLD) {
+          if (!dragStateRef.current.pushedUndo) {
+            pushUndo();
+            dragStateRef.current.pushedUndo = true;
+          }
+          setMolecule(mapSelected(dragStateRef.current.origin, (p) => ({ x: p.x + dx / zoom, y: p.y + dy / zoom })));
+        }
       } else if (dragStateRef.current.type === 'bond-drag') {
         setBondDrag(dragStateRef.current.bondFrom, { x: screenX, y: screenY });
       } else if (dragStateRef.current.type === 'selection' && dragStateRef.current.lasso) {
@@ -369,7 +393,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         });
       }
     },
-    [molecule, activeTool, setHoverAtom, setHoverBond, pan, moveAtoms, pushUndo, setBondDrag, activeSidebarPanel, mechanismArrows, scheme, schemeLayout, setHoveredStepIndex]
+    [molecule, activeTool, setHoverAtom, setHoverBond, pan, moveAtoms, pushUndo, setBondDrag, setMolecule, activeSidebarPanel, mechanismArrows, scheme, schemeLayout, setHoveredStepIndex]
   );
 
   const onMouseUp = useCallback(

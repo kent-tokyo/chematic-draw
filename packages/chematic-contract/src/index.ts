@@ -6,13 +6,13 @@ export const BOND_STEREO = { None: 0, WedgeUp: 1, WedgeDown: 2 } as const;
 export interface MoleculeBond { id: number; from: number; to: number; order: number; stereo: number; either?: boolean; selected?: boolean;
   /** KET bond type or data the editor does not interpret. */
   ket?: Record<string, unknown>; }
-export interface DrawingText { id: string; x: number; y: number; text: string;
+export interface DrawingText { id: string; x: number; y: number; text: string; selected?: boolean;
   /** The KET text content, which holds its formatting. */
   ket?: string; }
-export interface DrawingArrow { id: string; x1: number; y1: number; x2: number; y2: number; kind: 'forward' | 'equilibrium' | 'retro';
+export interface DrawingArrow { id: string; x1: number; y1: number; x2: number; y2: number; kind: 'forward' | 'equilibrium' | 'retro'; selected?: boolean;
   /** The exact KET arrow mode and head size. */
   ket?: Record<string, unknown>; }
-export interface DrawingBracket { id: string; x1: number; y1: number; x2: number; y2: number; }
+export interface DrawingBracket { id: string; x1: number; y1: number; x2: number; y2: number; selected?: boolean; }
 export interface MoleculeDrawing { texts: DrawingText[]; arrows: DrawingArrow[]; brackets: DrawingBracket[]; }
 /** A structural repeating unit: the atoms inside polymer brackets. `connect`: head-to-tail, head-to-head or either. */
 export interface SruUnit { id: string; atoms: number[]; label: string; connect: 'ht' | 'hh' | 'eu'; }
