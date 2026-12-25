@@ -5,6 +5,12 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Changed
+
+- MOL and SDF conversion is faster: opening and saving again takes about half the time (200 to 94 µs a molecule in our measurement), and `convert_text`, which does not go through the editor, about a fifth (37 µs). The files written are unchanged.
+- **Batch SDF → SMILES / SDF** in the export menu converts every record of an SDF file at once, keeping names and data items, and reports the records it cannot read.
+- A SMILES double bond at a ring with branches (an oxime or imine beside stereocentres, a porphyrin meso carbon) no longer gets a configuration from the layout.
+
 ## 2.24.0 — 2026-12-25
 
 ### Added
@@ -16,9 +22,6 @@ record remains available through the Git log and release tags.
 
 ### Changed
 
-- MOL and SDF conversion is about twice as fast (read and save again: 201 to 101 µs a molecule in our measurement), and `convert_text` converts without going through the editor (49 µs). Output is unchanged.
-- **Batch SDF → SMILES / SDF** in the export menu converts every record of an SDF file at once, keeping names and data items, and reports the records it cannot read.
-- A SMILES double bond at a ring with branches (an oxime or imine beside stereocentres, a porphyrin meso carbon) no longer gets a configuration from the layout.
 - The first compound-name lookup downloads less: the Japanese/Chinese/Korean
   table, the English table and the naming rules are separate, and the table
   starts loading when the name menu is opened.

@@ -162,6 +162,10 @@ impl<'a> Graph<'a> {
     /// Whether a stereocentre of the same molecule has a wedge or hash, which
     /// may tell apart two substituents that are equal in the graph.
     fn wedge_in_molecule(&self, atom: u32) -> bool {
+        // Most molecules have no wedge to look for.
+        if self.dto.bonds.iter().all(|b| b.stereo == 0) {
+            return false;
+        }
         let mut seen = std::collections::HashSet::from([atom]);
         let mut queue = vec![atom];
         while let Some(id) = queue.pop() {
@@ -206,7 +210,8 @@ impl<'a> Graph<'a> {
     /// the geometry is fixed and SMILES does not state it.
     fn in_small_ring(&self, double: usize) -> bool {
         let (start, goal) = (self.dto.bonds[double].from, self.dto.bonds[double].to);
-        let mut seen = std::collections::HashSet::from([start]);
+        // At most seven atoms deep: a list is quicker than a set.
+        let mut seen = vec![start];
         let mut queue = VecDeque::from([(start, 0)]);
         while let Some((atom, length)) = queue.pop_front() {
             for &i in self.bonds(atom) {
@@ -217,7 +222,8 @@ impl<'a> Graph<'a> {
                 if next == goal {
                     return true;
                 }
-                if length + 1 < 6 && seen.insert(next) {
+                if length + 1 < 6 && !seen.contains(&next) {
+                    seen.push(next);
                     queue.push_back((next, length + 1));
                 }
             }
