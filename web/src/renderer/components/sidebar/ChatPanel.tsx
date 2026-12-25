@@ -3,6 +3,7 @@ import { useUIStore } from '../../store/uiStore';
 import { useMoleculeStore } from '../../store/moleculeStore';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
 import type { MoleculeDto, PropertiesDto } from '../../store/types';
+import { panelColors } from '../../lib/theme';
 
 type Message = { role: 'user' | 'assistant'; text: string };
 
@@ -64,8 +65,7 @@ export function ChatPanel() {
     }
   };
 
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
-  const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
+  const { textColor, labelColor } = panelColors(theme);
   const bgColor = theme === 'dark' ? '#2f3a47' : '#f3f5f8';
   const inputBg = theme === 'dark' ? '#1e2530' : '#ffffff';
   const userBubble = theme === 'dark' ? '#4d8dff' : '#2f6fe8';

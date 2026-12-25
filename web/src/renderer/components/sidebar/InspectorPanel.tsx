@@ -10,6 +10,7 @@ import { BOND_STEREO } from '../../../../../packages/chematic-contract/src/index
 import { FunctionalGroupsSection, ValidationSection, SmartsSection } from '../inspector/InspectorSections';
 import { QueryEditorSection } from '../inspector/QueryEditorSection';
 import { RepeatUnitSection } from '../inspector/RepeatUnitSection';
+import { panelColors } from '../../lib/theme';
 
 export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 'query' | 'stereo' }) {
   const theme = useUIStore((s) => s.theme);
@@ -134,10 +135,9 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
   }, [moleculeKey]);
 
   const bgColor = theme === 'dark' ? '#1e2530' : '#f9f9f9';
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
+  const { textColor, labelColor } = panelColors(theme);
   const inputBg = theme === 'dark' ? '#2f3a47' : '#ffffff';
   const inputBorder = theme === 'dark' ? '#3a4a57' : '#d0d0d0';
-  const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
 
   const handleAtomUpdate = (key: keyof AtomDto, value: any) => {
     if (selectedAtom) {

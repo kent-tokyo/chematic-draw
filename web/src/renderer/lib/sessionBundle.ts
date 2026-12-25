@@ -7,7 +7,6 @@ export type { SessionBundle } from '../../../../packages/chematic-contract/src/i
 export const SESSION_BUNDLE_SCHEMA = 'chematic-draw/session-bundle';
 export const SESSION_BUNDLE_VERSION = 2;
 export const DOCUMENT_SCHEMA_VERSION = 1;
-export const SESSION_BUNDLE_MIGRATION_POLICY = 'v1-to-v2-only';
 export const MAX_SESSION_BUNDLE_TEXT_LENGTH = 10_000_000;
 export const MAX_SESSION_SOURCE_PATH_LENGTH = 4_096;
 

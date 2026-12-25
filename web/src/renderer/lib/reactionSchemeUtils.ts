@@ -363,31 +363,6 @@ function moleculesMatch(mol1: MoleculeDto, mol2: MoleculeDto): boolean {
   return JSON.stringify(bondSignatures1) === JSON.stringify(bondSignatures2);
 }
 
-/**
- * Get intermediates between two consecutive steps
- * Returns molecules that are products of step N and reactants of step N+1
- */
-export function getIntermediates(
-  currentStep: MechanismStep,
-  nextStep: MechanismStep | null
-): MoleculeDto[] {
-  if (!nextStep) return currentStep.products;
-
-  // Find products from current step that appear in next step's reactants
-  const intermediates: MoleculeDto[] = [];
-
-  for (const product of currentStep.products) {
-    for (const reactant of nextStep.reactants) {
-      if (moleculesMatch(product, reactant)) {
-        intermediates.push(product);
-        break;
-      }
-    }
-  }
-
-  return intermediates;
-}
-
 export interface BondChange {
   kind: 'formed' | 'broken' | 'changed';
   /** Elements with their atom map numbers, such as "C1". */

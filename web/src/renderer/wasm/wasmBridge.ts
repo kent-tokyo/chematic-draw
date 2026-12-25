@@ -3,8 +3,8 @@ import { addMolSru, withMolSru } from '../lib/sru';
 import { withCdxmlSru } from '../lib/cdxmlDrawing';
 import { MoleculeDto, PropertiesDto } from '../store/types';
 import { withSdfFields } from '../lib/sdfData';
-import type { ExtendedProperties, Fingerprint } from '../../../../packages/chematic-contract/src/index';
-import type { Atom3d, Coords3d, McsResult, ReactionRunResult as ContractReactionRunResult, StereoAssignment } from '../../../../packages/chematic-contract/src/index';
+import type { ExtendedProperties } from '../../../../packages/chematic-contract/src/index';
+import type { Coords3d, McsResult, ReactionRunResult as ContractReactionRunResult, StereoAssignment } from '../../../../packages/chematic-contract/src/index';
 export type { Atom3d, Coords3d, ExtendedProperties as ExtendedPropertiesDto, Fingerprint as FingerprintDto, McsResult, ReactionRunResult as ContractReactionRunResult, StereoAssignment } from '../../../../packages/chematic-contract/src/index';
 
 /**
@@ -108,10 +108,6 @@ export function expandSemanticModel(model: unknown, molecule: MoleculeDto): Expa
   return wasmModule.expand_semantic_model(model, molecule) as ExpandedSemanticResult;
 }
 
-export function toSmiles(mol: MoleculeDto): string {
-  return wasmModule.to_smiles(mol);
-}
-
 export function toCanonicalSmiles(mol: MoleculeDto): string {
   return wasmModule.to_canonical_smiles(mol);
 }
@@ -138,14 +134,6 @@ export function toSvg(mol: MoleculeDto, style: 'default' | 'acs' | 'nature' = 'd
   return style === 'acs' ? wasmModule.to_svg_acs(mol) : wasmModule.to_svg(mol);
 }
 
-export function rxnDocumentFromRxn(text: string): unknown {
-  return JSON.parse(wasmModule.rxn_document_from_rxn(text));
-}
-
-export function rxnDocumentToRxn(document: unknown): string {
-  return wasmModule.rxn_document_to_rxn(JSON.stringify(document));
-}
-
 /** A ChemDraw binary CDX file as CDXML text. */
 export function cdxToCdxml(bytes: Uint8Array): string {
   return wasmModule.cdx_to_cdxml(bytes);
@@ -153,10 +141,6 @@ export function cdxToCdxml(bytes: Uint8Array): string {
 
 export function cdxmlDocumentJson(text: string): unknown {
   return JSON.parse(wasmModule.cdxml_document_json(text));
-}
-
-export function editCdxmlDocumentJson(text: string, edit: unknown): string {
-  return wasmModule.edit_cdxml_document_json(text, JSON.stringify(edit));
 }
 
 /**
@@ -204,10 +188,6 @@ export function getProperties(mol: MoleculeDto): PropertiesDto {
   return wasmModule.get_properties(mol);
 }
 
-export function getIupacName(mol: MoleculeDto): string {
-  return wasmModule.iupac_name(mol);
-}
-
 export function smarts(mol: MoleculeDto, pattern: string): number[] {
   const uint32arr = wasmModule.smarts_search(mol, pattern);
   return Array.from(uint32arr);
@@ -222,21 +202,6 @@ export function smarts(mol: MoleculeDto, pattern: string): number[] {
  */
 export function standardizeMolecule(mol: MoleculeDto): MoleculeDto {
   return keepDocumentFields(mol, wasmModule.standardize_molecule(mol) as MoleculeDto);
-}
-
-/**
- * Generate SVG with SMILES metadata embedded (allows reverse-lookup of SMILES from SVG).
- */
-export function toSvgWithMetadata(mol: MoleculeDto): string {
-  return wasmModule.to_svg_with_metadata(mol);
-}
-
-/**
- * Detect bond crossings in 2D layout.
- * Returns count of crossing bonds. Lower is better for layout quality.
- */
-export function detectLayoutCrossings(mol: MoleculeDto): number {
-  return wasmModule.detect_layout_crossings(mol);
 }
 
 /** Reattach renderer identity after an upstream operation normalizes IDs. */
@@ -326,20 +291,6 @@ export function getFingerprint(mol: MoleculeDto): string {
 }
 
 /**
- * Fingerprint plus the real algorithm parameters that produced it, sourced from
- * chematic's own `EcfpConfig` (see chem-wasm's `FingerprintDto`) rather than
- * assumed from the "ECFP4" name.
- */
-/**
- * Get the ECFP4 fingerprint together with its real algorithm parameters. Use this
- * over `getFingerprint` when the caller needs to know/display what was actually
- * computed (radius, bit length, bit-vs-count mode) rather than just a hex blob.
- */
-export function getFingerprintWithMetadata(mol: MoleculeDto): Fingerprint {
-  return wasmModule.get_fingerprint_with_metadata(mol) as Fingerprint;
-}
-
-/**
  * Calculate Tanimoto similarity between two ECFP4 fingerprints (hex strings from
  * `getFingerprint`). Throws if either string isn't a valid 512-char fingerprint hex.
  */
@@ -414,12 +365,6 @@ export type McsResultDto = McsResult;
 export function findMcs(molA: MoleculeDto, molB: MoleculeDto): McsResultDto {
   return wasmModule.find_mcs(molA, molB) as McsResultDto;
 }
-
-/**
- * 3D Molecular Geometry (chematic 0.1.40+)
- */
-
-export type Atom3dDto = Atom3d;
 export type Coords3dDto = Coords3d;
 
 /**
@@ -434,18 +379,4 @@ export function generate3dCoords(mol: MoleculeDto): Coords3dDto {
  */
 export function minimize3d(mol: MoleculeDto, coords: Coords3dDto): Coords3dDto {
   return wasmModule.minimize_3d_uff(mol, coords) as Coords3dDto;
-}
-
-/**
- * Parse XYZ format coordinates.
- */
-export function parseXyz(text: string): Coords3dDto {
-  return wasmModule.parse_xyz_format(text) as Coords3dDto;
-}
-
-/**
- * Parse PDB format file.
- */
-export function parsePdb(text: string): Coords3dDto {
-  return wasmModule.parse_pdb_text(text) as Coords3dDto;
 }

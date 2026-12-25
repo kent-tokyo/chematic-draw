@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useUIStore } from '../../store/uiStore';
 import { DEFAULT_SHORTCUT_BINDINGS, SHORTCUTS, displayShortcut, normalizeShortcut, validateShortcutBindings } from '../../lib/shortcuts';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { panelColors } from '../../lib/theme';
 
 export function ShortcutsModal() {
   const theme = useUIStore((s) => s.theme);
@@ -42,10 +43,7 @@ export function ShortcutsModal() {
 
   if (!showShortcutsModal) return null;
 
-  const bgColor = theme === 'dark' ? '#2f3a47' : '#ffffff';
-  const borderColor = theme === 'dark' ? '#3a4a57' : '#e0e0e0';
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
-  const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
+  const { bgColor, borderColor, textColor, labelColor } = panelColors(theme);
   const tabActiveBg = theme === 'dark' ? '#3a4a57' : '#f0f0f0';
 
   const currentGroup = SHORTCUTS[activeTab];
