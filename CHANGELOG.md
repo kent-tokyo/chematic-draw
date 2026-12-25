@@ -5,6 +5,18 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.25.0 — 2026-12-25
+
+### Added
+
+- The 3D viewer and the drawing share the selection: click an atom in 3D to
+  select it in the drawing (Shift adds), and what is selected in the drawing is
+  marked in 3D.
+- Two selected atoms show their distance, a chain of three its angle, and a
+  chain of four its dihedral angle.
+- Once a 3D shape has been made, editing the structure (up to 100 atoms)
+  rebuilds it.
+
 ## 2.24.0 — 2026-12-25
 
 ### Added
