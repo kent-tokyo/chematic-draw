@@ -3,6 +3,9 @@ import type { MoleculeDto } from '../store/types';
 import { bondLengthOf } from './drawing';
 
 export type Role = 'reactant' | 'agent' | 'product';
+
+/** A reaction has a handful of reagents; a drawing with more pieces gets no table. */
+export const MAX_COMPONENTS = 50;
 export interface Component { role: Role; molecule: MoleculeDto; }
 type Fragment = { molecule: MoleculeDto; charge: number; x: number; y: number; left: number; right: number; top: number; bottom: number };
 
@@ -17,16 +20,14 @@ function fragmentsOf(molecule: MoleculeDto): Fragment[] {
     return at;
   };
   molecule.bonds.forEach((bond) => parent.set(root(bond.from), root(bond.to)));
-  const groups = new Map<number, MoleculeDto['atoms']>();
+  const groups = new Map<number, MoleculeDto>();
   molecule.atoms.forEach((atom) => {
     const key = root(atom.id);
     const group = groups.get(key);
-    if (group) group.push(atom); else groups.set(key, [atom]);
+    if (group) group.atoms.push(atom); else groups.set(key, { atoms: [atom], bonds: [] });
   });
-  return [...groups.values()].map((atoms) => {
-    const ids = new Set(atoms.map((atom) => atom.id));
-    return describe({ atoms, bonds: molecule.bonds.filter((bond) => ids.has(bond.from)) });
-  });
+  molecule.bonds.forEach((bond) => groups.get(root(bond.from))?.bonds.push(bond));
+  return [...groups.values()].map(describe);
 }
 
 function describe(molecule: MoleculeDto): Fragment {
@@ -68,7 +69,10 @@ export function componentsFromCanvas(molecule: MoleculeDto): Component[] | null 
   const lengthSquared = dx * dx + dy * dy;
   if (lengthSquared === 0) return null;
   const order: Record<Role, number> = { reactant: 0, agent: 1, product: 2 };
-  return joinIons(fragmentsOf(molecule), bondLengthOf(molecule) * 2)
+  const fragments = fragmentsOf(molecule);
+  // Pairing ions compares every pair, so it is skipped far beyond the table's size.
+  const reagents = fragments.length > MAX_COMPONENTS * 4 ? fragments : joinIons(fragments, bondLengthOf(molecule) * 2);
+  return reagents
     .map((fragment) => {
       const along = ((fragment.x - arrow.x1) * dx + (fragment.y - arrow.y1) * dy) / lengthSquared;
       const role: Role = along < 0 ? 'reactant' : along > 1 ? 'product' : 'agent';

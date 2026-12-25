@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const root = new URL('../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -34,7 +34,8 @@ for (const path of paths) {
   check(!/softprops\/action-gh-release@v[1-2]\b/.test(workflow), `${path} must use the maintained release action.`);
 }
 // A tag can be moved to other code; a commit cannot.
-for (const path of [...paths, '.github/actions/playwright-browsers/action.yml', '.github/actions/wasm-pack/action.yml']) {
+const actionPaths = readdirSync(new URL('.github/actions/', root)).map((name) => `.github/actions/${name}/action.yml`);
+for (const path of [...paths, ...actionPaths]) {
   const workflow = read(path);
   for (const [, action] of workflow.matchAll(/^\s*(?:- )?uses:\s*(\S+)/gm)) {
     check(/^\.\/|@[0-9a-f]{40}$|^docker:\/\/.+@sha256:[0-9a-f]{64}$/.test(action), `${path} must pin ${action} to a commit.`);

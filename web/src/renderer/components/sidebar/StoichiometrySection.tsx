@@ -5,7 +5,7 @@ import { useReactionSchemeStore } from '../../store/reactionSchemeStore';
 import type { PropertiesDto } from '../../store/types';
 import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
-import { amounts, Component, componentsFromCanvas, figures, referenceAmount, Role, RowInput } from '../../lib/stoichiometry';
+import { amounts, Component, componentsFromCanvas, figures, MAX_COMPONENTS, referenceAmount, Role, RowInput } from '../../lib/stoichiometry';
 
 const EMPTY_ROW: RowInput = { equivalents: '', density: '', actualMass: '' };
 const ROLE_NAMES: Record<Role, [string, string]> = { reactant: ['Reactant', '反応物'], agent: ['Reagent', '反応剤'], product: ['Product', '生成物'] };
@@ -21,7 +21,8 @@ export function StoichiometrySection() {
     ...(step?.agents ?? []).map((part): Component => ({ role: 'agent', molecule: part })),
     ...(step?.products ?? []).map((part): Component => ({ role: 'product', molecule: part })),
   ], [molecule, step]);
-  const key = components.map((item) => `${item.role}:${moleculeStructureKey(item.molecule)}`).join('|');
+  const tooMany = components.length > MAX_COMPONENTS;
+  const key = tooMany ? '' : components.map((item) => `${item.role}:${moleculeStructureKey(item.molecule)}`).join('|');
   const [properties, setProperties] = useState<{ key: string; list: PropertiesDto[] }>({ key: '', list: [] });
   const [inputs, setInputs] = useState<Record<number, RowInput>>({});
   const [referenceIndex, setReferenceIndex] = useState(0);
@@ -32,9 +33,14 @@ export function StoichiometrySection() {
   useEffect(() => {
     if (!key) return;
     const controller = new AbortController();
-    void Promise.all(components.map((item) => runAnalysisInWorker('properties', item.molecule, controller.signal)))
-      .then((list) => setProperties({ key, list: list as PropertiesDto[] }))
-      .catch(() => setProperties({ key: '', list: [] }));
+    // One at a time: each request in flight holds a worker with its own engine.
+    void (async () => {
+      const list: PropertiesDto[] = [];
+      for (const item of components) {
+        list.push(await runAnalysisInWorker('properties', item.molecule, controller.signal) as PropertiesDto);
+      }
+      setProperties({ key, list });
+    })().catch(() => setProperties({ key: '', list: [] }));
     return () => controller.abort();
     // `key` changes with the structures, not when atoms are only moved.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,6 +95,13 @@ export function StoichiometrySection() {
           {japanese
             ? 'キャンバスに反応矢印を描き、左に原料、右に生成物を置くと表になります。'
             : 'Draw a reaction arrow with starting materials on its left and products on its right.'}
+        </span>
+      )}
+      {tooMany && (
+        <span role="status" style={{ color: muted, fontSize: 10 }}>
+          {japanese
+            ? `図の断片が${components.length}個あります。表は${MAX_COMPONENTS}個まで表示します。`
+            : `The drawing has ${components.length} separate pieces. The table covers up to ${MAX_COMPONENTS}.`}
         </span>
       )}
       {rows.map((row) => (
