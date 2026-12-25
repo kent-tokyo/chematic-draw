@@ -204,10 +204,6 @@ export function getProperties(mol: MoleculeDto): PropertiesDto {
   return wasmModule.get_properties(mol);
 }
 
-export function getIupacName(mol: MoleculeDto): string {
-  return wasmModule.iupac_name(mol);
-}
-
 export function smarts(mol: MoleculeDto, pattern: string): number[] {
   const uint32arr = wasmModule.smarts_search(mol, pattern);
   return Array.from(uint32arr);

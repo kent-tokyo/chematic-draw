@@ -5,6 +5,18 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.22.0 — 2026-12-25
+
+### Added
+
+- Generated IUPAC names state R/S and E/Z. A structure with a stereocentre left
+  open is still named without them, and the panel says so.
+
+### Fixed
+
+- A wedge drawn on an atom with two identical end atoms (an isopropyl CH, say)
+  no longer invents a stereocentre.
+
 ### Security
 
 - The reagent table no longer starts one engine per drawn piece; a drawing with
@@ -19,6 +31,12 @@ record remains available through the Git log and release tags.
   and is downloaded while the app's script is still loading.
 - CI installs the released wasm-pack binary, and the unit test job no longer
   runs the size optimiser on a build that it does not ship.
+- chematic main b8c3881b reads many more English names (OPSIN's rules):
+  unread names fall from 83 to 23 of 635 systematic names, and more structures
+  get a name (1,434 of 4,000, from 1,361).
+- Naming and name reading moved out of the chemistry WASM into the file loaded
+  only when a name is asked for, so the first load does not grow. Offline, names
+  work once that file has been loaded.
 
 ## 2.21.0 — 2026-12-25
 

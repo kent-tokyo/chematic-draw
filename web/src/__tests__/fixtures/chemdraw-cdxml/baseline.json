@@ -113,7 +113,7 @@
       "status": "ok",
       "atoms": 238,
       "bonds": 220,
-      "smiles": "C=1C=C(S(C=C)(=O)=O)C=CC=1.ClC=3C=C(N=CC=3)[C@@H](C(C)(C)C)NC(C2[C@@H](C)C[C@@H](C)C[C@H]2COC)=O.C=4(C(=O)O)C(=CC(C)=CC=4C)C.C[C@@](C([C@@](C)([Y])C)[*])([Y])C.C(C)OP(OCC)OCC.OC[C@H](C)C(C(O[Na])=O)[C@@H](C)C.C5=NC([C@@H](C(C)(C)C)NC(=O)C6C(CC(C)CC6C)C)=CC(=C5)Cl.CCBr.C(C)Br.C(OP(OCC)CC)C.C(C)P(=O)(OCC)CC.C7=C(C=CC=C7)S(=O)(=O)[CH]C[C@H]([C@@H](C)C)[C@@H](C)C([H])O.CCP(=O)(CC)CC.C[C@H]8C[C@H](C[C@H]([C@@H]8C(C([*])=O)C([*])=O)C=C)C.P(CC)(CC)OCC.C(/C=N/OC)C.O(CC)P(=O)(OCC)CC.[C].[C].[C].C.C9[C@@H](C[C@H](C)[C@H](C(=O)N[*][2H])[C@@H]9C)C.[C@@]([Y])(C)(C)C([*])[C@@]([Y])(C)C.C(C)Br.CCBr.BrCC.BrCC",
+      "smiles": "C=1C=C(S(C=C)(=O)=O)C=CC=1.ClC=3C=C(N=CC=3)[C@@H](C(C)(C)C)NC(C2[C@@H](C)C[C@@H](C)C[C@H]2COC)=O.C=4(C(=O)O)C(=CC(C)=CC=4C)C.CC(C(C(C)([Y])C)[*])([Y])C.C(C)OP(OCC)OCC.OC[C@H](C)C(C(O[Na])=O)C(C)C.C5=NC([C@@H](C(C)(C)C)NC(=O)C6C(CC(C)CC6C)C)=CC(=C5)Cl.CCBr.C(C)Br.C(OP(OCC)CC)C.C(C)P(=O)(OCC)CC.C7=C(C=CC=C7)S(=O)(=O)[CH]C[C@H](C(C)C)[C@@H](C)C([H])O.CCP(=O)(CC)CC.C[C@H]8C[C@H](C[C@H]([C@@H]8C(C([*])=O)C([*])=O)C=C)C.P(CC)(CC)OCC.C(/C=N/OC)C.O(CC)P(=O)(OCC)CC.[C].[C].[C].C.C9[C@@H](C[C@H](C)[C@H](C(=O)N[*][2H])[C@@H]9C)C.C([Y])(C)(C)C([*])C([Y])(C)C.C(C)Br.CCBr.BrCC.BrCC",
       "roundTrip": true
     },
     "chemdraw_template6.cdxml": {

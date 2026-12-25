@@ -44,3 +44,24 @@ it('keeps the molecule RDKit sees', () => {
       .toEqual({ name, wrong: wrong[name].slice(0, limit ? 5 : 0), count: limit });
   }
 });
+
+/** Structure to name and back: the name never says a different molecule. */
+it('generates names that read back as the structure', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const names = require('../renderer/wasm/names-node');
+  const wrong: string[] = [];
+  let checked = 0;
+  for (const [smiles, inchi] of MOLECULES) {
+    const name = names.smiles_to_name(wasm.to_canonical_smiles(wasm.parse_any(smiles)));
+    const read = name && names.english_name_to_smiles(name);
+    if (!read) continue;
+    checked += 1;
+    const back = wasm.mol_to_inchi(wasm.parse_any(read)) as string;
+    // A name with descriptors must give the same stereo; one without, the same skeleton.
+    const stated = /^\([0-9RSEZrs,]+\)-/.test(name);
+    const layers = (value: string) => (stated ? value : value.split(/\/[btms]/)[0]);
+    if (layers(back) !== layers(inchi)) wrong.push(`${smiles} -> ${name}`);
+  }
+  expect(wrong).toEqual([]);
+  expect(checked).toBeGreaterThanOrEqual(1);
+});

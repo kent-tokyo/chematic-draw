@@ -55,21 +55,6 @@ pub fn get_properties(mol_json: &JsValue) -> Result<JsValue, JsValue> {
     to_js(&props)
 }
 
-/// Get IUPAC name from a molecule (offline, may not cover all structures).
-#[wasm_bindgen]
-pub fn iupac_name(mol_json: &JsValue) -> Result<String, JsValue> {
-    let mol: MoleculeDto = from_js(mol_json)?;
-    let mut chem_mol = dto_to_chem(&mol)?;
-    // MOL/CDXML/drawn rings arrive as Kekulé structures; iupac::name only
-    // recognises aromatic rings, so without this benzene, pyridine and every
-    // substituted arene came back unnamed (kent-tokyo/chematic#1907).
-    chematic::perception::aromatize(&mut chem_mol);
-    match chematic::iupac::name(&chem_mol) {
-        Ok(name) => Ok(name),
-        Err(_) => Ok(String::new()),
-    }
-}
-
 /// Validate molecule: structural checks plus real chemistry (valence,
 /// connectivity, aromaticity, stereo completeness) via chematic-core/
 /// chematic-perception/chematic-chem — not just JSON shape.
