@@ -4,6 +4,12 @@ use crate::double_bond::{
 };
 use wasm_bindgen::JsValue;
 
+/// The molecule as searches, fingerprints and reactions should see it: a ring
+/// drawn with single and double bonds is as aromatic as one typed in lower case.
+pub(super) fn dto_to_perceived(dto: &MoleculeDto) -> Result<chematic::core::Molecule, JsValue> {
+    Ok(chematic::perception::apply_aromaticity(&dto_to_chem(dto)?))
+}
+
 /// Convert a renderer DTO into chematic's molecule representation.
 pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule, JsValue> {
     use chematic::core::{

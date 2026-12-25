@@ -35,4 +35,14 @@ describe('selection transforms', () => {
     const result = flipSelectedAtoms(molecule, 'horizontal');
     expect(result.atoms.map((atom) => atom.x)).toEqual([20, 0, 50]);
   });
+
+  it('swaps wedge and hash when a flip mirrors both ends, so the configuration stays', () => {
+    const bonded = { ...molecule, bonds: [
+      { id: 10, from: molecule.atoms[0].id, to: molecule.atoms[1].id, order: 1, stereo: 1 },
+      { id: 11, from: molecule.atoms[1].id, to: molecule.atoms[2].id, order: 1, stereo: 2 },
+    ] } as typeof molecule;
+    const result = flipSelectedAtoms(bonded, 'vertical');
+    // Atoms 0 and 1 are selected; the bond to the unselected atom stays.
+    expect(result.bonds.map((bond) => bond.stereo)).toEqual([2, 2]);
+  });
 });
