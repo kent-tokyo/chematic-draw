@@ -5,6 +5,15 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.27.0 — 2026-12-25
+
+### Added
+
+- A Royal Society of Chemistry figure style (0.43 cm bonds, 0.5 pt lines, 7 pt
+  labels, as in the society's author guidelines).
+- 62 more templates, 117 in all: the 20 amino acids in their L forms, sugars and
+  nucleobases, solvents, ligands and lipids.
+
 ## 2.26.0 — 2026-12-25
 
 ### Added

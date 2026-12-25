@@ -161,5 +161,25 @@ describe('reactions, standardize and search on drawn structures', () => {
     const tbdms = MOLECULE_TEMPLATES.find((t) => t.name === 'TBDMS ether')!;
     expect(wasm.get_properties(molecule(tbdms.smiles)).formula).toBe('C6H16OSi');
   });
-});
 
+  it('parses every template, and the amino acids are the L forms', () => {
+    const names = new Set<string>();
+    for (const template of MOLECULE_TEMPLATES) {
+      expect(names.has(template.name)).toBe(false);
+      names.add(template.name);
+      expect(() => molecule(template.smiles)).not.toThrow();
+    }
+    expect(MOLECULE_TEMPLATES.length).toBeGreaterThan(105);
+    // L amino acids are S at the alpha carbon, cysteine R by priority alone.
+    for (const template of MOLECULE_TEMPLATES.filter((t) => t.category === 'amino-acid' && t.name !== 'Glycine')) {
+      const mol = molecule(template.smiles);
+      const element = new Map(mol.atoms.map((atom) => [atom.id, atom.element]));
+      const next = (id: number) => mol.bonds.flatMap((b) => (b.from === id ? [b.to] : b.to === id ? [b.from] : []));
+      // The alpha carbon carries the amine and the acid carbon.
+      const alpha = mol.atoms.find((atom) => atom.element === 'C' && next(atom.id).some((n) => element.get(n) === 'N')
+        && next(atom.id).some((c) => element.get(c) === 'C' && next(c).filter((o) => element.get(o) === 'O').length === 2))!;
+      const code = (wasm.assign_cip(mol) as Array<{ atom_id: number; code: string }>).find((item) => item.atom_id === alpha.id)?.code;
+      expect([template.name, code]).toEqual([template.name, template.name === 'L-Cysteine' ? 'R' : 'S']);
+    }
+  });
+});
