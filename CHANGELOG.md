@@ -17,6 +17,14 @@ record remains available through the Git log and release tags.
 
 ### Fixed
 
+- Substructure search, reactions, similarity and fingerprints treat a benzene
+  ring drawn with single and double bonds as aromatic; `c1ccccc1` found none of
+  649 such molecules before. Search results select the right atoms after edits.
+- Clean Layout keeps the configuration (840 of 1,500 molecules changed before).
+- The 3D viewer builds shapes with ETKDG and MMFF94; of 887 stereocentres, 453
+  pointed the wrong way before, none do now.
+- Standardize keeps salts charge-balanced and leaves nitro groups alone.
+- Flipping a selection keeps its stereochemistry (wedge and hash swap).
 - An English name is looked up in the English table first, so that `propofol`
   no longer gives the structure of propranolol.
 
