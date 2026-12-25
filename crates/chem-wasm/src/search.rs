@@ -3,7 +3,7 @@
 use wasm_bindgen::prelude::*;
 use crate::dto::{McsResultDto, MoleculeDto};
 use crate::js::{from_js, to_js};
-use crate::molecule_conversion::dto_to_chem;
+use crate::molecule_conversion::dto_to_perceived;
 
 /// Pure Rust core of [`smarts_search`], kept free of the wasm/JsValue boundary so
 /// it's directly unit-testable.
@@ -21,18 +21,21 @@ pub(crate) fn find_smarts_matches(
     // index (always small sequential ints like 0,1,2…), value = the *target molecule's*
     // real matched AtomIdx. Must use .values(), not .keys() — the query-pattern index
     // isn't a real atom in the user's molecule at all.
-    Ok(matches
+    let atoms: std::collections::BTreeSet<u32> = matches
         .into_iter()
         .flat_map(|match_map| match_map.values().map(|idx| idx.0).collect::<Vec<u32>>())
-        .collect())
+        .collect();
+    Ok(atoms.into_iter().collect())
 }
 
 /// SMARTS substructure search. Returns array of matched atom indices.
 #[wasm_bindgen]
 pub fn smarts_search(mol_json: &JsValue, pattern: &str) -> Result<Vec<u32>, JsValue> {
     let mol: MoleculeDto = from_js(mol_json)?;
-    let chem_mol = dto_to_chem(&mol)?;
-    find_smarts_matches(&chem_mol, pattern).map_err(|e| JsValue::from_str(&e))
+    let chem_mol = dto_to_perceived(&mol)?;
+    let matches = find_smarts_matches(&chem_mol, pattern).map_err(|e| JsValue::from_str(&e))?;
+    // The canvas selects atoms by their ids, which need not be their positions.
+    Ok(matches.into_iter().map(|i| mol.atoms[i as usize].id).collect())
 }
 
 /// MCS search is combinatorially explosive (branch-and-bound over the Cartesian
@@ -116,8 +119,8 @@ pub fn find_mcs(mol_a_json: &JsValue, mol_b_json: &JsValue) -> Result<JsValue, J
     let mol_b_dto: MoleculeDto = serde_wasm_bindgen::from_value(mol_b_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
 
-    let chem_mol_a = dto_to_chem(&mol_a_dto)?;
-    let chem_mol_b = dto_to_chem(&mol_b_dto)?;
+    let chem_mol_a = dto_to_perceived(&mol_a_dto)?;
+    let chem_mol_b = dto_to_perceived(&mol_b_dto)?;
 
     let result = compute_mcs(&chem_mol_a, &chem_mol_b);
 

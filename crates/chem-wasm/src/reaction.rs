@@ -60,6 +60,52 @@ pub(crate) enum ReactionOutcome {
     UnsupportedChemistry { message: String },
 }
 
+impl ReactionOutcome {
+    /// Matching reads rings as aromatic. Reactants drawn with single and double
+    /// bonds get their products back the same way.
+    pub(crate) fn draw_like(&mut self, reactants: &[MoleculeDto]) {
+        let Self::Applied { products } = self else {
+            return;
+        };
+        if reactants.iter().any(|r| r.bonds.iter().any(|b| b.order == 4)) {
+            return;
+        }
+        for product in products.iter_mut() {
+            kekulize_dto(product);
+        }
+    }
+}
+
+/// Replace aromatic bond orders with single and double ones, where possible.
+fn kekulize_dto(dto: &mut MoleculeDto) {
+    if !dto.bonds.iter().any(|b| b.order == 4) {
+        return;
+    }
+    let Ok(molecule) = crate::molecule_conversion::dto_to_chem(dto) else {
+        return;
+    };
+    let Ok(kekule) = chematic::core::kekulize(&molecule) else {
+        return;
+    };
+    let drawn = chematic::core::apply_kekule(&molecule, &kekule);
+    for bond in dto.bonds.iter_mut().filter(|b| b.order == 4) {
+        let ends = (
+            dto.atoms.iter().position(|a| a.id == bond.from),
+            dto.atoms.iter().position(|a| a.id == bond.to),
+        );
+        let (Some(from), Some(to)) = ends else {
+            continue;
+        };
+        let found = drawn.bonds().find(|(_, b)| {
+            (b.atom1.0 as usize, b.atom2.0 as usize) == (from, to)
+                || (b.atom2.0 as usize, b.atom1.0 as usize) == (from, to)
+        });
+        if let Some((_, b)) = found {
+            bond.order = if b.order == chematic::core::BondOrder::Double { 2 } else { 1 };
+        }
+    }
+}
+
 impl From<Result<Vec<MoleculeDto>, ReactionError>> for ReactionOutcome {
     fn from(result: Result<Vec<MoleculeDto>, ReactionError>) -> Self {
         match result {

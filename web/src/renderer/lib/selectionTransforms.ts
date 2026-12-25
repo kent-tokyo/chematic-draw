@@ -54,8 +54,13 @@ export function flipSelectedAtoms(molecule: MoleculeDto, axis: Axis): MoleculeDt
   if (atoms.length < 2) return molecule;
   const key = axis === 'horizontal' ? 'x' : 'y';
   const center = atoms.reduce((sum, atom) => sum + atom[key], 0) / atoms.length;
+  const mirrored = new Set(atoms.map((atom) => atom.id));
   return {
     ...molecule,
     atoms: molecule.atoms.map((atom) => atom.selected ? { ...atom, [key]: center * 2 - atom[key] } : atom),
+    // Mirroring turns a wedge into its opposite hand: swap wedge and hash to keep the molecule.
+    bonds: molecule.bonds.map((bond) => bond.stereo !== 0 && mirrored.has(bond.from) && mirrored.has(bond.to)
+      ? { ...bond, stereo: bond.stereo === 1 ? 2 : 1 }
+      : bond),
   };
 }

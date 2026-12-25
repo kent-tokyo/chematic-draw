@@ -3,7 +3,7 @@
 use wasm_bindgen::prelude::*;
 use crate::dto::MoleculeDto;
 use crate::js::{from_js, to_js};
-use crate::molecule_conversion::dto_to_chem;
+use crate::molecule_conversion::dto_to_perceived;
 use crate::reaction::{ReactionOutcome, execute_reaction, execute_reaction_many};
 
 /// Execute SMIRKS-based reaction template on a molecule.
@@ -16,9 +16,10 @@ use crate::reaction::{ReactionOutcome, execute_reaction, execute_reaction_many};
 pub fn run_reactants(mol_json: &JsValue, smirks: &str) -> Result<JsValue, JsValue> {
     let dto: MoleculeDto = from_js(mol_json)?;
 
-    let chem_mol = dto_to_chem(&dto)?;
+    let chem_mol = dto_to_perceived(&dto)?;
 
-    let outcome: ReactionOutcome = execute_reaction(&chem_mol, smirks).into();
+    let mut outcome: ReactionOutcome = execute_reaction(&chem_mol, smirks).into();
+    outcome.draw_like(std::slice::from_ref(&dto));
 
     to_js(&outcome)
 }
@@ -36,9 +37,10 @@ pub fn run_reactants_multi(mols_json: &JsValue, smirks: &str) -> Result<JsValue,
     }
     let chem_molecules: Vec<chematic::core::Molecule> = dtos
         .iter()
-        .map(dto_to_chem)
+        .map(dto_to_perceived)
         .collect::<Result<_, _>>()?;
     let references: Vec<&chematic::core::Molecule> = chem_molecules.iter().collect();
-    let outcome: ReactionOutcome = execute_reaction_many(&references, smirks).into();
+    let mut outcome: ReactionOutcome = execute_reaction_many(&references, smirks).into();
+    outcome.draw_like(&dtos);
     to_js(&outcome)
 }
