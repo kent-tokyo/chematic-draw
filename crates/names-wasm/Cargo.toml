@@ -3,7 +3,7 @@ name = "names-wasm"
 version = "2.23.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-description = "Offline compound-name dictionary, loaded only when a name is looked up"
+description = "Offline compound naming, loaded only when a name is read or written"
 publish = false
 
 [lib]
@@ -11,6 +11,5 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 chematic = { workspace = true }
-chematic-resolver = { workspace = true }
 serde_json = { workspace = true }
 wasm-bindgen = "0.2"
