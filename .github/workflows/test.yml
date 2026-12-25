@@ -57,6 +57,8 @@ jobs:
             web/src/renderer/wasm/pkg-node
             web/src/renderer/wasm/pdf-node
             web/src/renderer/wasm/names-node
+            web/src/renderer/wasm/names-cjk-node
+            web/src/renderer/wasm/names-en-node
           key: wasm-node-${{ runner.os }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'crates/**', 'web/package.json') }}
 
       - name: Setup Rust
@@ -133,6 +135,8 @@ jobs:
 
   e2e-tests:
     name: Browser E2E Tests
+    # On main, Playground Pages builds and runs these tests before it deploys.
+    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -2,7 +2,7 @@ import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
-  { ignores: ['node_modules/**', 'dist/**', 'test-results/**', 'playwright-report/**', 'src/wasm/pkg/**', 'src/renderer/wasm/pkg-node/**', 'src/wasm/pdf/**', 'src/renderer/wasm/pdf-node/**', 'src/wasm/names/**', 'src/renderer/wasm/names-node/**'] },
+  { ignores: ['node_modules/**', 'dist/**', 'test-results/**', 'playwright-report/**', 'src/wasm/pkg/**', 'src/renderer/wasm/pkg-node/**', 'src/wasm/pdf/**', 'src/renderer/wasm/pdf-node/**', 'src/wasm/names/**', 'src/renderer/wasm/names-node/**', 'src/wasm/names-cjk/**', 'src/wasm/names-en/**', 'src/renderer/wasm/names-cjk-node/**', 'src/renderer/wasm/names-en-node/**'] },
   tseslint.configs.recommended,
   {
     files: ['src/**/*.{ts,tsx}'],

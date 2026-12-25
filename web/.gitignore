@@ -8,3 +8,7 @@ src/wasm/pdf/
 src/renderer/wasm/pdf-node/
 src/wasm/names/
 src/renderer/wasm/names-node/
+src/wasm/names-cjk/
+src/wasm/names-en/
+src/renderer/wasm/names-cjk-node/
+src/renderer/wasm/names-en-node/
