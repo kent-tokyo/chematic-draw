@@ -1,6 +1,6 @@
 [package]
 name = "pdf-wasm"
-version = "2.22.0"
+version = "2.23.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Figure PDF export with embedded fonts, loaded only when a PDF is made"

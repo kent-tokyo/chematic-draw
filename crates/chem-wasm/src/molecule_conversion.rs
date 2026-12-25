@@ -98,8 +98,9 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
     if dto.bonds.iter().any(|bond| bond.stereo != 0) {
         let coords: Vec<(f64, f64)> = dto.atoms.iter().map(|atom| (atom.x, -atom.y)).collect();
         chematic::perception::apply_stereo_from_2d(&mut molecule, &coords);
-        chematic::perception::apply_local_parity_from_wedges(&mut molecule, &coords);
-        drop_wide_end_parity(&mut molecule);
+        // A wedge states the centre at its narrow end (`from`), as in a MOL file.
+        chematic::perception::apply_ctab_local_parity_from_wedges_with_diagnostics(&mut molecule, &coords);
+        read_backward_wedges(&mut molecule, &coords);
         drop_parity_with_twin_ligands(&mut molecule);
     }
     for (idx, order) in marked {
@@ -108,10 +109,9 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
     Ok(molecule)
 }
 
-/// A wedge or hash states the centre at its narrow end (`from`). The core also
-/// gives the atom at the wide end a chirality, which is wanted only when the
-/// bond was drawn backwards: when the narrow end cannot be a centre.
-fn drop_wide_end_parity(molecule: &mut chematic::core::Molecule) {
+/// A wedge drawn backwards, from an atom that cannot be a centre, still states
+/// the centre at its wide end.
+fn read_backward_wedges(molecule: &mut chematic::core::Molecule, coords: &[(f64, f64)]) {
     use chematic::core::{BondOrder, Chirality};
     let wedges: Vec<_> = molecule
         .bonds()
@@ -119,16 +119,21 @@ fn drop_wide_end_parity(molecule: &mut chematic::core::Molecule) {
         .map(|(_, b)| (b.atom1, b.atom2))
         .collect();
     let centre = |atom| molecule.atom(atom).chirality != Chirality::None;
-    let invented: Vec<_> = wedges
+    let backward: Vec<_> = wedges
         .iter()
         .map(|&(_, wide)| wide)
         .filter(|&atom| {
-            centre(atom)
-                && wedges.iter().all(|&(narrow, wide)| narrow != atom && (wide != atom || centre(narrow)))
+            !centre(atom)
+                && wedges.iter().all(|&(narrow, wide)| narrow != atom && (wide != atom || !centre(narrow)))
         })
         .collect();
-    for atom in invented {
-        molecule.set_chirality(atom, Chirality::None);
+    for atom in backward {
+        if let Some((chirality, order)) =
+            chematic::perception::stereo2d_local::local_parity_from_wedges(molecule, coords, atom)
+        {
+            molecule.set_chirality(atom, chirality);
+            molecule.set_stereo_neighbor_order(atom, order);
+        }
     }
 }
 

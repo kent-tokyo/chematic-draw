@@ -27,7 +27,7 @@ each one. The current results, recorded in
 | Result | Files |
 |---|---|
 | Opens with its structure | 69 / 75 |
-| Save and reopen keeps the same structure (canonical SMILES) | 65 / 75 |
+| Save and reopen keeps the same structure (canonical SMILES) | 67 / 75 |
 
 Generic query atoms (A, Q, X, M and their H variants) and R-group labels open
 with their labels and are saved back as ChemDraw generic labels; so are the `G`
@@ -52,6 +52,9 @@ reference (v2.19.0).
 | InChI | 7 |
 | Formula | 2 |
 | Molecular weight (by more than 0.5) | 1 |
+
+A second set of 9,891 ChEMBL and NCI molecules was used for stereocentres
+(v2.23.0): none changes on opening SMILES and saving as MOL (5 did in 2.22.0).
 
 Offline structure-to-name covers 1,434 of the 4,000; the rest get no name.
 Reading the 1,434 names back with OPSIN 2.10.0, none gives a different skeleton

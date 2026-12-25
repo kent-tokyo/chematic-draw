@@ -5,6 +5,20 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.23.0 — 2026-12-25
+
+### Fixed
+
+- Fused and caged structures keep every stereocentre: a wedge is now read at its
+  narrow end, as in a MOL file, and at the wide end only when it was drawn
+  backwards. Of 9,891 drug-like molecules, 5 opened from SMILES lost or changed
+  a centre before; none do now. ChemDraw files open with more of their centres
+  stated.
+
+### Changed
+
+- chematic main 2cdc7366.
+
 ## 2.22.0 — 2026-12-25
 
 ### Added

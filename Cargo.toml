@@ -3,9 +3,9 @@ members = ["crates/chem-wasm", "crates/pdf-wasm", "crates/names-wasm"]
 resolver = "2"
 
 [workspace.dependencies]
-chematic       = { git = "https://github.com/kent-tokyo/chematic.git", rev = "b8c3881bba97dc4ae773b03051552921041fd544", features = ["full"] }
-chematic-inchi = { git = "https://github.com/kent-tokyo/chematic.git", rev = "b8c3881bba97dc4ae773b03051552921041fd544", features = ["native-inchi"] }
-chematic-resolver = { git = "https://github.com/kent-tokyo/chematic.git", rev = "b8c3881bba97dc4ae773b03051552921041fd544", features = ["cjk-names", "en-names"] }
+chematic       = { git = "https://github.com/kent-tokyo/chematic.git", rev = "2cdc7366e61ecebde35280a1cd75da344e89f121", features = ["full"] }
+chematic-inchi = { git = "https://github.com/kent-tokyo/chematic.git", rev = "2cdc7366e61ecebde35280a1cd75da344e89f121", features = ["native-inchi"] }
+chematic-resolver = { git = "https://github.com/kent-tokyo/chematic.git", rev = "2cdc7366e61ecebde35280a1cd75da344e89f121", features = ["cjk-names", "en-names"] }
 serde          = { version = "1", features = ["derive"] }
 serde_json     = "1"
 
