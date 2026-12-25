@@ -1,3 +1,4 @@
+import { selectedPoints } from '../lib/pageObjects';
 import { useCallback, useMemo, useState } from 'react';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useCanvasStore } from '../store/canvasStore';
@@ -122,7 +123,7 @@ export function useCanvasKeyboard() {
         return;
       }
 
-      if (e.altKey && isArrow && molecule.atoms.some((atom) => atom.selected)) {
+      if (e.altKey && isArrow && selectedPoints(molecule).length > 0) {
         e.preventDefault();
         e.stopPropagation();
         const distance = e.shiftKey ? 10 : 1;
@@ -130,7 +131,7 @@ export function useCanvasKeyboard() {
         const dy = e.key === 'ArrowDown' ? distance : e.key === 'ArrowUp' ? -distance : 0;
         pushUndo();
         translateSelectedAtoms(dx, dy);
-        setStatus(`Moved selected atoms ${distance} unit${distance === 1 ? '' : 's'}.`);
+        setStatus(`Moved the selection ${distance} unit${distance === 1 ? '' : 's'}.`);
         return;
       }
 

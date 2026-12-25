@@ -266,7 +266,7 @@ test('editor warns before exporting a drawing without its annotations', async ({
   await expect(page.getByTestId('browser-save')).toContainText('*');
   let warning = '';
   page.once('dialog', async (dialog) => { warning = dialog.message(); await dialog.dismiss(); });
-  await page.getByTestId('browser-export-svg').click();
+  await page.getByTestId('browser-export-mol').click();
   expect(warning).toContain('drawing annotation');
 });
 
@@ -694,4 +694,117 @@ test('labels stereochemistry and atom numbers, lassos and rotates a selection', 
   await page.mouse.up();
   await expect(canvas).toHaveAccessibleName(/6 atoms/);
   await page.screenshot({ path: '/tmp/stereo-turned.png' });
+});
+
+test('selects, moves and rewrites page text and arrows, and puts them in the figure', async ({ page }) => {
+  const answers = ['H2SO4', 'heat'];
+  page.on('dialog', (dialog) => void dialog.accept(dialog.type() === 'prompt' ? answers.shift() : undefined));
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  const cdxml = Buffer.from('<?xml version="1.0"?><CDXML><page id="1">'
+    + '<fragment id="2"><n id="3" p="100 100"/><n id="4" p="126 115"/><b id="6" B="3" E="4"/></fragment>'
+    + '<arrow id="20" Head3D="260 100 0" Tail3D="180 100 0" ArrowheadHead="Full"/>'
+    + '</page></CDXML>');
+  await page.getByTestId('browser-open-input').setInputFiles({ name: 'step.cdxml', mimeType: 'application/xml', buffer: cdxml });
+  await expect(page.getByTestId('toolbar-summary')).toContainText('2a • 1b');
+  const canvas = page.getByTestId('molecule-canvas');
+  const box = (await canvas.boundingBox())!;
+  await page.getByRole('button', { name: 'Text annotation' }).click();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.8);
+  await page.getByRole('button', { name: /^Select/ }).first().click();
+  // Rewrite the new text, then drag it.
+  await page.mouse.dblclick(box.x + box.width / 2 + 8, box.y + box.height * 0.8 - 4);
+  await page.mouse.move(box.x + box.width / 2 + 8, box.y + box.height * 0.8 - 4);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 48, box.y + box.height * 0.8 - 44, { steps: 4 });
+  await page.mouse.up();
+  await canvas.focus();
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
+  await page.screenshot({ path: '/tmp/page.png' });
+
+  const downloading = page.waitForEvent('download');
+  await page.getByTestId('browser-export-svg').click();
+  const svg = await readFile(await (await downloading).path(), 'utf8');
+  expect(svg).toContain('>heat</text>');
+  expect(svg).toContain('<polygon');
+  await writeFile('/tmp/page.svg', svg);
+});
+
+test('a 3D atom click selects the atom in the drawing, and an edit rebuilds the shape', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
+  await page.getByLabel('Enter SMILES').fill('CCO');
+  await page.getByRole('button', { name: 'Show structure' }).click();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');
+  await page.getByTestId('sidebar-tab-3d').click();
+  await page.getByRole('button', { name: 'Generate 3D' }).click();
+  const viewer = page.getByTestId('viewer-3d-canvas');
+  await expect(page.getByRole('button', { name: 'Generate 3D' })).toBeEnabled({ timeout: 30000 });
+  // Select everything from the drawing: three atoms in a chain show their angle.
+  await page.getByTestId('molecule-canvas').focus();
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
+  await expect(page.getByTestId('viewer-3d-measure')).toContainText('°');
+  // A click on empty 3D space clears the selection in both.
+  await viewer.click({ position: { x: 4, y: 4 } });
+  await expect(page.getByTestId('viewer-3d-measure')).toHaveCount(0);
+  await viewer.screenshot({ path: '/tmp/3d.png' });
+});
+
+test('bends a mechanism arrow and sets a formula in the figure', async ({ page }) => {
+  page.on('dialog', (dialog) => void dialog.accept('H2SO4, 80 °C'));
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  const canvas = page.getByTestId('molecule-canvas');
+  const box = (await canvas.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.getByRole('button', { name: 'Text annotation' }).click();
+  await page.mouse.click(x, y + 60);
+  await page.getByRole('button', { name: 'Reaction arrow' }).click();
+  await page.mouse.move(x - 60, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y, { steps: 4 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: /^Select/ }).first().click();
+  await page.keyboard.down('Alt');
+  await page.mouse.dblclick(x, y);
+  await page.keyboard.up('Alt');
+  await page.screenshot({ path: '/tmp/bend.png' });
+  const downloading = page.waitForEvent('download');
+  await page.getByTestId('browser-export-svg').click();
+  const svg = await readFile(await (await downloading).path(), 'utf8');
+  expect(svg).toContain('H₂SO₄, 80 °C');
+  expect(svg.match(/<line /g)!.length).toBeGreaterThan(6);
+});
+
+test('an embedding page loads and reads the structure', async ({ page }) => {
+  await page.goto('./?editor');
+  const smiles = await page.evaluate(async () => {
+    const frame = document.createElement('iframe');
+    frame.id = 'embedded';
+    frame.src = './?embed';
+    const replies = new Map<number, (value: unknown) => void>();
+    const ready = new Promise<void>((resolve) => window.addEventListener('message', (event) => {
+      if (event.data?.event === 'ready') resolve();
+      replies.get(event.data?.id)?.(event.data.result);
+    }));
+    document.body.replaceChildren(frame);
+    await ready;
+    const call = (id: number, method: string, params?: object) => new Promise((resolve) => {
+      replies.set(id, resolve);
+      frame.contentWindow!.postMessage({ chematic: 1, id, method, params }, location.origin);
+    });
+    await call(1, 'setMolecule', { text: 'OCC' });
+    return call(2, 'getSmiles');
+  });
+  expect(smiles).toBe('C(C)O');
+  await expect(page.frameLocator('#embedded').getByTestId('browser-export-mol')).toHaveCount(0);
+});
+
+test('a crystal structure file opens in the 3D view', async ({ page }) => {
+  await page.goto('./?editor');
+  await page.getByTestId('sidebar-tab-3d').click();
+  const cif = 'data_NaCl\n_cell_length_a 5.64\n_cell_length_b 5.64\n_cell_length_c 5.64\n_cell_angle_alpha 90\n_cell_angle_beta 90\n_cell_angle_gamma 90\nloop_\n_atom_site_label\n_atom_site_type_symbol\n_atom_site_fract_x\n_atom_site_fract_y\n_atom_site_fract_z\nNa1 Na 0 0 0\nCl1 Cl 0.5 0.5 0.5\n';
+  await page.getByTestId('viewer-3d-file').setInputFiles({ name: 'salt.cif', mimeType: 'chemical/x-cif', buffer: Buffer.from(cif) });
+  await expect(page.getByTestId('viewer-3d-opened')).toContainText('CIF, 2');
 });

@@ -1,16 +1,28 @@
-import type { Coords3dDto } from '../wasm/wasmBridge';
-
 export interface Viewer3dState {
   angleX: number;
   angleY: number;
   zoom: number;
 }
 
-/** Draws the molecule as balls and sticks, seen from the angles in `view`. */
-export function drawMoleculeView(
+type Point3 = { x: number; y: number; z: number };
+
+export interface Model3d {
+  /** `id` is the atom's id in the drawing or file, for picking. */
+  atoms: Array<Point3 & { element: string; id: number | undefined; selected: boolean }>;
+  /** Pairs of indices into `atoms`. */
+  bonds: ReadonlyArray<readonly [number, number]>;
+  bondSelected: (from: number | undefined, to: number | undefined) => boolean;
+  /** Unit cell outline, if there is one. */
+  edges: ReadonlyArray<readonly Point3[]>;
+}
+
+const SELECTION_COLOR = '#ffb020';
+
+/** Draws balls and sticks seen from the angles in `view`; returns where each atom landed, back to front. */
+export function drawStructure(
   ctx: CanvasRenderingContext2D,
   canvas: { width: number; height: number },
-  coords: Coords3dDto,
+  model: Model3d,
   view: Viewer3dState,
   colors: { background: string; label: string; hint: string },
 ) {
@@ -31,21 +43,22 @@ export function drawMoleculeView(
   // Centre on the centroid and fit the model's bounding sphere into the
   // viewport. A fixed 60 px/Å scale around the coordinate origin pushed
   // anything larger than ~6 Å (e.g. cholesterol, ~17 Å long) off-canvas.
-  const atoms = coords.atoms;
+  const { atoms, bonds, edges } = model;
   const n = Math.max(1, atoms.length);
   const cx = atoms.reduce((sum, a) => sum + a.x, 0) / n;
   const cy = atoms.reduce((sum, a) => sum + a.y, 0) / n;
   const cz = atoms.reduce((sum, a) => sum + a.z, 0) / n;
-  const extent = atoms.reduce((max, a) => Math.max(max, Math.hypot(a.x - cx, a.y - cy, a.z - cz)), 0) + 1.0;
+  const extent = [...atoms, ...edges.flat()].reduce((max, a) => Math.max(max, Math.hypot(a.x - cx, a.y - cy, a.z - cz)), 0) + 1.0;
   const scale = zoom * (Math.min(width, height) * 0.48) / Math.max(extent, 1.5);
 
   // Project atoms to 2D
   interface Proj {
+    id: number | undefined;
+    selected: boolean;
     screen: { x: number; y: number };
     z: number;
     element: string;
     radius: number;
-    pos: [number, number, number];
   }
 
   const projs: Proj[] = atoms.map((atom) => {
@@ -53,6 +66,8 @@ export function drawMoleculeView(
     // Ball-and-stick: balls at ~25% of the van der Waals radius.
     const radius = vdwRadius(atom.element) * 0.25 * scale;
     return {
+      id: atom.id,
+      selected: atom.selected,
       screen: {
         x: center.x + x * scale,
         y: center.y - y * scale,
@@ -60,28 +75,31 @@ export function drawMoleculeView(
       z,
       element: atom.element,
       radius: Math.max(2, Math.min(40, radius)),
-      pos: [atom.x, atom.y, atom.z],
     };
   });
 
-  // Draw bonds between atoms within covalent distance (in Å, not screen
-  // px, so the bond set does not change with zoom).
-  ctx.strokeStyle = '#999999';
+  ctx.strokeStyle = colors.label;
+  ctx.lineWidth = 1;
+  for (const edge of edges) {
+    ctx.beginPath();
+    edge.forEach((point, end) => {
+      const [x, y] = rotate(point.x - cx, point.y - cy, point.z - cz, sinX, cosX, sinY, cosY);
+      if (end === 0) ctx.moveTo(center.x + x * scale, center.y - y * scale);
+      else ctx.lineTo(center.x + x * scale, center.y - y * scale);
+    });
+    ctx.stroke();
+  }
+
   ctx.lineWidth = Math.max(1.5, 0.12 * scale);
   ctx.lineCap = 'round';
-  for (let i = 0; i < projs.length; i++) {
-    for (let j = i + 1; j < projs.length; j++) {
-      const [xi, yi, zi] = projs[i].pos;
-      const [xj, yj, zj] = projs[j].pos;
-      const dist = Math.hypot(xi - xj, yi - yj, zi - zj);
-      const limit = (covalentRadius(projs[i].element) + covalentRadius(projs[j].element)) * 1.25;
-      if (dist > 0.4 && dist <= limit) {
-        ctx.beginPath();
-        ctx.moveTo(projs[i].screen.x, projs[i].screen.y);
-        ctx.lineTo(projs[j].screen.x, projs[j].screen.y);
-        ctx.stroke();
-      }
-    }
+  for (const [i, j] of bonds) {
+    ctx.beginPath();
+    ctx.moveTo(projs[i].screen.x, projs[i].screen.y);
+    ctx.lineTo(projs[j].screen.x, projs[j].screen.y);
+    const [a, b] = [projs[i].id, projs[j].id];
+    const selected = model.bondSelected(a, b);
+    ctx.strokeStyle = selected ? SELECTION_COLOR : '#999999';
+    ctx.stroke();
   }
 
   // Sort by Z (back to front)
@@ -103,6 +121,14 @@ export function drawMoleculeView(
     ctx.arc(proj.screen.x, proj.screen.y, proj.radius, 0, Math.PI * 2);
     ctx.fill();
 
+    if (proj.selected) {
+      ctx.strokeStyle = SELECTION_COLOR;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(proj.screen.x, proj.screen.y, proj.radius + 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     // Label
     if (proj.element !== 'C' && proj.element !== 'H' && proj.radius > 8) {
       ctx.fillStyle = '#ffffff';
@@ -113,12 +139,16 @@ export function drawMoleculeView(
     }
   }
 
+  const drawn = projs.flatMap((proj) => proj.id === undefined ? [] : [{ id: proj.id, x: proj.screen.x, y: proj.screen.y, radius: proj.radius }]);
+
   // Instructions
   ctx.fillStyle = colors.label;
   ctx.font = '26px sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillText(colors.hint, 16, 16);
+
+  return drawn;
 }
 
 function rotate(x: number, y: number, z: number, sinX: number, cosX: number, sinY: number, cosY: number): [number, number, number] {
@@ -129,7 +159,7 @@ function rotate(x: number, y: number, z: number, sinX: number, cosX: number, sin
   return [x1, y2, z2];
 }
 
-function covalentRadius(elem: string): number {
+export function covalentRadius(elem: string): number {
   const radii: { [key: string]: number } = {
     H: 0.31, C: 0.76, N: 0.71, O: 0.66, F: 0.57, P: 1.07, S: 1.05,
     Cl: 1.02, Br: 1.2, I: 1.39, B: 0.84, Si: 1.11,

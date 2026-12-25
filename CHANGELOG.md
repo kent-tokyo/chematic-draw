@@ -5,6 +5,78 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.30.0 — 2026-12-25
+
+### Added
+
+- The 3D view opens PDB, mmCIF, crystal CIF and XYZ files (up to 5,000 atoms),
+  with the unit cell of a crystal, and measures distances and angles in them.
+
+### Changed
+
+- The 3D view works out bonds once per structure, not on every rotation.
+
+## 2.29.0 — 2026-12-25
+
+### Added
+
+- A command line converter (`npm run build:cli`): SMILES lists, SDF, MOL, CML,
+  CDXML and CDX in; SMILES, MOL, SDF, CML, SVG or a property table out.
+- The same converter as a Model Context Protocol server for AI assistants.
+
+## 2.28.0 — 2026-12-25
+
+### Added
+
+- The editor can be embedded in another page: `?embed` in an iframe, driven
+  with `@chematic/web/embed` (load a structure; read SMILES, molfile, SVG or the
+  document; hear changes).
+- A web app manifest and icon, so the site can be installed as an app.
+
+## 2.27.0 — 2026-12-25
+
+### Added
+
+- A Royal Society of Chemistry figure style (0.43 cm bonds, 0.5 pt lines, 7 pt
+  labels, as in the society's author guidelines).
+- 62 more templates, 117 in all: the 20 amino acids in their L forms, sugars and
+  nucleobases, solvents, ligands and lipids.
+
+## 2.26.0 — 2026-12-25
+
+### Added
+
+- Resonance, failed-reaction and fishhook arrows; double-click an arrow to go
+  through the kinds. Alt and double-click bends a reaction or fishhook arrow.
+- Counts in formulas in page text are set low (H₂SO₄, Pd(PPh₃)₄) on screen and
+  in figures. The text itself is saved as typed.
+
+### Fixed
+
+- ChemDraw files: curved arrows open curved (16 of 160 arrows in the test files
+  were straight), and resonance arrows are no longer read as equilibrium (11).
+
+## 2.25.0 — 2026-12-25
+
+### Added
+
+- The 3D viewer and the drawing share the selection: click an atom in 3D to
+  select it in the drawing (Shift adds), and what is selected in the drawing is
+  marked in 3D.
+- Two selected atoms show their distance, a chain of three its angle, and a
+  chain of four its dihedral angle.
+- Once a 3D shape has been made, editing the structure (up to 100 atoms)
+  rebuilds it.
+
+## 2.24.0 — 2026-12-25
+
+### Added
+
+- Text, reaction arrows and brackets on the page are objects like atoms: click
+  or box-select them, drag, nudge, rotate, delete, copy, paste and duplicate
+  them. Double-click a text to rewrite it, or an arrow to change between
+  reaction, equilibrium and retrosynthetic.
+
 ### Changed
 
 - The first compound-name lookup downloads less: the Japanese/Chinese/Korean
@@ -18,6 +90,10 @@ record remains available through the Git log and release tags.
 ### Fixed
 
 - The 3D panel and the arrow type dialog now follow the language setting.
+- SVG, PNG, PDF and copied figures now include the page's text, arrows and
+  brackets. Before, none of them did, so a reaction scheme read from ChemDraw
+  lost all of its arrows and reagent text in the figure.
+- Equilibrium and retrosynthetic arrows are drawn as such, not as plain arrows.
 - Reactions keep hydrogens in step with the bonds they change; reducing a double
   bond no longer leaves radicals. The built-in templates hydrolyse esters into
   whole molecules, oxidize aldehydes, and reduce ketones only.

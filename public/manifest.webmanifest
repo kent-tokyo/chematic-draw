@@ -1,0 +1,11 @@
+{
+  "name": "chematic-draw",
+  "short_name": "chematic",
+  "description": "View, convert, and edit chemical structures.",
+  "start_url": "./?editor",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1e6fb8",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

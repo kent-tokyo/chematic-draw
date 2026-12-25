@@ -1,3 +1,4 @@
+import { PAGE_TEXT_SIZE, textWidth } from './pageObjects';
 import { MechanismArrow, MoleculeDto } from '../store/types';
 import { calculateArrowPath, distanceToCurve } from './arrowGeometry';
 
@@ -10,9 +11,13 @@ export function hitTestDrawing(
   const drawing = molecule.drawing;
   if (!drawing) return null;
   const screen = (wx: number, wy: number) => ({ x: wx * state.zoom + state.offset.x, y: wy * state.zoom + state.offset.y });
+  // A text is hit anywhere over its words; its anchor is the start of the first baseline.
   for (const item of drawing.texts) {
     const p = screen(item.x, item.y);
-    if (Math.hypot(x - p.x, y - p.y) < 18) return item.id;
+    const lines = item.text.split('\n');
+    const width = Math.max(...lines.map(textWidth)) * state.zoom;
+    const size = PAGE_TEXT_SIZE * state.zoom;
+    if (x >= p.x - 6 && x <= p.x + width + 6 && y >= p.y - size - 4 && y <= p.y + (lines.length - 1) * size * 1.25 + 6) return item.id;
   }
   for (const item of [...drawing.arrows, ...drawing.brackets]) {
     const a = screen(item.x1, item.y1);

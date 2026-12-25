@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { Viewer3DPanel } from '../renderer/components/sidebar/Viewer3DPanel';
 import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
 import * as moleculeStore from '../renderer/store/moleculeStore';
@@ -8,6 +8,7 @@ import * as uiStore from '../renderer/store/uiStore';
 jest.mock('../renderer/lib/analysisWorkerClient');
 jest.mock('../renderer/store/moleculeStore');
 jest.mock('../renderer/store/uiStore');
+jest.mock('../renderer/wasm/wasmBridge', () => ({}));
 
 // A single stable molecule object, reused (not recreated) across every
 // mocked useMoleculeStore call: the panel's molecule-change-clears-3D-state
@@ -186,5 +187,78 @@ describe('Viewer3DPanel', () => {
     const canvas = screen.getByTestId('viewer-3d-canvas');
     fireEvent.wheel(canvas, { deltaY: -100 });
     expect(canvas).toBeInTheDocument();
+  });
+
+  it('selects the clicked atom, shows the measurement and rebuilds after an edit', async () => {
+    jest.useFakeTimers();
+    let current = { ...stableMolecule, atoms: stableMolecule.atoms.map((atom) => ({ ...atom, selected: true })) };
+    const selectAtom = jest.fn();
+    const deselectAll = jest.fn();
+    const hook = moleculeStore.useMoleculeStore as unknown as jest.Mock & { getState: () => unknown };
+    hook.mockImplementation((selector: (s: { molecule: typeof current }) => unknown) => selector({ molecule: current }));
+    hook.getState = () => ({ selectAtom, deselectAll });
+    (runAnalysisInWorker as jest.Mock).mockResolvedValue({
+      atoms: [{ id: 0, element: 'C', x: 0, y: 0, z: 0 }, { id: 1, element: 'C', x: 1.5, y: 0, z: 0 }],
+    });
+    const gradient = { addColorStop: jest.fn() };
+    const context = new Proxy({}, { get: (_target, name) => (name === 'createRadialGradient' ? () => gradient : jest.fn()), set: () => true });
+    const getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D);
+
+    const { rerender } = render(<Viewer3DPanel />);
+    fireEvent.click(screen.getByText('Generate 3D'));
+    expect(await screen.findByTestId('viewer-3d-measure')).toHaveTextContent('1.500');
+
+    const canvas = screen.getByTestId('viewer-3d-canvas') as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600 }) as DOMRect;
+    fireEvent.click(canvas, { clientX: 1, clientY: 1 });
+    expect(deselectAll).toHaveBeenCalled();
+    // Somewhere across the middle row one of the two atoms is under the pointer.
+    for (let x = 0; x <= 800 && selectAtom.mock.calls.length === 0; x += 10) {
+      fireEvent.mouseDown(canvas, { clientX: x, clientY: 300 });
+      fireEvent.mouseUp(canvas, { clientX: x, clientY: 300 });
+      fireEvent.click(canvas, { clientX: x, clientY: 300, shiftKey: true });
+    }
+    expect(selectAtom).toHaveBeenCalledWith(expect.any(Number), true);
+
+    const calls = (runAnalysisInWorker as jest.Mock).mock.calls.length;
+    current = { ...current, atoms: current.atoms.map((atom) => ({ ...atom, element: 'N' })) };
+    rerender(<Viewer3DPanel />);
+    await act(async () => { jest.advanceTimersByTime(700); });
+    expect((runAnalysisInWorker as jest.Mock).mock.calls.length).toBeGreaterThan(calls);
+    getContext.mockRestore();
+    jest.useRealTimers();
+  });
+
+  it('opens a structure file, measures picked atoms and closes it', async () => {
+    const wasm = jest.requireMock('../renderer/wasm/wasmBridge');
+    const file = (name: string) => Object.assign(new File(['x'], name), { text: async () => 'x' });
+    wasm.readStructure3d = jest.fn().mockReturnValue({
+      format: 'CIF', cell: [[4, 0, 0], [0, 4, 0], [0, 0, 4]],
+      atoms: [{ element: 'Na', x: 0, y: 0, z: 0, radius: 1.66 }, { element: 'Cl', x: 2, y: 2, z: 2, radius: 1.02 }],
+    });
+    const context = new Proxy({}, { get: () => jest.fn(), set: () => true });
+    const getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D);
+    render(<Viewer3DPanel />);
+    fireEvent.change(screen.getByTestId('viewer-3d-file'), { target: { files: [] } });
+    fireEvent.change(screen.getByTestId('viewer-3d-file'), { target: { files: [file('salt.cif')] } });
+    expect(await screen.findByTestId('viewer-3d-opened')).toHaveTextContent('salt.cif: CIF, 2 atoms (unit cell)');
+    // Shift-click every spot twice: an atom under it is picked, then dropped again.
+    const canvas = screen.getByTestId('viewer-3d-canvas') as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600 }) as DOMRect;
+    for (let x = 10; x < 800; x += 20) {
+      for (let y = 10; y < 600; y += 20) {
+        fireEvent.mouseDown(canvas, { clientX: x, clientY: y });
+        fireEvent.mouseUp(canvas, { clientX: x, clientY: y });
+        fireEvent.click(canvas, { clientX: x, clientY: y, shiftKey: true });
+        fireEvent.click(canvas, { clientX: x, clientY: y, shiftKey: true });
+      }
+    }
+    fireEvent.click(screen.getByText('Export XYZ'));
+    fireEvent.click(screen.getByText('Close'));
+    expect(screen.queryByTestId('viewer-3d-opened')).not.toBeInTheDocument();
+    wasm.readStructure3d.mockImplementation(() => { throw new Error('No atoms'); });
+    fireEvent.change(screen.getByTestId('viewer-3d-file'), { target: { files: [file('bad.cif')] } });
+    expect(await screen.findByText(/No atoms/)).toBeInTheDocument();
+    getContext.mockRestore();
   });
 });

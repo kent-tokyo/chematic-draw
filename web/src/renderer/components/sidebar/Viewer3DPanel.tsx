@@ -1,10 +1,14 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 import { useUIStore } from '../../store/uiStore';
 import { useMoleculeStore } from '../../store/moleculeStore';
+import { readStructure3d } from '../../wasm/wasmBridge';
 import { formatCoordsAsXyz } from '../../lib/xyzExport';
 import { downloadFile } from '../../lib/download';
 import { useCoords3d } from '../../hooks/useCoords3d';
-import { drawMoleculeView, Viewer3dState } from '../../lib/viewer3dDraw';
+import { covalentRadius, drawStructure, Viewer3dState } from '../../lib/viewer3dDraw';
+import { atomAt, cellEdges, inferBonds, measure, type Structure3d } from '../../lib/view3d';
+
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 export function Viewer3DPanel() {
   const theme = useUIStore((s) => s.theme);
@@ -22,17 +26,49 @@ export function Viewer3DPanel() {
   // them in a ref avoids an extra React render for every mousemove; the
   // rotation state below remains the only render-driving update.
   const lastMouseRef = useRef({ x: 0, y: 0 });
-  const { displayCoords3d, generationError, isGenerating, isUnoptimized, handleGenerate3d, handleStop } = useCoords3d(molecule);
+  // A structure from a file is shown beside the drawing, not turned into one.
+  const [opened, setOpened] = useState<(Structure3d & { name: string; picked: number[] }) | null>(null);
+  const drawnRef = useRef<{ id: number; x: number; y: number; radius: number }[]>([]);
+  const pressRef = useRef({ x: 0, y: 0 });
+
+  const { displayCoords3d, generationError, setGenerationError, isGenerating, isUnoptimized, handleGenerate3d, handleStop } =
+    useCoords3d(molecule, () => setOpened(null));
 
   const bgColor = theme === 'dark' ? '#1a1f2a' : '#ffffff';
   const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
   const accentColor = '#4d8dff';
   const isJapanese = language === 'ja';
 
+  // Atom i of a generated shape is atom i of the drawing; a file's atoms stand alone.
+  const shown = useMemo(() => opened?.atoms
+    ?? displayCoords3d?.atoms.map((atom) => ({ ...atom, radius: covalentRadius(atom.element) })) ?? null,
+  [opened?.atoms, displayCoords3d]);
+  const bonds = useMemo(() => (shown ? inferBonds(shown) : []), [shown]);
+  const idOf = (index: number): number | undefined => (opened ? index : molecule.atoms[index]?.id);
+  const atomPoints = new Map((shown ?? []).map((atom, index) => [idOf(index), atom]));
+  const selectedIds = opened ? opened.picked : molecule.atoms.filter((atom) => atom.selected).map((atom) => atom.id);
+  const measured = measure(selectedIds, opened ? bonds.map(([from, to], id) => ({ id, from, to, order: 1, stereo: 0 })) : molecule.bonds, atomPoints);
+
+  const handleOpenFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    handleStop();
+    try {
+      if (file.size > MAX_FILE_BYTES) throw new Error(isJapanese ? 'ファイルが大きすぎます（20 MBまで）' : 'The file is too large (20 MB at most)');
+      const structure = readStructure3d(await file.text());
+      setOpened({ ...structure, name: file.name, picked: [] });
+      setGenerationError(null);
+    } catch (err) {
+      setGenerationError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   // Mouse interaction
   const handleCanvasMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     setIsDragging(true);
     lastMouseRef.current = { x: e.clientX, y: e.clientY };
+    pressRef.current = { x: e.clientX, y: e.clientY };
   };
 
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -52,6 +88,24 @@ export function Viewer3DPanel() {
     setIsDragging(false);
   };
 
+  // A click that did not turn the model selects the atom, here and in the drawing.
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (Math.hypot(e.clientX - pressRef.current.x, e.clientY - pressRef.current.y) > 4) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const id = atomAt(drawnRef.current,
+      (e.clientX - box.left) * (e.currentTarget.width / box.width),
+      (e.clientY - box.top) * (e.currentTarget.height / box.height));
+    const add = e.shiftKey || e.ctrlKey || e.metaKey;
+    if (opened) {
+      const picked = id === null ? [] : !add ? [id] : opened.picked.includes(id) ? opened.picked.filter((other) => other !== id) : [...opened.picked, id];
+      setOpened({ ...opened, picked });
+      return;
+    }
+    const store = useMoleculeStore.getState();
+    if (id === null) store.deselectAll();
+    else store.selectAtom(id, add);
+  };
+
   const handleCanvasWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
     e.preventDefault();
     const scroll = e.deltaY > 0 ? 1 : -1;
@@ -61,21 +115,33 @@ export function Viewer3DPanel() {
     }));
   };
 
+  // Render 3D scene using Canvas 2D API
   useEffect(() => {
+    if (!shown) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx || !displayCoords3d) return;
-    drawMoleculeView(ctx, canvas, displayCoords3d, viewerState, {
+    if (!canvas || !ctx) return;
+    drawnRef.current = drawStructure(ctx, canvas, {
+      atoms: shown.map((atom, index) => ({
+        ...atom,
+        id: idOf(index),
+        selected: opened ? opened.picked.includes(index) : molecule.atoms[index]?.selected === true,
+      })),
+      bonds,
+      bondSelected: (a, b) => !opened && molecule.bonds.some((bond) => bond.selected && ((bond.from === a && bond.to === b) || (bond.from === b && bond.to === a))),
+      edges: opened?.cell ? cellEdges(opened.cell) : [],
+    }, viewerState, {
       background: bgColor,
       label: labelColor,
       hint: isJapanese ? 'ドラッグで回転｜スクロールでズーム' : 'Drag to rotate  |  Scroll to zoom',
     });
-  }, [displayCoords3d, viewerState, bgColor, labelColor, isJapanese]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- idOf reads only opened and molecule
+  }, [shown, bonds, opened, viewerState, bgColor, labelColor, isJapanese, molecule]);
 
   // Download XYZ
   const handleExportXyz = () => {
-    if (!displayCoords3d) return;
-    const xyz = formatCoordsAsXyz(displayCoords3d);
+    if (!shown) return;
+    const xyz = formatCoordsAsXyz({ atoms: shown.map((atom, id) => ({ ...atom, id })) });
     downloadFile('molecule_3d.xyz', xyz, 'text/plain');
   };
 
@@ -102,6 +168,7 @@ export function Viewer3DPanel() {
           onMouseMove={handleCanvasMouseMove}
           onMouseUp={handleCanvasMouseUp}
           onMouseLeave={handleCanvasMouseUp}
+          onClick={handleCanvasClick}
           onWheel={handleCanvasWheel}
           style={{ display: 'block', width: '100%', height: '100%', cursor: isDragging ? 'grabbing' : 'grab' }}
         />
@@ -110,7 +177,7 @@ export function Viewer3DPanel() {
       {/* Controls */}
       <div style={{ display: 'flex', gap: '8px' }}>
         <button
-          onClick={handleGenerate3d}
+          onClick={() => void handleGenerate3d()}
           disabled={isGenerating || molecule.atoms.length === 0}
           style={{
             flex: 1,
@@ -129,7 +196,7 @@ export function Viewer3DPanel() {
         </button>
         <button
           onClick={handleExportXyz}
-          disabled={!displayCoords3d}
+          disabled={!shown}
           style={{
             flex: 1,
             padding: '8px',
@@ -140,12 +207,31 @@ export function Viewer3DPanel() {
             cursor: 'pointer',
             fontSize: '11px',
             fontWeight: 'bold',
-            opacity: !displayCoords3d ? 0.5 : 1,
+            opacity: !shown ? 0.5 : 1,
           }}
         >
           {isJapanese ? 'XYZを出力' : 'Export XYZ'}
         </button>
       </div>
+
+      <label style={{ fontSize: '11px' }}>
+        {isJapanese ? '3D構造ファイルを開く（PDB・mmCIF・CIF・XYZ）' : 'Open a 3D structure (PDB, mmCIF, CIF, XYZ)'}
+        <input type="file" data-testid="viewer-3d-file" accept=".pdb,.ent,.cif,.mmcif,.xyz" onChange={(event) => void handleOpenFile(event)} style={{ display: 'block', marginTop: '4px', width: '100%' }} />
+      </label>
+      {opened && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', fontSize: '12px' }}>
+          <span data-testid="viewer-3d-opened">{`${opened.name}: ${opened.format}, ${opened.atoms.length} ${isJapanese ? '原子' : 'atoms'}${opened.cell ? (isJapanese ? '（単位格子）' : ' (unit cell)') : ''}`}</span>
+          <button type="button" onClick={() => setOpened(null)}>{isJapanese ? '閉じる' : 'Close'}</button>
+        </div>
+      )}
+
+      {measured && (
+        <div role="status" data-testid="viewer-3d-measure" style={{ fontSize: '12px', fontWeight: 'bold' }}>
+          {measured.kind === 'distance'
+            ? `${isJapanese ? '距離' : 'Distance'} ${measured.value.toFixed(3)} Å`
+            : `${measured.kind === 'angle' ? (isJapanese ? '角度' : 'Angle') : (isJapanese ? '二面角' : 'Dihedral')} ${measured.value.toFixed(1)}°`}
+        </div>
+      )}
 
       {isGenerating && (
         <button type="button" onClick={handleStop}>{isJapanese ? '中止' : 'Stop'}</button>
@@ -160,13 +246,14 @@ export function Viewer3DPanel() {
 
       {generationError && (
         <div style={{ fontSize: '10px', color: '#f26d6d', padding: '8px', backgroundColor: theme === 'dark' ? '#3a2a2a' : '#fdecea', borderRadius: '4px' }}>
-          {isJapanese ? '3D 座標を生成できませんでした' : 'Could not generate 3D coordinates'}: {generationError}
+          {isJapanese ? '3D表示できませんでした' : 'Could not show in 3D'}: {generationError}
         </div>
       )}
 
       {/* Info */}
       <div style={{ fontSize: '9px', color: labelColor, lineHeight: '1.4' }}>
-        {isJapanese ? '分子から3D座標を生成し、MMFF94力場で最適化します。' : 'Generate 3D coordinates from the molecule and optimize them with the MMFF94 force field.'}
+        <div>{isJapanese ? '分子から3D座標を生成し、MMFF94力場で最適化します。' : 'Generate 3D coordinates from the molecule and optimize them with the MMFF94 force field.'}</div>
+        <div>{isJapanese ? '原子をクリックすると図でも選ばれます（Shiftで追加、2〜4原子で距離と角度）。' : 'Click an atom to select it in the drawing too (Shift adds; 2 to 4 atoms measure distance and angles).'}</div>
       </div>
     </div>
   );

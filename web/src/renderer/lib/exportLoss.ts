@@ -33,6 +33,11 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
     losses.push({ code: 'drawing', message: `${lostDrawing} drawing annotation${lostDrawing === 1 ? '' : 's'} can only be preserved in a session bundle.` });
   }
 
+  const bent = format === 'ket' ? molecule.drawing?.arrows.filter((arrow) => arrow.sweep && !arrow.ket).length ?? 0 : 0;
+  if (bent > 0) {
+    losses.push({ code: 'drawing', message: `${bent} curved arrow${bent === 1 ? ' is' : 's are'} saved straight in KET.` });
+  }
+
   const ketOnly = (molecule.ket?.sgroups.length ?? 0)
     + molecule.atoms.filter((atom) => atom.ket?.stereoLabel !== undefined || atom.ket?.type !== undefined || atom.ket?.queryProperties !== undefined).length
     + molecule.bonds.filter((bond) => bond.ket?.type !== undefined).length;

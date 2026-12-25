@@ -4,6 +4,7 @@
  */
 import { sruBrackets } from './sru';
 import type { SruUnit } from '../../../../packages/chematic-contract/src/index';
+import { arrowArc } from './pageObjects';
 import type { MoleculeDrawing, DrawingArrow } from '../../../../packages/chematic-contract/src/index';
 
 type Shape = {
@@ -81,8 +82,8 @@ export function withCdxmlSru<M extends { atoms: Array<{ id: number; x: number; y
 export function parseCdxmlDrawing(xml: string): MoleculeDrawing {
   const body = pageLevel(xml);
   const drawing: MoleculeDrawing = { texts: [], arrows: [], brackets: [] };
-  const addArrow = (tail: number[], head: number[], kind: Kind) =>
-    drawing.arrows.push({ id: `cdxml-arrow-${drawing.arrows.length + 1}`, x1: tail[0], y1: tail[1], x2: head[0], y2: head[1], kind });
+  const addArrow = (tail: number[], head: number[], kind: Kind, extra?: Partial<DrawingArrow>) =>
+    drawing.arrows.push({ id: `cdxml-arrow-${drawing.arrows.length + 1}`, x1: tail[0], y1: tail[1], x2: head[0], y2: head[1], kind, ...extra });
 
   for (const match of body.matchAll(/<t\b([^<>]*?)(?<!\/)>((?:(?!<t\b)[\s\S])*?)<\/t\s*>/g)) {
     const position = numbers(attributes(match[1]).p, 2);
@@ -95,7 +96,16 @@ export function parseCdxmlDrawing(xml: string): MoleculeDrawing {
     const head = numbers(a.Head3D ?? a.End, 2);
     const tail = numbers(a.Tail3D ?? a.Begin, 2);
     if (!head || !tail) continue;
-    addArrow(tail, head, a.ArrowheadTail ? 'equilibrium' : a.ArrowShaftSpacing ? 'retro' : 'forward');
+    const halved = /^Half/.test(a.ArrowheadHead ?? '');
+    const kind: Kind = a.NoGo ? 'failed'
+      : a.ArrowShaftSpacing ? (a.ArrowheadTail ? 'equilibrium' : 'retro')
+        : a.ArrowheadTail === 'Full' ? 'resonance' : a.ArrowheadTail ? 'equilibrium' : halved ? 'fishhook' : 'forward';
+    // ChemDraw counts its angle the other way round.
+    const angle = Number(a.AngularSize);
+    addArrow(tail, head, kind, {
+      ...(angle && (kind === 'forward' || kind === 'fishhook') ? { sweep: -angle } : {}),
+      ...(kind === 'fishhook' ? { half: a.ArrowheadHead === 'HalfRight' ? 'right' as const : 'left' as const } : {}),
+    });
   }
 
   // A repeating unit's brackets are drawn from its atoms.
@@ -151,8 +161,16 @@ export function renderCdxmlDrawing(drawing: MoleculeDrawing | undefined, nextId:
     const attrs = [
       `id="${nextId()}"`, `Begin="${item.x1} ${item.y1}"`, `End="${item.x2} ${item.y2}"`,
       `Head3D="${item.x2} ${item.y2} 0"`, `Tail3D="${item.x1} ${item.y1} 0"`,
-      `BoundingBox="${item.x1} ${item.y1} ${item.x2} ${item.y2}"`, 'ArrowheadHead="Full"', 'ArrowheadType="Solid"',
+      `BoundingBox="${item.x1} ${item.y1} ${item.x2} ${item.y2}"`, 'ArrowheadType="Solid"',
+      `ArrowheadHead="${item.kind === 'fishhook' ? (item.half === 'right' ? 'HalfRight' : 'HalfLeft') : 'Full'}"`,
     ];
+    if (item.kind === 'resonance') attrs.push('ArrowheadTail="Full"');
+    if (item.kind === 'failed') attrs.push('NoGo="Cross"');
+    const arc = arrowArc(item);
+    if (arc) {
+      attrs.push(`AngularSize="${-item.sweep!}"`, `Center3D="${arc.x} ${arc.y} 0"`,
+        `MajorAxisEnd3D="${arc.x + arc.radius} ${arc.y} 0"`, `MinorAxisEnd3D="${arc.x} ${arc.y + arc.radius} 0"`);
+    }
     if (item.kind === 'equilibrium') attrs.push('ArrowheadTail="Full"', 'ArrowShaftSpacing="300"');
     if (item.kind === 'retro') attrs.push('ArrowShaftSpacing="300"');
     return `<arrow ${attrs.join(' ')}/>`;
