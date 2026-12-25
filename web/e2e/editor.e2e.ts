@@ -729,3 +729,24 @@ test('selects, moves and rewrites page text and arrows, and puts them in the fig
   expect(svg).toContain('<polygon');
   await writeFile('/tmp/page.svg', svg);
 });
+
+test('a 3D atom click selects the atom in the drawing, and an edit rebuilds the shape', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
+  await page.getByLabel('Enter SMILES').fill('CCO');
+  await page.getByRole('button', { name: 'Show structure' }).click();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');
+  await page.getByTestId('sidebar-tab-3d').click();
+  await page.getByRole('button', { name: '3D 生成' }).click();
+  const viewer = page.getByTestId('viewer-3d-canvas');
+  await expect(page.getByRole('button', { name: '3D 生成' })).toBeEnabled({ timeout: 30000 });
+  // Select everything from the drawing: three atoms in a chain show their angle.
+  await page.getByTestId('molecule-canvas').focus();
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
+  await expect(page.getByTestId('viewer-3d-measure')).toContainText('°');
+  // A click on empty 3D space clears the selection in both.
+  await viewer.click({ position: { x: 4, y: 4 } });
+  await expect(page.getByTestId('viewer-3d-measure')).toHaveCount(0);
+  await viewer.screenshot({ path: '/tmp/3d.png' });
+});

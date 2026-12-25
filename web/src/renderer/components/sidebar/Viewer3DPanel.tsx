@@ -6,10 +6,14 @@ import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { formatCoordsAsXyz } from '../../lib/xyzExport';
 import { downloadFile } from '../../lib/download';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
+import { atomAt, measure } from '../../lib/view3d';
 
 const COORDS_TIMEOUT_MS = 60_000;
 // Force-field optimisation grows steeply with size; give up and keep the first shape.
 const OPTIMIZE_TIMEOUT_MS = 30_000;
+// Past this size an edit is not followed by itself: building the shape takes too long.
+const AUTO_UPDATE_ATOMS = 100;
+const SELECTION_COLOR = '#ffb020';
 
 interface Viewer3dState {
   angleX: number;
@@ -39,6 +43,10 @@ export function Viewer3DPanel() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isUnoptimized, setIsUnoptimized] = useState(false);
   const generationRef = useRef<AbortController | null>(null);
+  // Once a shape has been asked for, edits to the structure rebuild it.
+  const followRef = useRef(false);
+  const drawnRef = useRef<{ id: number; x: number; y: number; radius: number }[]>([]);
+  const pressRef = useRef({ x: 0, y: 0 });
 
   const moleculeKey = useMemo(() => moleculeStructureKey(molecule), [molecule]);
   // Keep generated coordinates tied to the molecule that produced them. This
@@ -92,7 +100,22 @@ export function Viewer3DPanel() {
     }
   };
 
+  const generateRef = useRef(handleGenerate3d);
+  useEffect(() => { generateRef.current = handleGenerate3d; });
+  useEffect(() => {
+    if (!followRef.current || molecule.atoms.length > AUTO_UPDATE_ATOMS) return undefined;
+    const timer = window.setTimeout(() => void generateRef.current(), 600);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a structure change rebuilds
+  }, [moleculeKey]);
+
+  // 3D atom i is atom i of the drawing.
+  const atomPoints = new Map((displayCoords3d?.atoms ?? []).map((atom, index) => [molecule.atoms[index]?.id, atom]));
+  const selectedIds = molecule.atoms.filter((atom) => atom.selected).map((atom) => atom.id);
+  const measured = measure(selectedIds, molecule.bonds, atomPoints);
+
   const handleStop = () => {
+    followRef.current = false;
     generationRef.current?.abort();
     setIsGenerating(false);
   };
@@ -101,6 +124,7 @@ export function Viewer3DPanel() {
   const handleCanvasMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     setIsDragging(true);
     lastMouseRef.current = { x: e.clientX, y: e.clientY };
+    pressRef.current = { x: e.clientX, y: e.clientY };
   };
 
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -118,6 +142,18 @@ export function Viewer3DPanel() {
 
   const handleCanvasMouseUp = () => {
     setIsDragging(false);
+  };
+
+  // A click that did not turn the model selects the atom, here and in the drawing.
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (Math.hypot(e.clientX - pressRef.current.x, e.clientY - pressRef.current.y) > 4) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const id = atomAt(drawnRef.current,
+      (e.clientX - box.left) * (e.currentTarget.width / box.width),
+      (e.clientY - box.top) * (e.currentTarget.height / box.height));
+    const store = useMoleculeStore.getState();
+    if (id === null) store.deselectAll();
+    else store.selectAtom(id, e.shiftKey || e.ctrlKey || e.metaKey);
   };
 
   const handleCanvasWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
@@ -164,6 +200,8 @@ export function Viewer3DPanel() {
 
     // Project atoms to 2D
     interface Proj {
+      id: number | undefined;
+      selected: boolean;
       screen: { x: number; y: number };
       z: number;
       element: string;
@@ -171,11 +209,13 @@ export function Viewer3DPanel() {
       pos: [number, number, number];
     }
 
-    const projs: Proj[] = atoms.map((atom) => {
+    const projs: Proj[] = atoms.map((atom, index) => {
       const [x, y, z] = rotate(atom.x - cx, atom.y - cy, atom.z - cz, sinX, cosX, sinY, cosY);
       // Ball-and-stick: balls at ~25% of the van der Waals radius.
       const radius = vdwRadius(atom.element) * 0.25 * scale;
       return {
+        id: molecule.atoms[index]?.id,
+        selected: molecule.atoms[index]?.selected === true,
         screen: {
           x: center.x + x * scale,
           y: center.y - y * scale,
@@ -202,6 +242,8 @@ export function Viewer3DPanel() {
           ctx.beginPath();
           ctx.moveTo(projs[i].screen.x, projs[i].screen.y);
           ctx.lineTo(projs[j].screen.x, projs[j].screen.y);
+          const [a, b] = [projs[i].id, projs[j].id];
+          ctx.strokeStyle = molecule.bonds.some((bond) => bond.selected && ((bond.from === a && bond.to === b) || (bond.from === b && bond.to === a))) ? SELECTION_COLOR : '#999999';
           ctx.stroke();
         }
       }
@@ -226,6 +268,14 @@ export function Viewer3DPanel() {
       ctx.arc(proj.screen.x, proj.screen.y, proj.radius, 0, Math.PI * 2);
       ctx.fill();
 
+      if (proj.selected) {
+        ctx.strokeStyle = SELECTION_COLOR;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(proj.screen.x, proj.screen.y, proj.radius + 3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Label
       if (proj.element !== 'C' && proj.element !== 'H' && proj.radius > 8) {
         ctx.fillStyle = '#ffffff';
@@ -236,13 +286,15 @@ export function Viewer3DPanel() {
       }
     }
 
+    drawnRef.current = projs.flatMap((proj) => proj.id === undefined ? [] : [{ id: proj.id, x: proj.screen.x, y: proj.screen.y, radius: proj.radius }]);
+
     // Instructions
     ctx.fillStyle = labelColor;
     ctx.font = '26px sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillText(isJapanese ? 'ドラッグで回転｜スクロールでズーム' : 'Drag to rotate  |  Scroll to zoom', 16, 16);
-  }, [displayCoords3d, viewerState, bgColor, labelColor, isJapanese]);
+  }, [displayCoords3d, viewerState, bgColor, labelColor, isJapanese, molecule]);
 
   // Download XYZ
   const handleExportXyz = () => {
@@ -274,6 +326,7 @@ export function Viewer3DPanel() {
           onMouseMove={handleCanvasMouseMove}
           onMouseUp={handleCanvasMouseUp}
           onMouseLeave={handleCanvasMouseUp}
+          onClick={handleCanvasClick}
           onWheel={handleCanvasWheel}
           style={{ display: 'block', width: '100%', height: '100%', cursor: isDragging ? 'grabbing' : 'grab' }}
         />
@@ -282,7 +335,7 @@ export function Viewer3DPanel() {
       {/* Controls */}
       <div style={{ display: 'flex', gap: '8px' }}>
         <button
-          onClick={handleGenerate3d}
+          onClick={() => { followRef.current = true; void handleGenerate3d(); }}
           disabled={isGenerating || molecule.atoms.length === 0}
           style={{
             flex: 1,
@@ -319,6 +372,14 @@ export function Viewer3DPanel() {
         </button>
       </div>
 
+      {measured && (
+        <div role="status" data-testid="viewer-3d-measure" style={{ fontSize: '12px', fontWeight: 'bold' }}>
+          {measured.kind === 'distance'
+            ? `${isJapanese ? '距離' : 'Distance'} ${measured.value.toFixed(3)} Å`
+            : `${measured.kind === 'angle' ? (isJapanese ? '角度' : 'Angle') : (isJapanese ? '二面角' : 'Dihedral')} ${measured.value.toFixed(1)}°`}
+        </div>
+      )}
+
       {isGenerating && (
         <button type="button" onClick={handleStop}>{isJapanese ? '中止' : 'Stop'}</button>
       )}
@@ -338,7 +399,8 @@ export function Viewer3DPanel() {
 
       {/* Info */}
       <div style={{ fontSize: '9px', color: labelColor, lineHeight: '1.4' }}>
-        {isJapanese ? '分子から3D座標を生成し、MMFF94力場で最適化します。' : 'Generate 3D coordinates from the molecule and optimize them with the MMFF94 force field.'}
+        <div>{isJapanese ? '分子から3D座標を生成し、MMFF94力場で最適化します。' : 'Generate 3D coordinates from the molecule and optimize them with the MMFF94 force field.'}</div>
+        <div>{isJapanese ? '原子をクリックすると図でも選ばれます（Shiftで追加、2〜4原子で距離と角度）。' : 'Click an atom to select it in the drawing too (Shift adds; 2 to 4 atoms measure distance and angles).'}</div>
       </div>
     </div>
   );
