@@ -3,7 +3,6 @@ import { addMolSru, withMolSru } from '../lib/sru';
 import { withCdxmlSru } from '../lib/cdxmlDrawing';
 import { MoleculeDto, PropertiesDto } from '../store/types';
 import { withSdfFields } from '../lib/sdfData';
-import type { ExtendedProperties } from '../../../../packages/chematic-contract/src/index';
 import type { Coords3d, McsResult, ReactionRunResult as ContractReactionRunResult, StereoAssignment } from '../../../../packages/chematic-contract/src/index';
 export type { Atom3d, Coords3d, ExtendedProperties as ExtendedPropertiesDto, Fingerprint as FingerprintDto, McsResult, ReactionRunResult as ContractReactionRunResult, StereoAssignment } from '../../../../packages/chematic-contract/src/index';
 
@@ -264,23 +263,6 @@ export type StereoAssignmentDto = StereoAssignment;
 
 export function assignCip(mol: MoleculeDto): StereoAssignmentDto[] {
   return wasmModule.assign_cip(mol) as StereoAssignmentDto[];
-}
-
-/** Standard IUPAC InChI of the molecule, from the InChI C library. Throws if it cannot be generated. */
-export function molToInchi(mol: MoleculeDto): string {
-  return wasmModule.mol_to_inchi(mol);
-}
-
-/** Standard InChIKey of a standard InChI string. */
-export function inchiToInchikey(inchi: string): string {
-  return wasmModule.inchi_to_inchikey(inchi);
-}
-
-/**
- * Get extended properties: sa_score, esol, fsp3, pains, stereocenters.
- */
-export function getExtendedProperties(mol: MoleculeDto): ExtendedProperties {
-  return wasmModule.get_extended_properties(mol) as ExtendedProperties;
 }
 
 /**

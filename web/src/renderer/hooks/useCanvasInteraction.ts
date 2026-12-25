@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useCanvasStore } from '../store/canvasStore';
 import { useUIStore } from '../store/uiStore';
+import { useShowInspector } from './useShowInspector';
 import { useMechanismStore } from '../store/mechanismStore';
 import { Tool } from '../store/types';
 import { hitTestAtom, hitTestBond, snapRadius } from '../lib/geometry';
@@ -85,13 +86,8 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
   const pushUndo = useMoleculeStore((s) => s.pushUndo);
   const setSelectedAtomIdForInspector = useUIStore((s) => s.setSelectedAtomIdForInspector);
   const setSelectedBondIdForInspector = useUIStore((s) => s.setSelectedBondIdForInspector);
-  const setActiveSidebarPanel = useUIStore((s) => s.setActiveSidebarPanel);
-  const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
 
-  const showInspector = useCallback(() => {
-    if (openSidebar) openSidebar(); else setSidebarOpen(true);
-    setActiveSidebarPanel('inspector');
-  }, [setActiveSidebarPanel, setSidebarOpen, openSidebar]);
+  const showInspector = useShowInspector(openSidebar);
 
   const onMouseDown = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {

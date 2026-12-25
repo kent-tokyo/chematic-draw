@@ -1,7 +1,10 @@
+import { CanvasGuides } from './CanvasGuides';
+import { useFormulaSummary } from '../../hooks/useFormulaSummary';
+import { useAtomNotes } from '../../hooks/useAtomNotes';
+import { useCanvasResize } from '../../hooks/useCanvasResize';
+import { useTemplateDrop } from '../../hooks/useTemplateDrop';
 import { RotateHandle } from './RotateHandle';
-import { atomNotes, CipLabel } from '../../lib/atomNotes';
-import { moleculeStructureKey } from '../../lib/moleculeKey';
-import React, { useRef, useEffect, useState, useMemo } from 'react';
+import React, { useRef, useEffect, useMemo } from 'react';
 import { useMoleculeStore } from '../../store/moleculeStore';
 import { useCanvasStore } from '../../store/canvasStore';
 import { useUIStore } from '../../store/uiStore';
@@ -10,34 +13,16 @@ import { useKeyboard } from '../../hooks/useKeyboard';
 import { useCanvasInteraction } from '../../hooks/useCanvasInteraction';
 import { useContextMenu } from '../../hooks/useContextMenu';
 import { CanvasRenderer } from './CanvasRenderer';
-import { MoleculeDto, Tool } from '../../store/types';
-import { mergeTemplateIntoMolecule } from '../../lib/templateMerge';
-import { createExtensionHost } from '../../lib/documentCommands';
-import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
+import { Tool } from '../../store/types';
 
-const documentCommandHost = createExtensionHost();
-documentCommandHost.register(
-  { id: 'core', version: '1.0.0', permissions: ['document:write'] },
-  [{
-    id: 'template.insert',
-    description: 'Insert a validated molecule template',
-    requiredPermission: 'document:write',
-    execute: ({ molecule, payload }) => {
-      const { template, offsetX, offsetY } = payload as { template: MoleculeDto; offsetX: number; offsetY: number };
-      return mergeTemplateIntoMolecule(molecule, template, offsetX, offsetY);
-    },
-  }]
-);
 import { useReactionSchemeStore } from '../../store/reactionSchemeStore';
 
 export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [showQuickStart, setShowQuickStart] = useState(true);
   // Lives in canvasStore, not local state — centerViewOnLoad (triggered
   // from renderer.tsx's fresh-document load sites) needs to read it
   // regardless of which component last measured the canvas.
   const canvasSize = useCanvasStore((s) => s.canvasSize);
-  const setCanvasSize = useCanvasStore((s) => s.setCanvasSize);
   const pendingCenter = useCanvasStore((s) => s.pendingCenter);
   const centerViewOnLoad = useCanvasStore((s) => s.centerViewOnLoad);
 
@@ -92,60 +77,10 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
     return molecule;
   }, [scheme, getCurrentStep, molecule]);
 
-  // Accessible name for the canvas (role="img" below) — this <canvas> has no
-  // DOM representation of atoms/bonds at all, so without this a screen
-  // reader perceives nothing here. Atom/bond counts are free (already in
-  // state); formula/MW need a WASM call, too expensive to run on every
-  // drag-move frame (updateAtom fires continuously while dragging an atom),
-  // so that part is debounced the same way the settings autosave above is.
   const atomCount = displayMolecule.atoms.length;
   const bondCount = displayMolecule.bonds.length;
-  const [formulaSummary, setFormulaSummary] = useState('');
-  const visibleFormulaSummary = atomCount === 0 ? '' : formulaSummary;
-  useEffect(() => {
-    if (atomCount === 0) {
-      return;
-    }
-    const controller = new AbortController();
-    const timeout = setTimeout(() => {
-      void runAnalysisInWorker('properties', displayMolecule, controller.signal)
-        .then((props) => {
-          const properties = props as { formula: string; molecular_weight: number };
-          setFormulaSummary(`${properties.formula}, molecular weight ${properties.molecular_weight.toFixed(2)}, `);
-        })
-        .catch(() => {
-          // Mid-edit states (e.g. a dangling bond being drawn) aren't always
-          // valid molecules — leave the cheap atom/bond-count summary as-is.
-          setFormulaSummary('');
-        });
-    }, 500);
-    return () => {
-      clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [displayMolecule, atomCount]);
-
-  const atomNumbers = useUIStore((s) => s.atomNumbers);
-  const stereoLabels = useUIStore((s) => s.stereoLabels);
-  const [cip, setCip] = useState<{ key: string; labels: CipLabel[] }>({ key: '', labels: [] });
-  // Stereo labels follow the geometry, so they are asked for again after a move.
-  useEffect(() => {
-    if (!stereoLabels || displayMolecule.atoms.length === 0) return;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => {
-      void runAnalysisInWorker('cip', displayMolecule, controller.signal)
-        .then((labels) => setCip({ key: moleculeStructureKey(displayMolecule), labels: labels as CipLabel[] }))
-        .catch(() => setCip({ key: '', labels: [] }));
-    }, 300);
-    return () => {
-      clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [displayMolecule, stereoLabels]);
-  const notes = useMemo(
-    () => atomNotes(displayMolecule, atomNumbers, stereoLabels && cip.key === moleculeStructureKey(displayMolecule) ? cip.labels : []),
-    [displayMolecule, atomNumbers, stereoLabels, cip],
-  );
+  const visibleFormulaSummary = useFormulaSummary(displayMolecule);
+  const notes = useAtomNotes(displayMolecule);
 
   const canvasLabel =
     scheme?.viewMode === 'scheme' && scheme.steps.length > 0
@@ -157,44 +92,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
     ? scheme.steps.map((step, index) => `Step ${index + 1}: ${step.reactants.length} reactant${step.reactants.length === 1 ? '' : 's'}, ${step.products.length} product${step.products.length === 1 ? '' : 's'}`).join('; ')
     : '';
 
-  // Handle canvas resize. A ResizeObserver on the canvas's own parent (not
-  // window's 'resize' event) catches every layout-driven size change, not
-  // just whole-window resizes — the sidebar opening/closing changes the
-  // canvas's flex-allocated width without the window itself resizing, which
-  // a window-level listener would silently miss, leaving the canvas at its
-  // old (now wrong) pixel size and its content visually stretched.
-  useEffect(() => {
-    const handleResize = () => {
-      if (canvasRef.current) {
-        const rect = canvasRef.current.parentElement?.getBoundingClientRect();
-        if (rect) {
-          // Width/height assignment clears the bitmap even when the value is
-          // effectively unchanged. ResizeObserver may report the same
-          // fractional layout repeatedly, so normalize to canvas pixels and
-          // skip no-op notifications to avoid needless store updates and
-          // blank/repaint cycles.
-          const width = Math.max(1, Math.round(rect.width));
-          const height = Math.max(1, Math.round(rect.height));
-          const storedSize = useCanvasStore.getState().canvasSize;
-          const bitmapMatches = canvasRef.current.width === width && canvasRef.current.height === height;
-          const storeMatches = storedSize.width === width && storedSize.height === height;
-          if (bitmapMatches && storeMatches) return;
-          if (!bitmapMatches) {
-            canvasRef.current.width = width;
-            canvasRef.current.height = height;
-          }
-          if (!storeMatches) setCanvasSize({ width, height });
-        }
-      }
-    };
-
-    handleResize();
-    const parent = canvasRef.current?.parentElement;
-    if (!parent) return;
-    const observer = new ResizeObserver(handleResize);
-    observer.observe(parent);
-    return () => observer.disconnect();
-  }, [setCanvasSize]);
+  useCanvasResize(canvasRef);
 
   // Center a freshly-loaded document (initial sample, file open, crash
   // recovery restore — flagged via requestCenterOnLoad from renderer.tsx)
@@ -288,65 +186,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
     return 'crosshair';
   };
 
-  const setMolecule = useMoleculeStore((s) => s.setMolecule);
-  const pushUndo = useMoleculeStore((s) => s.pushUndo);
-  const setStatus = useUIStore((s) => s.setStatus);
-
-  const handleDragOver = (e: React.DragEvent<HTMLCanvasElement>) => {
-    if (e.dataTransfer.types.includes('application/x-template-smiles')) {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'copy';
-    }
-  };
-
-  const handleDrop = async (e: React.DragEvent<HTMLCanvasElement>) => {
-    // Don't allow template drops in full scheme view
-    if (scheme?.viewMode === 'scheme') {
-      e.preventDefault();
-      return;
-    }
-
-    e.preventDefault();
-    const smiles = e.dataTransfer.getData('application/x-template-smiles');
-    const name = e.dataTransfer.getData('application/x-template-name');
-
-    if (!smiles || !canvasRef.current) return;
-
-    try {
-      // Get drop coordinates
-      const { screenToWorld } = useCanvasStore.getState();
-      const rect = canvasRef.current.getBoundingClientRect();
-      const screenX = e.clientX - rect.left;
-      const screenY = e.clientY - rect.top;
-      const worldPos = screenToWorld(screenX, screenY);
-
-      // Parse template
-      const templateMol = await runAnalysisInWorker('parse', undefined, undefined, undefined, smiles) as MoleculeDto;
-
-      // Calculate centroid
-      const centroid = {
-        x: templateMol.atoms.reduce((sum, a) => sum + a.x, 0) / (templateMol.atoms.length || 1),
-        y: templateMol.atoms.reduce((sum, a) => sum + a.y, 0) / (templateMol.atoms.length || 1),
-      };
-
-      // Merge into molecule
-      const offset = {
-        x: worldPos.x - centroid.x,
-        y: worldPos.y - centroid.y,
-      };
-
-      pushUndo();
-      const merged = documentCommandHost.execute('core', 'template.insert', useMoleculeStore.getState().molecule, {
-        template: templateMol,
-        offsetX: offset.x,
-        offsetY: offset.y,
-      });
-      setMolecule(merged);
-      setStatus(`Inserted ${name}`);
-    } catch (err) {
-      setStatus(`Failed to insert template: ${(err as Error).message}`);
-    }
-  };
+  const { handleDragOver, handleDrop } = useTemplateDrop(canvasRef);
 
   return (
     <div
@@ -423,44 +263,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
           }}
         />
       )}
-      {showQuickStart && atomCount > 0 && (
-        <div
-          data-testid="quick-start-guide"
-          role="note"
-          style={{ position: 'absolute', top: '16px', left: '16px', maxWidth: '260px', padding: '12px 14px', backgroundColor: theme === 'dark' ? '#2f3a47' : '#ffffff', color: theme === 'dark' ? '#d8deea' : '#1d2430', border: `1px solid ${theme === 'dark' ? '#52657a' : '#c9d3e0'}`, borderRadius: '6px', boxShadow: '0 4px 16px rgba(0,0,0,0.2)', fontSize: '11px', pointerEvents: 'none' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
-            <strong>Start here</strong>
-            <button onClick={() => setShowQuickStart(false)} aria-label="Dismiss quick start guide" title="Dismiss" style={{ border: 'none', background: 'transparent', color: 'inherit', cursor: 'pointer', fontSize: '16px', lineHeight: 1, pointerEvents: 'auto' }}>×</button>
-          </div>
-          <div>{language === 'ja' ? '原子ツールを選び、キャンバスをクリックして描画します。' : 'Choose an atom tool, then click the canvas to draw.'}</div>
-          <div style={{ marginTop: '4px', opacity: 0.8 }}>{language === 'ja' ? <>テンプレートから構造を選ぶか、<strong>?</strong>でショートカットを確認できます。</> : <>Use Templates for ready-made structures, or press <strong>?</strong> for shortcuts.</>}</div>
-        </div>
-      )}
-      {atomCount === 0 && (
-        <div
-          data-testid="empty-canvas-guide"
-          role="note"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexDirection: 'column',
-            gap: '8px',
-            color: theme === 'dark' ? '#d8deea' : '#1d2430',
-            opacity: 0.72,
-            pointerEvents: 'none',
-            textAlign: 'center',
-            padding: '24px',
-          }}
-        >
-          <strong>{language === 'ja' ? '分子を作成' : 'Start a molecule'}</strong>
-          <span>{language === 'ja' ? '原子ツールを選ぶか、C・N・O・S・Pキーを押します。' : 'Choose an atom tool, or press C, N, O, S, or P.'}</span>
-          <span>{language === 'ja' ? 'Selectで原子を移動し、1〜4で結合を描画します。' : 'Choose Select to move atoms and use 1–4 to draw bonds.'}</span>
-        </div>
-      )}
+      <CanvasGuides theme={theme} language={language} isEmpty={atomCount === 0} />
     </div>
   );
 }
