@@ -42,8 +42,6 @@ self.onmessage = (event: MessageEvent<AnalysisTask>) => {
           const fields = parseSdfFields(text ?? '');
           if (value && fields.length > 0) (value as MoleculeDto).sdf_fields = fields;
           if (value) value = text?.includes('<CDXML') ? withCdxmlSru(text, value as MoleculeDto) : withMolSru(text ?? '', value as MoleculeDto);
-        } else if (operation === 'english-name') {
-          value = english_name_to_smiles(text ?? '');
         } else {
           if (!molecule) throw new Error('Molecule is required for this analysis operation');
           switch (operation) {
