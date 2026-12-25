@@ -1,14 +1,17 @@
 import type React from 'react';
 import { hitTestDrawing } from '../lib/hitTestDrawing';
-import { ARROW_KINDS } from '../lib/pageObjects';
+import { ARROW_KINDS, ARROW_SWEEPS, canBend } from '../lib/pageObjects';
 import { useCanvasStore } from '../store/canvasStore';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useUIStore } from '../store/uiStore';
 import { Tool } from '../store/types';
 
-const KIND_NAMES = { forward: ['reaction', '反応'], equilibrium: ['equilibrium', '平衡'], retro: ['retrosynthetic', '逆合成'] };
+const KIND_NAMES = {
+  forward: ['reaction', '反応'], equilibrium: ['equilibrium', '平衡'], retro: ['retrosynthetic', '逆合成'],
+  resonance: ['resonance', '共鳴'], failed: ['failed reaction', '反応が進まない'], fishhook: ['fishhook', '片鉤'],
+};
 
-/** Double-click rewrites a text, or changes an arrow to the next kind. */
+/** Double-click rewrites a text, or changes an arrow to the next kind; with Alt it bends the arrow. */
 export function useEditPageObject() {
   return (event: React.MouseEvent<HTMLCanvasElement>) => {
     const { activeTool, offset, zoom } = useCanvasStore.getState();
@@ -23,6 +26,14 @@ export function useEditPageObject() {
       if (!next || next === text.text) return;
       store.pushUndo();
       store.updateDrawingItem(text.id, { text: next });
+    } else if (arrow && event.altKey) {
+      const { language, setStatus } = useUIStore.getState();
+      if (!canBend(arrow.kind)) {
+        setStatus(language === 'ja' ? 'この種類の矢印は曲げられません' : 'This kind of arrow stays straight');
+        return;
+      }
+      store.pushUndo();
+      store.updateDrawingItem(arrow.id, { sweep: ARROW_SWEEPS[(ARROW_SWEEPS.indexOf(arrow.sweep ?? 0) + 1) % ARROW_SWEEPS.length] });
     } else if (arrow) {
       const kind = ARROW_KINDS[(ARROW_KINDS.indexOf(arrow.kind) + 1) % ARROW_KINDS.length];
       store.pushUndo();

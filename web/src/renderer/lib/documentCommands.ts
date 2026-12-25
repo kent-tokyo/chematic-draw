@@ -84,7 +84,7 @@ export function validateMoleculeDocument(molecule: MoleculeDto): string[] {
     else {
       if (drawing.texts.length + drawing.arrows.length + drawing.brackets.length > 10_000) errors.push('Drawing layer exceeds the 10,000 item limit');
       if (drawing.texts.some((item) => !item || typeof item.id !== 'string' || typeof item.text !== 'string' || item.text.length > 2_048 || !finite(item.x, item.y))) errors.push('Drawing layer contains invalid text');
-      if (drawing.arrows.some((item) => !item || typeof item.id !== 'string' || !['forward', 'equilibrium', 'retro'].includes(item.kind) || !finite(item.x1, item.y1, item.x2, item.y2))) errors.push('Drawing layer contains an invalid arrow');
+      if (drawing.arrows.some((item) => !item || typeof item.id !== 'string' || !['forward', 'equilibrium', 'retro', 'resonance', 'failed', 'fishhook'].includes(item.kind) || !finite(item.x1, item.y1, item.x2, item.y2))) errors.push('Drawing layer contains an invalid arrow');
       if (drawing.brackets.some((item) => !item || typeof item.id !== 'string' || !finite(item.x1, item.y1, item.x2, item.y2))) errors.push('Drawing layer contains an invalid bracket');
     }
   }
