@@ -53,7 +53,10 @@ reference (v2.19.0).
 | Formula | 2 |
 | Molecular weight (by more than 0.5) | 1 |
 
-Offline structure-to-name covers 309 of the 4,000; the rest get no name.
+Offline structure-to-name covers 1,361 of the 4,000 (309 before 2.21.0); the
+rest get no name. Reading the 1,361 names back with OPSIN 2.10.0, none gives a
+different skeleton. 357 omit stereodescriptors the structure has, and the panel
+says so.
 
 ## Evaluate a real workflow
 

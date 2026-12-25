@@ -1,6 +1,6 @@
 /**
- * Compound names to structures. Japanese, Chinese and Korean names come from
- * an offline table and English systematic names from the engine; anything else is asked of PubChem, only when the user says
+ * Compound names to structures. Japanese, Chinese, Korean and common English
+ * names come from offline tables, systematic English names from the engine; anything else is asked of PubChem, only when the user says
  * so, because the name leaves the machine.
  */
 // The glue code is small; the table inside the .wasm is only fetched on use.

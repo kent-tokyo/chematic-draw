@@ -1,5 +1,5 @@
-//! Japanese, Chinese and Korean compound names to structures, offline.
-//! The table is built from Wikidata (CC0) by chematic.
+//! Japanese, Chinese, Korean and English compound names to structures, offline.
+//! The tables are built from Wikidata (CC0) by chematic.
 
 use chematic_resolver::Dictionary;
 use wasm_bindgen::prelude::*;
@@ -12,8 +12,13 @@ pub fn lookup_name(name: &str) -> String {
 }
 
 fn structures(name: &str) -> Vec<String> {
+    let mut entries = Dictionary::cjk().lookup(name);
+    // The English table (trivial names included) is Latin script only.
+    if entries.is_empty() && name.is_ascii() {
+        entries = Dictionary::english().lookup(name);
+    }
     let mut found: Vec<String> = Vec::new();
-    for entry in Dictionary::cjk().lookup(name) {
+    for entry in entries {
         if let Some(smiles) = entry.smiles.first()
             && !found.contains(smiles)
         {
@@ -31,5 +36,7 @@ mod tests {
     fn finds_a_japanese_name_and_rejects_an_unknown_one() {
         assert_eq!(structures("アスピリン").len(), 1);
         assert!(structures("存在しない化合物").is_empty());
+        assert_eq!(structures("Aspirin").len(), 1);
+        assert_eq!(structures("caffeine").len(), 1);
     }
 }
