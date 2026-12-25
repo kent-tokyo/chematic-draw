@@ -78,7 +78,7 @@ export const MOLECULE_TEMPLATES: readonly MoleculeTemplate[] = [
   { name: 'Boc amine', smiles: 'CC(C)(C)OC(=O)N', category: 'protecting-group', keywords: ['tert-butoxycarbonyl'] },
   { name: 'Cbz amine', smiles: 'O=C(N)OCc1ccccc1', category: 'protecting-group', keywords: ['benzyloxycarbonyl'] },
   { name: 'Acetate ester', smiles: 'CC(=O)O', category: 'protecting-group', keywords: ['acyl'] },
-  { name: 'TBDMS ether', smiles: 'C[Si](C)(C)O', category: 'protecting-group', keywords: ['silyl'] },
+  { name: 'TBDMS ether', smiles: 'CC(C)(C)[Si](C)(C)O', category: 'protecting-group', keywords: ['silyl'] },
 
   // Common fragments
   { name: 'Phenyl', smiles: 'c1ccccc1', category: 'fragment' },

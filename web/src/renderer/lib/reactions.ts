@@ -52,9 +52,9 @@ export function executeReaction(
  */
 export const SMIRKS_TEMPLATES = {
   carboxylic_acid_to_amide: '[C:1](=[O])[OH]>>[C:1](=[O])[NH2]',
-  ester_to_acid: '[C:1](=[O])[O][C:2]>>[C:1](=[O])[OH]',
-  ester_to_alcohol: '[C:1](=[O])[O][C:2]>>[C:1](=[O])[O].[C:2]',
-  alcohol_to_aldehyde: '[CH2:1][OH]>>[CH:1]=O',
-  aldehyde_to_carboxylic_acid: '[C:1](=O)[H]>>[C:1](=O)O',
-  ketone_to_alcohol: '[C:1](=[O])[C:2]>>[C:1]([OH])[C:2]',
+  ester_to_acid: '[CX3:1](=[O:2])[O;!R][#6]>>[C:1](=[O:2])O',
+  ester_to_alcohol: '[CX3:1](=[O:2])[O;!R:3][#6:4]>>[C:1](=[O:2])O.[O:3][#6:4]',
+  alcohol_to_aldehyde: '[CH2:1][OX2H]>>[CH:1]=O',
+  aldehyde_to_carboxylic_acid: '[CH1;$(C[#6]):1]=[O:2]>>[C:1](=[O:2])O',
+  ketone_to_alcohol: '[#6:1][CX3:2](=[O:3])[#6:4]>>[#6:1][C:2]([O:3])[#6:4]',
 };
