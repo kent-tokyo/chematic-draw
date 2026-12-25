@@ -5,6 +5,7 @@ import { MAX_NMR_JSON_LENGTH, serializeNmrSpectrum, validateNmrSpectrum, type Nm
 import { parseBrukerPeakList } from '../../lib/nmrBrukerPeakList';
 import { downloadFile } from '../../lib/download';
 import { NmrEstimateSection } from './NmrEstimateSection';
+import { panelColors } from '../../lib/theme';
 
 const EMPTY_SPECTRUM: NmrSpectrum = {
   schema: 'chematic-draw/nmr-spectrum', schema_version: 1, nucleus: '1H', peaks: [],
@@ -17,11 +18,7 @@ export function NmrSpectrumPanel() {
   const [raw, setRaw] = useState(() => JSON.stringify(EMPTY_SPECTRUM, null, 2));
   const [spectrum, setSpectrum] = useState<NmrSpectrum | null>(EMPTY_SPECTRUM);
   const [errors, setErrors] = useState<string[]>([]);
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
-  const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
-  const borderColor = theme === 'dark' ? '#3a4a57' : '#e0e0e0';
-  const inputBg = theme === 'dark' ? '#1e2530' : '#f9f9f9';
-  const accentColor = '#4d8dff';
+  const { textColor, labelColor, borderColor, inputBg, accentColor } = panelColors(theme);
   const isJapanese = language === 'ja';
   const shifts = spectrum?.peaks.map((peak) => peak.shiftPpm) ?? [];
   const maxShift = Math.max(10, ...shifts, 0);

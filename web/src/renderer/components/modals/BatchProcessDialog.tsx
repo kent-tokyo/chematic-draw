@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useUIStore } from '../../store/uiStore';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { panelColors } from '../../lib/theme';
 
 export interface BatchDialogProps {
   onProcess: (
@@ -39,11 +40,7 @@ export function BatchProcessDialog({ onProcess, onCancel }: BatchDialogProps) {
     return () => window.removeEventListener('keydown', handleEscape);
   }, [onCancel]);
 
-  const bgColor = theme === 'dark' ? '#2f3a47' : '#ffffff';
-  const borderColor = theme === 'dark' ? '#3a4a57' : '#e0e0e0';
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
-  const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
-  const inputBg = theme === 'dark' ? '#1e2530' : '#f9f9f9';
+  const { bgColor, borderColor, textColor, labelColor, inputBg } = panelColors(theme);
   const isJapanese = language === 'ja';
 
   const handleProcess = async () => {

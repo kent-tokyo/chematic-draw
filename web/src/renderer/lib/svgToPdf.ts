@@ -308,11 +308,3 @@ export function svgToPdf(svgText: string): Uint8Array {
   for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xff;
   return bytes;
 }
-
-/** Base64 of the PDF, for hosts that write binary from base64. */
-export function svgToPdfBase64(svgText: string): string {
-  const bytes = svgToPdf(svgText);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(binary);
-}

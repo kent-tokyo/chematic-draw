@@ -4,6 +4,7 @@ import { useMoleculeStore } from '../../store/moleculeStore';
 import { checkLipinski } from '../../lib/advancedFeatures';
 import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
+import { panelColors } from '../../lib/theme';
 
 type LipinskiRule = { rule: string; value: number; limit: number; violated: boolean };
 type LipinskiState = { sourceKey: string } & (
@@ -20,10 +21,7 @@ export function LipinskiPanel() {
   const moleculeKey = useMemo(() => moleculeStructureKey(molecule), [molecule]);
   const visibleState: LipinskiState = state.sourceKey === moleculeKey ? state : { status: 'loading', sourceKey: moleculeKey };
 
-  const borderColor = theme === 'dark' ? '#3a4a57' : '#e0e0e0';
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
-  const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
-  const inputBg = theme === 'dark' ? '#1e2530' : '#f9f9f9';
+  const { borderColor, textColor, labelColor, inputBg } = panelColors(theme);
   const violationColor = '#d94545';
   const passColor = '#4caf50';
 

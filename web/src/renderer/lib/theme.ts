@@ -32,3 +32,16 @@ export const colors = {
 export function getTheme(isDark: boolean) {
   return isDark ? darkTheme : lightTheme;
 }
+
+/** Colours shared by the sidebar panels, dialogs and menus. */
+export function panelColors(theme: 'dark' | 'light') {
+  const dark = theme === 'dark';
+  return {
+    bgColor: dark ? '#2f3a47' : '#ffffff',
+    borderColor: dark ? '#3a4a57' : '#e0e0e0',
+    textColor: dark ? '#d8deea' : '#1d2430',
+    labelColor: dark ? '#a0a8b8' : '#555555',
+    inputBg: dark ? '#1e2530' : '#f9f9f9',
+    accentColor: '#4d8dff',
+  };
+}

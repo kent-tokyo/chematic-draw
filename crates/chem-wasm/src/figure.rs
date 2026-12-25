@@ -88,20 +88,14 @@ fn with_notes(svg: String, notes: &[NoteDto], scale: f64) -> String {
     let mut points = Vec::new();
     for note in notes {
         let (x, y) = (note.x * scale, note.y * scale);
-        let text = note.text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+        let text = escape_text(&note.text);
         drawn.push_str(&format!(
             "<text x=\"{x:.2}\" y=\"{y:.2}\" font-family=\"sans-serif\" font-size=\"{size}\" fill=\"#000000\" text-anchor=\"middle\" dominant-baseline=\"central\">{text}</text>\n"
         ));
         let half = size * 0.3 * note.text.chars().count() as f64;
         points.extend([(x - half, y - size / 2.0), (x + half, y + size / 2.0)]);
     }
-    let mut lines: Vec<String> = svg.lines().map(str::to_string).collect();
-    include_in_view(&mut lines, &points);
-    let svg = lines.join("\n");
-    match svg.rfind("</svg>") {
-        Some(end) => format!("{}{drawn}{}", &svg[..end], &svg[end..]),
-        None => svg,
-    }
+    draw_over(svg, &drawn, &points)
 }
 
 /// Where the atoms go on the page. SVG and the canvas both count y downwards, so
@@ -194,7 +188,7 @@ fn with_units(svg: String, dto: &MoleculeDto, units: &[UnitDto], scale: f64) -> 
             points.extend(line.iter().map(|p| (p.0 * scale, p.1 * scale)));
         }
         let (x, y) = (label.0 * scale, label.1 * scale);
-        let text = unit.label.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+        let text = escape_text(&unit.label);
         drawn.push_str(&format!(
             "<text x=\"{x:.2}\" y=\"{y:.2}\" font-family=\"sans-serif\" font-size=\"{LABEL_UNITS}\" font-style=\"italic\" dominant-baseline=\"central\">{text}</text>\n"
         ));
@@ -204,13 +198,23 @@ fn with_units(svg: String, dto: &MoleculeDto, units: &[UnitDto], scale: f64) -> 
     if points.is_empty() {
         return svg;
     }
+    draw_over(svg, &drawn, &points)
+}
+
+/// Adds the elements in `drawn` on top of the depiction, widening the page to
+/// hold `points`.
+fn draw_over(svg: String, drawn: &str, points: &[(f64, f64)]) -> String {
     let mut lines: Vec<String> = svg.lines().map(str::to_string).collect();
-    include_in_view(&mut lines, &points);
+    include_in_view(&mut lines, points);
     let svg = lines.join("\n");
     match svg.rfind("</svg>") {
         Some(end) => format!("{}{drawn}{}", &svg[..end], &svg[end..]),
         None => svg,
     }
+}
+
+fn escape_text(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 /// Grows the view box, and the page background with it, to hold `points`.
@@ -334,7 +338,7 @@ fn with_wildcard_labels(svg: String, dto: &MoleculeDto, scale: f64) -> String {
         }
         let width = 8.0 * label.chars().count() as f64;
         let wide = width.max(16.0);
-        let text = label.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+        let text = escape_text(&label);
         drawn.push_str(&format!(
             "  <rect x=\"{:.2}\" y=\"{:.2}\" width=\"{wide:.2}\" height=\"14.00\" fill=\"white\"/>\n  <text x=\"{x:.2}\" y=\"{y:.2}\" font-family=\"sans-serif\" font-size=\"{LABEL_UNITS}\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#000000\">{text}</text>\n",
             x - wide / 2.0,
@@ -345,13 +349,7 @@ fn with_wildcard_labels(svg: String, dto: &MoleculeDto, scale: f64) -> String {
     if points.is_empty() {
         return svg;
     }
-    let mut lines: Vec<String> = svg.lines().map(str::to_string).collect();
-    include_in_view(&mut lines, &points);
-    let svg = lines.join("\n");
-    match svg.rfind("</svg>") {
-        Some(end) => format!("{}{drawn}{}", &svg[..end], &svg[end..]),
-        None => svg,
-    }
+    draw_over(svg, &drawn, &points)
 }
 
 /// Positions of chain ends whose only bond leaves to the right: their
@@ -420,12 +418,11 @@ fn hydrogens_outward(svg: &str, atoms: &[(f64, f64)]) -> String {
         let moved = with_attribute(&moved, "text-anchor", "end");
         lines[i] = moved.replacen(&format!(">{label}<"), &format!(">{text}<"), 1);
         leftmost = leftmost.min(end - 9.0 * label.chars().count() as f64);
-        if i > 0 && lines[i - 1].trim_start().starts_with("<rect") {
-            if let Some(width) = attribute(&lines[i - 1], "width").and_then(|v| v.parse::<f64>().ok())
+        if i > 0 && lines[i - 1].trim_start().starts_with("<rect")
+            && let Some(width) = attribute(&lines[i - 1], "width").and_then(|v| v.parse::<f64>().ok())
             {
                 lines[i - 1] = with_attribute(&lines[i - 1], "x", &format!("{:.2}", end - width));
             }
-        }
     }
     widen_to(&mut lines, leftmost - 2.0);
     lines.join("\n")

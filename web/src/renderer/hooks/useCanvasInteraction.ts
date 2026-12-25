@@ -1,13 +1,15 @@
-import { useCallback, useRef, useMemo, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useCanvasStore } from '../store/canvasStore';
 import { useUIStore } from '../store/uiStore';
 import { useMechanismStore } from '../store/mechanismStore';
-import { Tool, MechanismArrow, MoleculeDto } from '../store/types';
+import { Tool } from '../store/types';
 import { hitTestAtom, hitTestBond, snapRadius } from '../lib/geometry';
 import { calculateArrowPath, distanceToCurve } from '../lib/arrowGeometry';
 import { getStepBoxAtPosition } from '../lib/schemeLayout';
 import { useReactionSchemeStore } from '../store/reactionSchemeStore';
+import { useCanvasKeyboard } from './useCanvasKeyboard';
+import { findClickedArrow, hitTestDrawing } from '../lib/hitTestDrawing';
 import { promptLabel } from '../lib/groups';
 import { parseMolecule } from '../wasm/wasmBridge';
 import { bondKindForTool, clickBond, dragBond, freeBond, placeRing, sproutBond } from '../lib/drawing';
@@ -18,14 +20,6 @@ const DRAG_THRESHOLD = 4;
 export function hasBondDragSource(atomId: number | undefined): atomId is number {
   return atomId !== undefined;
 }
-
-const ELEMENT_NAMES: Record<string, string> = {
-  C: 'Carbon',
-  N: 'Nitrogen',
-  O: 'Oxygen',
-  S: 'Sulfur',
-  P: 'Phosphorus',
-};
 
 export interface CanvasInteractionHandlers {
   onMouseDown: (e: React.MouseEvent<HTMLCanvasElement>) => void;
@@ -87,7 +81,6 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
   const selectAtom = useMoleculeStore((s) => s.selectAtom);
   const selectBond = useMoleculeStore((s) => s.selectBond);
   const selectRegion = useMoleculeStore((s) => s.selectRegion);
-  const translateSelectedAtoms = useMoleculeStore((s) => s.translateSelectedAtoms);
   const deselectAll = useMoleculeStore((s) => s.deselectAll);
   const pushUndo = useMoleculeStore((s) => s.pushUndo);
   const setSelectedAtomIdForInspector = useUIStore((s) => s.setSelectedAtomIdForInspector);
@@ -456,175 +449,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
     setLasso(null);
   }, [setBondDrag]);
 
-  // Keyboard-driven editing (accessibility Phase B2): a mouse click has no
-  // keyboard equivalent, so this is a roving-focus model instead — arrow
-  // keys move which atom is "selected" (reusing the existing shared
-  // `selected` field, so mouse and keyboard users see the same highlight),
-  // Shift+element adds a new atom bonded to it, and Enter starts a
-  // two-step flow to bond it to a second, existing atom. Scoped to the
-  // canvas element's own onKeyDown (not a global window listener like
-  // useKeyboard.ts's shortcuts) so it only fires while the canvas itself
-  // has DOM focus — Tab still moves focus in/out of the canvas normally,
-  // it is deliberately NOT repurposed for atom navigation.
-  const [bondFromAtomId, setBondFromAtomId] = useState<number | null>(null);
-  const [candidateAtomId, setCandidateAtomId] = useState<number | null>(null);
-
-  const sortedAtomIds = useMemo(() => molecule.atoms.map((a) => a.id).sort((a, b) => a - b), [molecule]);
-
-  const describeAtom = useCallback(
-    (id: number): string => {
-      const atom = molecule.atoms.find((a) => a.id === id);
-      if (!atom) return '';
-      const name = ELEMENT_NAMES[atom.element] ?? atom.element;
-      const bondCount = molecule.bonds.filter((b) => b.from === id || b.to === id).length;
-      return `${name}, bonded to ${bondCount} atom${bondCount === 1 ? '' : 's'}`;
-    },
-    [molecule]
-  );
-
-  const onFocus = useCallback(() => {
-    const alreadySelected = molecule.atoms.some((a) => a.selected);
-    if (alreadySelected) return;
-    if (sortedAtomIds.length > 0) {
-      selectAtom(sortedAtomIds[0], false);
-      setSelectedAtomIdForInspector(sortedAtomIds[0]);
-      setSelectedBondIdForInspector(null);
-      setStatus(`Canvas focused. ${describeAtom(sortedAtomIds[0])}.`);
-    } else {
-      setStatus('Canvas focused, empty. Press Shift+C, Shift+N, Shift+O, Shift+S, or Shift+P to add an atom.');
-    }
-  }, [molecule, sortedAtomIds, selectAtom, setSelectedAtomIdForInspector, setSelectedBondIdForInspector, setStatus, describeAtom]);
-
-  const onKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLCanvasElement>) => {
-      const selectedId = molecule.atoms.find((a) => a.selected)?.id ?? null;
-      const isArrow = e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp';
-      const forward = e.key === 'ArrowRight' || e.key === 'ArrowDown';
-
-      // Bond mode: kept out of the shared `selected` field (only the
-      // candidate atom would end up highlighted, losing track of the
-      // anchor atom) — status announcements carry both instead.
-      if (bondFromAtomId !== null) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation(); // don't also trigger the global Escape (deselectAll)
-          setBondFromAtomId(null);
-          setCandidateAtomId(null);
-          setStatus('Bond creation cancelled.');
-          return;
-        }
-        if (isArrow) {
-          e.preventDefault();
-          e.stopPropagation();
-          const others = sortedAtomIds.filter((id) => id !== bondFromAtomId);
-          if (others.length === 0) return;
-          const curIdx = candidateAtomId !== null ? others.indexOf(candidateAtomId) : -1;
-          const nextIdx = curIdx === -1 ? 0 : (curIdx + (forward ? 1 : -1) + others.length) % others.length;
-          const nextId = others[nextIdx];
-          setCandidateAtomId(nextId);
-          setStatus(`Bond target: ${describeAtom(nextId)}. Press 1-4 for bond order, Escape to cancel.`);
-          return;
-        }
-        if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
-          e.preventDefault();
-          e.stopPropagation(); // don't also trigger the global tool-switch for 1-4
-          const fromExists = molecule.atoms.some((a) => a.id === bondFromAtomId);
-          const toAtom = candidateAtomId !== null ? molecule.atoms.find((a) => a.id === candidateAtomId) : undefined;
-          if (fromExists && toAtom) {
-            const alreadyBonded = molecule.bonds.some(
-              (b) =>
-                (b.from === bondFromAtomId && b.to === candidateAtomId) ||
-                (b.from === candidateAtomId && b.to === bondFromAtomId)
-            );
-            if (alreadyBonded) {
-              setStatus('These atoms are already bonded.');
-            } else {
-              pushUndo();
-              addBond(bondFromAtomId, candidateAtomId as number, Number(e.key), 0);
-              setStatus(`Bonded to ${ELEMENT_NAMES[toAtom.element] ?? toAtom.element}.`);
-            }
-          } else {
-            setStatus('Bond creation cancelled — atom no longer exists.');
-          }
-          setBondFromAtomId(null);
-          setCandidateAtomId(null);
-          return;
-        }
-        return;
-      }
-
-      if (e.altKey && isArrow && molecule.atoms.some((atom) => atom.selected)) {
-        e.preventDefault();
-        e.stopPropagation();
-        const distance = e.shiftKey ? 10 : 1;
-        const dx = e.key === 'ArrowRight' ? distance : e.key === 'ArrowLeft' ? -distance : 0;
-        const dy = e.key === 'ArrowDown' ? distance : e.key === 'ArrowUp' ? -distance : 0;
-        pushUndo();
-        translateSelectedAtoms(dx, dy);
-        setStatus(`Moved selected atoms ${distance} unit${distance === 1 ? '' : 's'}.`);
-        return;
-      }
-
-      // Enter: start bond mode from the currently focused atom.
-      // With the pointer on an atom, Enter types its label instead (useKeyboard).
-      if (e.key === 'Enter' && selectedId !== null && useCanvasStore.getState().hoverAtomId === null) {
-        const others = sortedAtomIds.filter((id) => id !== selectedId);
-        if (others.length === 0) {
-          setStatus('No other atoms to bond to.');
-          return;
-        }
-        e.preventDefault();
-        e.stopPropagation();
-        setBondFromAtomId(selectedId);
-        setCandidateAtomId(null);
-        setStatus(`Bond mode from ${describeAtom(selectedId)}. Arrow keys choose a target, 1-4 sets bond order, Escape cancels.`);
-        return;
-      }
-
-      // Roving atom focus.
-      if (isArrow && sortedAtomIds.length > 0) {
-        e.preventDefault();
-        e.stopPropagation();
-        const curIdx = selectedId !== null ? sortedAtomIds.indexOf(selectedId) : -1;
-        const nextIdx = curIdx === -1 ? 0 : (curIdx + (forward ? 1 : -1) + sortedAtomIds.length) % sortedAtomIds.length;
-        const nextId = sortedAtomIds[nextIdx];
-        selectAtom(nextId, false);
-        setSelectedAtomIdForInspector(nextId);
-        setSelectedBondIdForInspector(null);
-        setStatus(describeAtom(nextId));
-        return;
-      }
-
-      // Shift+element: add a new atom, single-bonded to the focused one
-      // (auto-positioned away from its existing bonds). Existing bare
-      // letter-key tool-switching (useKeyboard.ts) is unaffected — its
-      // lookup is case-sensitive on the lowercase key, so it never matches
-      // Shift+letter's uppercase e.key.
-      if (e.shiftKey) {
-        const element = ELEMENT_NAMES[e.key.toUpperCase()] ? e.key.toUpperCase() : null;
-        if (element) {
-          e.preventDefault();
-          e.stopPropagation();
-          pushUndo();
-          if (selectedId !== null) {
-            const added = sproutBond(molecule, selectedId, { order: 1, stereo: 0 }, element);
-            setMolecule(added.molecule);
-            selectAtom(added.atomId, false);
-            setSelectedAtomIdForInspector(added.atomId);
-            setSelectedBondIdForInspector(null);
-            setStatus(`Added ${ELEMENT_NAMES[element]}, bonded to 1 atom.`);
-          } else {
-            const newId = addAtom(element, 0, 0);
-            selectAtom(newId, false);
-            setSelectedAtomIdForInspector(newId);
-            setSelectedBondIdForInspector(null);
-            setStatus(`Added ${ELEMENT_NAMES[element]}.`);
-          }
-        }
-      }
-    },
-    [molecule, sortedAtomIds, bondFromAtomId, candidateAtomId, translateSelectedAtoms, selectAtom, setSelectedAtomIdForInspector, setSelectedBondIdForInspector, addAtom, addBond, setMolecule, pushUndo, setStatus, describeAtom]
-  );
+  const { onKeyDown, onFocus } = useCanvasKeyboard();
 
   return {
     onMouseDown,
@@ -637,44 +462,4 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
     selectionRect,
     lasso,
   };
-}
-
-function hitTestDrawing(
-  molecule: MoleculeDto,
-  x: number,
-  y: number,
-  state: { offset: { x: number; y: number }; zoom: number }
-): string | null {
-  const drawing = molecule.drawing;
-  if (!drawing) return null;
-  const screen = (wx: number, wy: number) => ({ x: wx * state.zoom + state.offset.x, y: wy * state.zoom + state.offset.y });
-  for (const item of drawing.texts) {
-    const p = screen(item.x, item.y);
-    if (Math.hypot(x - p.x, y - p.y) < 18) return item.id;
-  }
-  for (const item of [...drawing.arrows, ...drawing.brackets]) {
-    const a = screen(item.x1, item.y1);
-    const b = screen(item.x2, item.y2);
-    const length2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
-    const t = length2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / length2));
-    if (Math.hypot(x - (a.x + t * (b.x - a.x)), y - (a.y + t * (b.y - a.y))) < 10) return item.id;
-  }
-  return null;
-}
-
-// Helper function to find which arrow is clicked
-function findClickedArrow(
-  screenX: number,
-  screenY: number,
-  arrows: MechanismArrow[],
-  molecule: MoleculeDto,
-  canvasState: { offset: { x: number; y: number }; zoom: number }
-): string | null {
-  for (const arrow of arrows) {
-    const path = calculateArrowPath(molecule, arrow, canvasState);
-    if (path && distanceToCurve(screenX, screenY, path) < 10) {
-      return arrow.id;
-    }
-  }
-  return null;
 }

@@ -6,6 +6,7 @@ import { DATABASE_PROVIDERS, type DatabaseSource, searchDatabase, type DatabaseR
 import * as wasmBridge from '../../wasm/wasmBridge';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
 import { getElectronApi, type ElectronChemSpiderStatus } from '../../electronApi';
+import { panelColors } from '../../lib/theme';
 
 const DEFAULT_CHEMSPIDER_STATUS: ElectronChemSpiderStatus = {
   available: false,
@@ -55,11 +56,7 @@ export function DatabaseSearchPanel() {
     return () => { active = false; };
   }, []);
 
-  const borderColor = theme === 'dark' ? '#3a4a57' : '#e0e0e0';
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
-  const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
-  const inputBg = theme === 'dark' ? '#1e2530' : '#f9f9f9';
-  const accentColor = '#4d8dff';
+  const { borderColor, textColor, labelColor, inputBg, accentColor } = panelColors(theme);
 
   const handleSearch = async () => {
     const provider = source === 'chemspider' ? chemSpiderStatus : DATABASE_PROVIDERS.pubchem;

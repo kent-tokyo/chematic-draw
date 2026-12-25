@@ -5,8 +5,10 @@ import { useMechanismStore } from '../../store/mechanismStore';
 import { useReactionSchemeStore } from '../../store/reactionSchemeStore';
 import { ArrowTypeDialog } from '../modals/ArrowTypeDialog';
 import { useElectronSuggestions } from '../../hooks/useElectronSuggestions';
-import { ArrowSuggestion } from '../../store/types';
 import { MechanismArrow } from '../../store/types';
+import { ViewModeToggle } from './mechanism/ViewModeToggle';
+import { SuggestedFlows } from './mechanism/SuggestedFlows';
+import { ArrowRow } from './mechanism/ArrowRow';
 
 const EMPTY_MECHANISM_ARROWS: MechanismArrow[] = [];
 
@@ -27,7 +29,6 @@ export function MechanismPanel() {
   const currentStepArrows = useReactionSchemeStore((s) => s.scheme?.steps[s.scheme.currentStepIndex]?.arrows ?? EMPTY_MECHANISM_ARROWS);
   const updateCurrentStepArrows = useReactionSchemeStore((s) => s.updateCurrentStepArrows);
   const viewMode = useReactionSchemeStore((s) => s.scheme?.viewMode);
-  const setViewMode = useReactionSchemeStore((s) => s.setViewMode);
 
   useElectronSuggestions();
 
@@ -43,12 +44,10 @@ export function MechanismPanel() {
   const showArrowTypeDialog = pendingSourceAtomId !== null && pendingSinkAtomId !== null;
 
   const isDark = theme === 'dark';
-  const bgColor = isDark ? '#1e1e1e' : '#ffffff';
   const borderColor = isDark ? '#444' : '#ddd';
   const textColor = isDark ? '#d8deea' : '#333';
   const labelColor = isDark ? '#999' : '#666';
   const accentColor = '#4d8dff';
-  const deleteColor = '#d94545';
   const isJapanese = language === 'ja';
 
   const handleStartArrow = () => {
@@ -76,16 +75,6 @@ export function MechanismPanel() {
   const handleLabelChange = (arrowId: string, newLabel: string) => {
     useMechanismStore.getState().updateArrow(arrowId, { label: newLabel });
     if (scheme) updateCurrentStepArrows(currentStepArrows.map((arrow) => arrow.id === arrowId ? { ...arrow, label: newLabel } : arrow));
-  };
-
-  const handleCreateFromSuggestion = (suggestion: ArrowSuggestion) => {
-    // Set both source and sink atoms directly
-    useMechanismStore.getState().setPendingSourceAtomId(suggestion.sourceAtomId);
-    useMechanismStore.getState().setPendingSinkAtomId(suggestion.sinkAtomId);
-  };
-
-  const handleDismissSuggestion = (index: number) => {
-    useMechanismStore.getState().dismissSuggestion(index);
   };
 
   const getAtomLabel = (atomId: number) => {
@@ -121,11 +110,6 @@ export function MechanismPanel() {
     }
   };
 
-  const getArrowTypeLabel = (type: 'forward' | 'retro' | 'resonance'): string => {
-    const labels = { forward: '→', retro: '⇌', resonance: '↔' };
-    return labels[type];
-  };
-
   return (
     <div
       style={{
@@ -138,72 +122,7 @@ export function MechanismPanel() {
       }}
     >
       {/* View Mode Toggle - only show when scheme exists */}
-      {scheme && (
-        <div
-          style={{
-            display: 'flex',
-            gap: '6px',
-            marginBottom: '12px',
-            borderBottom: `1px solid ${borderColor}`,
-            paddingBottom: '12px',
-          }}
-        >
-          <button
-            onClick={() => setViewMode('step')}
-            style={{
-              flex: 1,
-              padding: '6px 8px',
-              backgroundColor: viewMode === 'step' ? accentColor : borderColor,
-              color: viewMode === 'step' ? 'white' : textColor,
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '10px',
-              fontWeight: 'bold',
-              transition: 'background-color 0.2s',
-            }}
-            onMouseEnter={(e) => {
-              if (viewMode !== 'step') {
-                (e.target as HTMLButtonElement).style.backgroundColor = isDark ? '#3a5a7a' : '#d0e8ff';
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (viewMode !== 'step') {
-                (e.target as HTMLButtonElement).style.backgroundColor = borderColor;
-              }
-            }}
-          >
-            {isJapanese ? '📋 ステップごと' : '📋 Step-by-Step'}
-          </button>
-          <button
-            onClick={() => setViewMode('scheme')}
-            style={{
-              flex: 1,
-              padding: '6px 8px',
-              backgroundColor: viewMode === 'scheme' ? accentColor : borderColor,
-              color: viewMode === 'scheme' ? 'white' : textColor,
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '10px',
-              fontWeight: 'bold',
-              transition: 'background-color 0.2s',
-            }}
-            onMouseEnter={(e) => {
-              if (viewMode !== 'scheme') {
-                (e.target as HTMLButtonElement).style.backgroundColor = isDark ? '#3a5a7a' : '#d0e8ff';
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (viewMode !== 'scheme') {
-                (e.target as HTMLButtonElement).style.backgroundColor = borderColor;
-              }
-            }}
-          >
-            {isJapanese ? '📊 反応全体' : '📊 Full Scheme'}
-          </button>
-        </div>
-      )}
+      {scheme && <ViewModeToggle />}
 
       <div style={{ fontSize: '12px', color: labelColor }}>
         {scheme && scheme.steps.length > 0 ? (
@@ -271,109 +190,7 @@ export function MechanismPanel() {
       )}
 
       {/* Suggested Electron Flows Section */}
-      {suggestionsVisible && suggestions.length > 0 && (
-        <div
-          style={{
-            padding: '10px',
-            backgroundColor: isDark ? '#1a3a4a' : '#e3f2fd',
-            border: `1px solid ${isDark ? '#2a5a7a' : '#90caf9'}`,
-            borderRadius: '6px',
-            marginBottom: '12px',
-          }}
-        >
-          <div
-            style={{
-              fontSize: '11px',
-              fontWeight: 'bold',
-              color: isDark ? '#90caf9' : '#1976d2',
-              marginBottom: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-            }}
-          >
-            <span>💡</span> Suggested Electron Flows
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            {suggestions.map((suggestion, index) => {
-              const sourceAtom = molecule.atoms.find((a) => a.id === suggestion.sourceAtomId);
-              const sinkAtom = molecule.atoms.find((a) => a.id === suggestion.sinkAtomId);
-              const confidencePercent = Math.round(suggestion.confidence * 100);
-
-              return (
-                <div
-                  key={index}
-                  style={{
-                    padding: '8px',
-                    backgroundColor: isDark ? '#2a4a5a' : '#ffffff',
-                    border: `1px solid ${isDark ? '#3a6a8a' : '#bbdefb'}`,
-                    borderRadius: '4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontSize: '10px',
-                    gap: '8px',
-                  }}
-                >
-                  <div style={{ flex: 1 }}>
-                    <span style={{ color: textColor, fontWeight: '500' }}>
-                      {sourceAtom?.element || '?'} → {sinkAtom?.element || '?'}
-                    </span>
-                    <div
-                      style={{
-                        fontSize: '9px',
-                        color: labelColor,
-                        marginTop: '2px',
-                      }}
-                    >
-                      {isJapanese ? '信頼度' : 'Confidence'}: {confidencePercent}%
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '4px' }}>
-                    <button
-                      onClick={() => handleCreateFromSuggestion(suggestion)}
-                      style={{
-                        padding: '3px 8px',
-                        backgroundColor: '#4CAF50',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '2px',
-                        cursor: 'pointer',
-                        fontSize: '9px',
-                        fontWeight: 'bold',
-                        whiteSpace: 'nowrap',
-                      }}
-                      onMouseEnter={(e) => {
-                        (e.target as HTMLButtonElement).style.backgroundColor = '#45a049';
-                      }}
-                      onMouseLeave={(e) => {
-                        (e.target as HTMLButtonElement).style.backgroundColor = '#4CAF50';
-                      }}
-                    >
-                      {isJapanese ? '作成' : 'Create'}
-                    </button>
-                    <button
-                      onClick={() => handleDismissSuggestion(index)}
-                      style={{
-                        padding: '3px 6px',
-                        backgroundColor: isDark ? '#444' : '#ddd',
-                        color: textColor,
-                        border: 'none',
-                        borderRadius: '2px',
-                        cursor: 'pointer',
-                        fontSize: '9px',
-                      }}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {suggestionsVisible && suggestions.length > 0 && <SuggestedFlows suggestions={suggestions} />}
 
       {/* Arrow List Header */}
       <div style={{ fontSize: '11px', fontWeight: 'bold', color: textColor, marginTop: '8px' }}>
@@ -411,121 +228,18 @@ export function MechanismPanel() {
             {isJapanese ? '矢印はまだありません' : 'No arrows yet'}
           </div>
         ) : (
-          mechanismArrows.map((arrow) => {
-            const isSelected = selectedArrowId === arrow.id;
-
-            return (
-              <div
-                key={arrow.id}
-                style={{
-                  padding: '8px',
-                  border: `1px solid ${isSelected ? accentColor : borderColor}`,
-                  borderRadius: '4px',
-                  backgroundColor: isDark ? '#2f3a47' : '#f9f9f9',
-                  cursor: 'pointer',
-                }}
-              >
-                {/* Main arrow row - clickable to select */}
-                <div
-                  onClick={() => setSelectedArrowIdLocal(isSelected ? null : arrow.id)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontSize: '11px',
-                    color: textColor,
-                    transition: 'background-color 0.2s',
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLDivElement).style.backgroundColor = isDark ? '#3a4f62' : '#f0f0f0';
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLDivElement).style.backgroundColor = 'transparent';
-                  }}
-                >
-                  <span>
-                    {getAtomLabel(arrow.sourceAtomId)} {getArrowTypeLabel(arrow.type)} {getAtomLabel(arrow.sinkAtomId)}
-                  </span>
-                  <div style={{ display: 'flex', gap: '4px' }}>
-                    <select
-                      value={arrow.type}
-                      onChange={(e) => {
-                        handleChangeArrowType(arrow.id, e.target.value as any);
-                        e.stopPropagation();
-                      }}
-                      style={{
-                        padding: '2px 4px',
-                        fontSize: '9px',
-                        border: `1px solid ${borderColor}`,
-                        borderRadius: '2px',
-                        backgroundColor: bgColor,
-                        color: textColor,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <option value="forward">→</option>
-                      <option value="retro">⇌</option>
-                      <option value="resonance">↔</option>
-                    </select>
-                    <button
-                      onClick={(e) => {
-                        handleRemoveArrow(arrow.id);
-                        e.stopPropagation();
-                      }}
-                      style={{
-                        padding: '2px 6px',
-                        backgroundColor: deleteColor,
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '2px',
-                        cursor: 'pointer',
-                        fontSize: '9px',
-                        fontWeight: 'bold',
-                      }}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-
-                {/* Expanded details when selected */}
-                {isSelected && (
-                  <div
-                    style={{
-                      marginTop: '8px',
-                      paddingTop: '8px',
-                      borderTop: `1px solid ${borderColor}`,
-                    }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div style={{ fontSize: '10px', color: labelColor, marginBottom: '6px', fontWeight: 'bold' }}>
-                      {isJapanese ? 'ラベル（任意）：' : 'Label (optional):'}
-                    </div>
-                    <input
-                      type="text"
-                      value={arrow.label || ''}
-                      onChange={(e) => handleLabelChange(arrow.id, e.target.value)}
-                      placeholder="e.g., H3C+, OH−, H2O"
-                      style={{
-                        width: '100%',
-                        padding: '4px 6px',
-                        fontSize: '11px',
-                        border: `1px solid ${borderColor}`,
-                        borderRadius: '2px',
-                        backgroundColor: bgColor,
-                        color: textColor,
-                        boxSizing: 'border-box',
-                        marginBottom: '6px',
-                      }}
-                    />
-                    <div style={{ fontSize: '9px', color: labelColor, fontStyle: 'italic' }}>
-                      {isJapanese ? '図中の矢印に表示されます' : 'Appears on arrow in diagram'}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })
+          mechanismArrows.map((arrow) => (
+            <ArrowRow
+              key={arrow.id}
+              arrow={arrow}
+              isSelected={selectedArrowId === arrow.id}
+              atomLabel={getAtomLabel}
+              onToggle={() => setSelectedArrowIdLocal(selectedArrowId === arrow.id ? null : arrow.id)}
+              onChangeType={(type) => handleChangeArrowType(arrow.id, type)}
+              onRemove={() => handleRemoveArrow(arrow.id)}
+              onChangeLabel={(label) => handleLabelChange(arrow.id, label)}
+            />
+          ))
         )}
       </div>
 

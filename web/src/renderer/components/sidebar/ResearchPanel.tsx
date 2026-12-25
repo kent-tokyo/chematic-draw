@@ -6,6 +6,7 @@ import { copyText } from '../../lib/clipboard';
 import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { nameOmitsStereo } from '../../lib/nameStereo';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
+import { panelColors } from '../../lib/theme';
 
 type ResearchState = { sourceKey: string } & (
   | { status: 'idle' | 'loading' }
@@ -62,8 +63,7 @@ export function ResearchPanel() {
   const inchikey = visibleState.status === 'success' ? visibleState.inchikey : '';
   const identifierError = visibleState.status === 'success' ? visibleState.identifierError : undefined;
 
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
-  const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
+  const { textColor, labelColor } = panelColors(theme);
   const bgColor = theme === 'dark' ? '#2f3a47' : '#f3f5f8';
 
   const lipinski = {

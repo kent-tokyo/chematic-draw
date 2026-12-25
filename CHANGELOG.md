@@ -37,6 +37,10 @@ record remains available through the Git log and release tags.
 - Naming and name reading moved out of the chemistry WASM into the file loaded
   only when a name is asked for, so the first load does not grow. Offline, names
   work once that file has been loaded.
+- Copy, cut and paste from the application menu now behave like the keyboard
+  shortcuts: copying puts both the picture and SMILES on the clipboard, and
+  pasting back restores the structure as it was and fits it in view. Keyboard
+  messages for these commands follow the Japanese language setting.
 
 ## 2.21.0 — 2026-12-25
 

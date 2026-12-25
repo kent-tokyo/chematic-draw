@@ -5,6 +5,7 @@ import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
 import type { MoleculeDto } from '../../store/types';
 import { useCanvasStore } from '../../store/canvasStore';
 import { mergeTemplateIntoMolecule } from '../../lib/templateMerge';
+import { panelColors } from '../../lib/theme';
 
 type TemplateCategory = 'aromatic' | 'alicyclic' | 'heterocycle' | 'functional-group' | 'protecting-group' | 'fragment';
 
@@ -128,9 +129,7 @@ export function TemplatesPanel() {
     e.dataTransfer!.setData('application/x-template-name', name);
   };
 
-  const bgColor = theme === 'dark' ? '#2f3a47' : '#ffffff';
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
-  const borderColor = theme === 'dark' ? '#3a4a57' : '#e0e0e0';
+  const { bgColor, textColor, borderColor } = panelColors(theme);
   const hoverBg = theme === 'dark' ? '#3a4a57' : '#f0f0f0';
 
   const search = searchTerm.toLowerCase();
