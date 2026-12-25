@@ -236,22 +236,21 @@ describe('Viewer3DPanel', () => {
       format: 'CIF', cell: [[4, 0, 0], [0, 4, 0], [0, 0, 4]],
       atoms: [{ element: 'Na', x: 0, y: 0, z: 0, radius: 1.66 }, { element: 'Cl', x: 2, y: 2, z: 2, radius: 1.02 }],
     });
-    const context = new Proxy({}, { get: () => jest.fn(), set: () => true });
+    const arc = jest.fn();
+    const context = new Proxy({}, { get: (_target, name) => (name === 'arc' ? arc : jest.fn()), set: () => true });
     const getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D);
     render(<Viewer3DPanel />);
     fireEvent.change(screen.getByTestId('viewer-3d-file'), { target: { files: [] } });
     fireEvent.change(screen.getByTestId('viewer-3d-file'), { target: { files: [file('salt.cif')] } });
     expect(await screen.findByTestId('viewer-3d-opened')).toHaveTextContent('salt.cif: CIF, 2 atoms (unit cell)');
-    // Shift-click every spot twice: an atom under it is picked, then dropped again.
+    // The last circle drawn is the atom on top: shift-click picks it, then drops it.
     const canvas = screen.getByTestId('viewer-3d-canvas') as HTMLCanvasElement;
     canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600 }) as DOMRect;
-    for (let x = 10; x < 800; x += 20) {
-      for (let y = 10; y < 600; y += 20) {
-        fireEvent.mouseDown(canvas, { clientX: x, clientY: y });
-        fireEvent.mouseUp(canvas, { clientX: x, clientY: y });
-        fireEvent.click(canvas, { clientX: x, clientY: y, shiftKey: true });
-        fireEvent.click(canvas, { clientX: x, clientY: y, shiftKey: true });
-      }
+    const [clientX, clientY] = arc.mock.calls[arc.mock.calls.length - 1];
+    for (let click = 0; click < 2; click++) {
+      fireEvent.mouseDown(canvas, { clientX, clientY });
+      fireEvent.mouseUp(canvas, { clientX, clientY });
+      fireEvent.click(canvas, { clientX, clientY, shiftKey: true });
     }
     fireEvent.click(screen.getByText('Export XYZ'));
     fireEvent.click(screen.getByText('Close'));
