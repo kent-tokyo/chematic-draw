@@ -16,7 +16,7 @@ function offlinePlugin() {
     enforce: 'post',
     generateBundle(_options, bundle) {
       // The PDF converter and fonts are large; they are cached when first used.
-      const files = Object.keys(bundle).filter((name) => !/\.(?:ttf|map)$|pdf_wasm_bg|names_wasm_bg/.test(name)).sort();
+      const files = Object.keys(bundle).filter((name) => !/\.(?:ttf|map)$|pdf_wasm_bg|names(?:_cjk|_en)?(?:_wasm)?_bg/.test(name)).sort();
       const pages = files.filter((name) => name.endsWith('index.html'));
       const urls = [...pages.map((name) => `./${name.slice(0, -'index.html'.length)}`), ...files];
       const version = createHash('sha256');

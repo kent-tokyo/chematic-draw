@@ -1,0 +1,19 @@
+[package]
+name = "dict-wasm"
+version = "2.24.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "One offline compound-name table, built once per language set so that only the needed one is downloaded"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+cjk = ["chematic-resolver/cjk-names"]
+en = ["chematic-resolver/en-names"]
+
+[dependencies]
+chematic-resolver = { workspace = true }
+serde_json = { workspace = true }
+wasm-bindgen = "0.2"

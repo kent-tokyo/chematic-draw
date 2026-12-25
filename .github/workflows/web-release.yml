@@ -44,6 +44,8 @@ jobs:
             web/src/renderer/wasm/pkg-node
             web/src/renderer/wasm/pdf-node
             web/src/renderer/wasm/names-node
+            web/src/renderer/wasm/names-cjk-node
+            web/src/renderer/wasm/names-en-node
           key: wasm-node-${{ runner.os }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'crates/**', 'web/package.json') }}
       - if: steps.wasm-web.outputs.cache-hit != 'true' || steps.wasm-node.outputs.cache-hit != 'true'
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master

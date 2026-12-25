@@ -1,16 +1,8 @@
-//! Compound names, offline and loaded only when needed: names to structures
-//! (Wikidata tables, CC0, and chematic's naming rules) and structures to IUPAC
-//! names. Naming pulls in the name reader, which is why it lives here.
+//! Naming, offline and loaded only when needed: English names to structures by
+//! chematic's naming rules, and structures to IUPAC names. The name tables are
+//! in `dict-wasm`.
 
-use chematic_resolver::Dictionary;
 use wasm_bindgen::prelude::*;
-
-/// Structures recorded under `name`, as a JSON array of SMILES. Several
-/// entries mean the name is ambiguous; an empty array means it is unknown.
-#[wasm_bindgen]
-pub fn lookup_name(name: &str) -> String {
-    serde_json::Value::from(structures(name)).to_string()
-}
 
 /// SMILES for an English chemical name read by its rules (no table), or an
 /// empty string when it cannot be read. It never guesses.
@@ -42,26 +34,9 @@ pub fn smiles_to_name(smiles: &str) -> String {
         .unwrap_or_default()
 }
 
-fn structures(name: &str) -> Vec<String> {
-    let mut entries = Dictionary::cjk().lookup(name);
-    // The English table (trivial names included) is Latin script only.
-    if entries.is_empty() && name.is_ascii() {
-        entries = Dictionary::english().lookup(name);
-    }
-    let mut found: Vec<String> = Vec::new();
-    for entry in entries {
-        if let Some(smiles) = entry.smiles.first()
-            && !found.contains(smiles)
-        {
-            found.push(smiles.clone());
-        }
-    }
-    found
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{english_name_to_smiles, smiles_to_name, structures};
+    use super::{english_name_to_smiles, smiles_to_name};
 
     #[test]
     fn reads_an_english_name_by_its_rules() {
@@ -74,13 +49,5 @@ mod tests {
         assert_eq!(smiles_to_name("C[C@@H](O)CC"), "(R)-butan-2-ol");
         // The other centre is open: "(R)-" would not say which one it means.
         assert!(!smiles_to_name("C[C@@H](O)C(N)CC").starts_with('('));
-    }
-
-    #[test]
-    fn finds_a_japanese_name_and_rejects_an_unknown_one() {
-        assert_eq!(structures("アスピリン").len(), 1);
-        assert!(structures("存在しない化合物").is_empty());
-        assert_eq!(structures("Aspirin").len(), 1);
-        assert_eq!(structures("caffeine").len(), 1);
     }
 }
