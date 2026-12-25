@@ -40,6 +40,8 @@ module.exports = {
   collectCoverageFrom: [
     'web/src/renderer/wasm/wasmBridge.ts',
     'web/src/renderer/components/sidebar/Viewer3DPanel.tsx',
+    'web/src/renderer/hooks/useCoords3d.ts',
+    'web/src/renderer/lib/viewer3dDraw.ts',
   ],
   coverageThreshold: {
     [path.resolve(__dirname, '../web/src/renderer/wasm/wasmBridge.ts')]: {
@@ -53,6 +55,18 @@ module.exports = {
       functions: 94,
       lines: 87,
       statements: 85,
+    },
+    [path.resolve(__dirname, '../web/src/renderer/hooks/useCoords3d.ts')]: {
+      branches: 50,
+      functions: 75,
+      lines: 80,
+      statements: 80,
+    },
+    [path.resolve(__dirname, '../web/src/renderer/lib/viewer3dDraw.ts')]: {
+      branches: 60,
+      functions: 90,
+      lines: 90,
+      statements: 90,
     },
   },
 };

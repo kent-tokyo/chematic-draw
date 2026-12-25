@@ -2,6 +2,23 @@ import type { NucleicAcidDefinition, QueryDocument } from './queryDocument';
 import { validateQueryDocument } from './queryDocument';
 import type { MoleculeDto } from '../store/types';
 
+/** The query's Markush groups as the semantic expander takes them. */
+export function semanticMarkushModel(document: QueryDocument, molecule: MoleculeDto) {
+  return {
+    schema: 'chematic.semantic.v1' as const,
+    atom_ids: molecule.atoms.map((atom) => String(atom.id)),
+    bond_ids: molecule.bonds.map((bond) => String(bond.id)),
+    r_groups: (document.markush ?? []).map((definition) => ({
+      id: definition.id,
+      attachment_atoms: definition.attachmentAtomIds.map((id) => String(id)),
+      alternatives: definition.allowedSubstituentSmarts,
+      selected_alternative: null as number | null,
+    })),
+    polymer_units: [],
+    extensions: {},
+  };
+}
+
 export type MarkushSelection = { definitionId: string; substituentSmarts: string };
 
 function assertValid(document: QueryDocument): void {

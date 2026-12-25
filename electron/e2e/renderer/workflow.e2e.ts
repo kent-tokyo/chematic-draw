@@ -17,14 +17,14 @@ test.describe('Complete Workflows', () => {
     await viewer3dTab.click();
 
     // Step 3: Generate 3D coordinates
-    const generateButton = page.locator('button:has-text("3D 生成")');
+    const generateButton = page.locator('button:has-text("Generate 3D")');
     await generateButton.click();
 
     // Wait for generation to complete
     await page.waitForTimeout(2000);
 
     // Step 4: Export to XYZ (in real test, would download file)
-    const exportButton = page.locator('button:has-text("XYZ エクスポート")');
+    const exportButton = page.locator('button:has-text("Export XYZ")');
     // After generation, button should be enabled
     // await expect(exportButton).toBeEnabled();
 
@@ -117,7 +117,7 @@ test.describe('Complete Workflows', () => {
     await expect(page.getByTestId('sidebar-panel-3d')).toBeVisible();
 
     // Verify 3D panel is visible
-    const generateButton = page.locator('button:has-text("3D 生成")');
+    const generateButton = page.locator('button:has-text("Generate 3D")');
     await expect(generateButton).toBeVisible();
   });
 
