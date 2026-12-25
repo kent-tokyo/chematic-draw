@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { panelColors } from '../../lib/theme';
 
 interface ElementPickerProps {
   currentElement: string;
@@ -19,8 +20,7 @@ export function ElementPicker({ currentElement, onSelect, theme }: ElementPicker
     el.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const bgColor = theme === 'dark' ? '#2f3a47' : '#ffffff';
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
+  const { bgColor, textColor } = panelColors(theme);
   const borderColor = theme === 'dark' ? '#3a4a57' : '#d0d0d0';
   const hoverBg = theme === 'dark' ? '#3a4a57' : '#f0f0f0';
   const activeBg = '#4d8dff';

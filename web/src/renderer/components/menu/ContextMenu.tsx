@@ -6,6 +6,7 @@ import * as wasmBridge from '../../wasm/wasmBridge';
 import { standardizeInWorker } from '../../lib/standardizeInWorker';
 import { BOND_STEREO } from '../../../../../packages/chematic-contract/src/index';
 import { alignSelectedAtoms, rotateSelectedAtoms } from '../../lib/selectionTransforms';
+import { panelColors } from '../../lib/theme';
 
 export function ContextMenu() {
   const theme = useUIStore((s) => s.theme);
@@ -64,10 +65,8 @@ export function ContextMenu() {
 
   if (!contextMenu?.visible) return null;
 
-  const bgColor = theme === 'dark' ? '#2f3a47' : '#ffffff';
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
+  const { bgColor, textColor, borderColor } = panelColors(theme);
   const hoverBg = theme === 'dark' ? '#3a4a57' : '#f0f0f0';
-  const borderColor = theme === 'dark' ? '#3a4a57' : '#e0e0e0';
 
   const menuItems: Array<{ label: string; action: () => boolean | void }> = [];
 

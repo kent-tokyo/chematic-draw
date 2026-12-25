@@ -111,14 +111,12 @@ pub fn invert_stereocenter(mol_json: &JsValue, atom_id: u32) -> Result<JsValue, 
         .bonds
         .iter()
         .find(|bond| bond.stereo != 0 && (bond.from == atom_id || bond.to == atom_id))
-    {
-        if let Some(result_bond) = result.bonds.iter_mut().find(|bond| {
+        && let Some(result_bond) = result.bonds.iter_mut().find(|bond| {
             (bond.from == source_bond.from && bond.to == source_bond.to)
                 || (bond.from == source_bond.to && bond.to == source_bond.from)
         }) {
             result_bond.stereo = if source_bond.stereo == 1 { 2 } else { 1 };
         }
-    }
 
     to_js(&result)
 }

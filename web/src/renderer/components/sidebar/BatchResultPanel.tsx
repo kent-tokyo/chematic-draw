@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { BatchResultSummary, useUIStore } from '../../store/uiStore';
+import { panelColors } from '../../lib/theme';
 
 interface BatchResultPanelProps {
   results: BatchResultSummary[];
@@ -13,9 +14,7 @@ export function BatchResultPanel({ results, onRetry }: BatchResultPanelProps) {
   const [itemFilter, setItemFilter] = useState<'all' | 'succeeded' | 'failed' | 'skipped' | 'cancelled'>('all');
   const [retrying, setRetrying] = useState(false);
 
-  const borderColor = theme === 'dark' ? '#3a4a57' : '#e0e0e0';
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
-  const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
+  const { borderColor, textColor, labelColor } = panelColors(theme);
   const inputBg = theme === 'dark' ? '#1e2530' : '#ffffff';
   const successColor = '#4caf50';
   const errorColor = '#d94545';

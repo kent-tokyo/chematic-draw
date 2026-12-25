@@ -5,22 +5,13 @@ use crate::dto::{Atom3dDto, Coords3dDto, MoleculeDto};
 use crate::js::{from_js, to_js};
 use crate::molecule_conversion::dto_to_chem;
 
-/// Generate initial 3D coordinates for a molecule using distance geometry.
-#[wasm_bindgen]
-pub fn generate_3d_coords(mol_json: &JsValue) -> Result<JsValue, JsValue> {
-    use chematic::core::AtomIdx;
-    use chematic::threed;
-
-    let dto: MoleculeDto = from_js(mol_json)?;
-
-    let chem_mol = dto_to_chem(&dto)?;
-    let coords3d = threed::generate_coords(&chem_mol);
-
-    let atoms = chem_mol
+/// The molecule's atoms at their positions in `coords`.
+fn positioned(mol: &chematic::core::Molecule, coords: &chematic::threed::Coords3D) -> Coords3dDto {
+    let atoms = mol
         .atoms()
         .enumerate()
         .map(|(i, (_, atom))| {
-            let pt = coords3d.get(AtomIdx(i as u32));
+            let pt = coords.get(chematic::core::AtomIdx(i as u32));
             Atom3dDto {
                 id: i as u32,
                 element: atom.element.symbol().to_string(),
@@ -30,9 +21,20 @@ pub fn generate_3d_coords(mol_json: &JsValue) -> Result<JsValue, JsValue> {
             }
         })
         .collect();
+    Coords3dDto { atoms }
+}
 
-    serde_wasm_bindgen::to_value(&Coords3dDto { atoms })
-        .map_err(|e| JsValue::from_str(&format!("Serialization error: {e}")))
+/// Generate initial 3D coordinates for a molecule using distance geometry.
+#[wasm_bindgen]
+pub fn generate_3d_coords(mol_json: &JsValue) -> Result<JsValue, JsValue> {
+    use chematic::threed;
+
+    let dto: MoleculeDto = from_js(mol_json)?;
+
+    let chem_mol = dto_to_chem(&dto)?;
+    let coords3d = threed::generate_coords(&chem_mol);
+
+    to_js(&positioned(&chem_mol, &coords3d))
 }
 
 /// Optimize 3D coordinates using UFF force field.
@@ -64,51 +66,18 @@ pub fn minimize_3d_uff(mol_json: &JsValue, coords_json: &JsValue) -> Result<JsVa
     // Minimize
     let minimized = threed::minimize_uff(&chem_mol, coords);
 
-    let atoms = chem_mol
-        .atoms()
-        .enumerate()
-        .map(|(i, (_, atom))| {
-            let pt = minimized.get(AtomIdx(i as u32));
-            Atom3dDto {
-                id: i as u32,
-                element: atom.element.symbol().to_string(),
-                x: pt.x,
-                y: pt.y,
-                z: pt.z,
-            }
-        })
-        .collect();
-
-    serde_wasm_bindgen::to_value(&Coords3dDto { atoms })
-        .map_err(|e| JsValue::from_str(&format!("Serialization error: {e}")))
+    to_js(&positioned(&chem_mol, &minimized))
 }
 
 /// Parse XYZ format coordinates.
 #[wasm_bindgen]
 pub fn parse_xyz_format(text: &str) -> Result<JsValue, JsValue> {
-    use chematic::core::AtomIdx;
     use chematic::threed;
 
     let (mol, coords) = threed::parse_xyz(text)
         .map_err(|e| JsValue::from_str(&format!("XYZ parse failed: {e}")))?;
 
-    let atoms = mol
-        .atoms()
-        .enumerate()
-        .map(|(i, (_, atom))| {
-            let pt = coords.get(AtomIdx(i as u32));
-            Atom3dDto {
-                id: i as u32,
-                element: atom.element.symbol().to_string(),
-                x: pt.x,
-                y: pt.y,
-                z: pt.z,
-            }
-        })
-        .collect();
-
-    serde_wasm_bindgen::to_value(&Coords3dDto { atoms })
-        .map_err(|e| JsValue::from_str(&format!("Serialization error: {e}")))
+    to_js(&positioned(&mol, &coords))
 }
 
 /// Parse PDB format file.

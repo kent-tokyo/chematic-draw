@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useUIStore } from '../../store/uiStore';
 import { useMoleculeStore } from '../../store/moleculeStore';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { panelColors } from '../../lib/theme';
 
 export function UndoTimelineModal() {
   const theme = useUIStore((s) => s.theme);
@@ -49,9 +50,7 @@ export function UndoTimelineModal() {
     })),
   ];
 
-  const bgColor = theme === 'dark' ? '#2f3a47' : '#ffffff';
-  const borderColor = theme === 'dark' ? '#3a4a57' : '#e0e0e0';
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
+  const { bgColor, borderColor, textColor } = panelColors(theme);
   const activeBg = '#4d8dff';
   const hoverBg = theme === 'dark' ? '#3a4a57' : '#f0f0f0';
 

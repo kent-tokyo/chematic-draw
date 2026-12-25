@@ -19,6 +19,10 @@ record remains available through the Git log and release tags.
   and is downloaded while the app's script is still loading.
 - CI installs the released wasm-pack binary, and the unit test job no longer
   runs the size optimiser on a build that it does not ship.
+- Copy, cut and paste from the application menu now behave like the keyboard
+  shortcuts: copying puts both the picture and SMILES on the clipboard, and
+  pasting back restores the structure as it was and fits it in view. Keyboard
+  messages for these commands follow the Japanese language setting.
 
 ## 2.21.0 — 2026-12-25
 

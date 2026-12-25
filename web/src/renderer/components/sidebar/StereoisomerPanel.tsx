@@ -3,6 +3,7 @@ import { useUIStore } from '../../store/uiStore';
 import { useMoleculeStore } from '../../store/moleculeStore';
 import { assignCipDescriptors, enumerateStereoisomers, StereoisomerResult, StereoAssignmentDto } from '../../lib/advancedFeatures';
 import * as wasmBridge from '../../wasm/wasmBridge';
+import { panelColors } from '../../lib/theme';
 
 export function StereoisomerPanel() {
   const theme = useUIStore((s) => s.theme);
@@ -18,11 +19,7 @@ export function StereoisomerPanel() {
   const [loading, setLoading] = useState(false);
   const [assignments, setAssignments] = useState<StereoAssignmentDto[] | null>(null);
 
-  const borderColor = theme === 'dark' ? '#3a4a57' : '#e0e0e0';
-  const textColor = theme === 'dark' ? '#d8deea' : '#1d2430';
-  const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
-  const inputBg = theme === 'dark' ? '#1e2530' : '#f9f9f9';
-  const accentColor = '#4d8dff';
+  const { borderColor, textColor, labelColor, inputBg, accentColor } = panelColors(theme);
 
   const handleEnumerate = async () => {
     try {
