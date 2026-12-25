@@ -7,6 +7,7 @@ record remains available through the Git log and release tags.
 
 ### Fixed
 
+- The 3D panel and the arrow type dialog now follow the language setting.
 - Substructure search, reactions, similarity and fingerprints treat a benzene
   ring drawn with single and double bonds as aromatic; `c1ccccc1` found none of
   649 such molecules before. Search results select the right atoms after edits.

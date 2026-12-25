@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { useCompactToolbar } from '../hooks/useCompactToolbar';
+import React from 'react';
 import { Tool } from '../store/types';
 import { useUIStore } from '../store/uiStore';
 import { displayShortcut } from '../lib/shortcuts';
@@ -232,13 +233,7 @@ export function GeneralToolbar({
   const tr = (english: string, japanese: string, chinese: string) => translate(language, english, japanese, chinese);
   const shortcutBindings = useUIStore((s) => s.shortcutBindings);
   const selectionDisabled = selectedAtomCount < 2;
-  const [compactToolbar, setCompactToolbar] = useState(() => window.matchMedia('(max-width: 900px)').matches);
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 900px)');
-    const update = () => setCompactToolbar(query.matches);
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
+  const compactToolbar = useCompactToolbar();
 
   return (
     <div

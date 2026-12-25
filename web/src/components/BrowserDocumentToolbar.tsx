@@ -1,14 +1,15 @@
+import { useCompactToolbar } from '../renderer/hooks/useCompactToolbar';
 import { withAtomNotes } from '../renderer/lib/figureNotes';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { MoleculeDto } from '../renderer/store/types';
-import { moleculeFingerprint } from '../renderer/lib/moleculeKey';
 import { writeKet } from '../renderer/lib/ket';
 import { moleculeForClipboard, parsePastedContent } from '../renderer/lib/clipboard';
 import { NameMenu } from './NameMenu';
-import { createSessionBundle, serializeSessionBundle, parseSessionBundle } from '../renderer/lib/sessionBundle';
 import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
 import * as wasmBridge from '../renderer/wasm/wasmBridge';
+import { MoleculeDto } from '../renderer/store/types';
 import { browserDocumentHost } from '../lib/documentHost';
+import { documentFingerprint, parseBrowserSession, serializeBrowserSession } from '../lib/browserSession';
+import { useBrowserRecovery } from './useBrowserRecovery';
 import { confirmBrowserExport } from '../lib/confirmExport';
 import { confirmStructureImport } from '../lib/confirmImport';
 import { readStructureFile } from '../lib/readStructureFile';
@@ -17,11 +18,7 @@ import { exportCdxml } from '../renderer/lib/cdxmlExport';
 import { svgToPngBytes } from '../renderer/lib/svgToPng';
 import { figurePdf } from '../renderer/lib/figurePdf';
 import { useUIStore } from '../renderer/store/uiStore';
-import { exportSchemeAsJSON, importSchemeFromJSON } from '../renderer/lib/schemeExport';
 import { useReactionSchemeStore } from '../renderer/store/reactionSchemeStore';
-import type { ReactionSchemeContext } from '../renderer/store/types';
-
-const MAX_RECOVERY_TEXT_LENGTH = 10_000_000;
 
 interface BrowserDocumentToolbarProps {
   molecule: MoleculeDto;
@@ -29,44 +26,6 @@ interface BrowserDocumentToolbarProps {
   onMoleculeLoaded: (molecule: MoleculeDto, fileName?: string) => void;
   onNew: () => void;
   onStatus: (message: string) => void;
-}
-
-function documentFingerprint(molecule: MoleculeDto, scheme: ReactionSchemeContext | null): string {
-  const authoredScheme = scheme && (scheme.title || scheme.description || scheme.steps.length > 0) ? scheme : null;
-  // Joined by hand: stringifying the molecule text again would escape all of it on every drag frame.
-  return `[${moleculeFingerprint(molecule)},${JSON.stringify(authoredScheme)}]`;
-}
-
-function serializeBrowserSession(molecule: MoleculeDto, scheme: ReactionSchemeContext | null): string {
-  const bundle = {
-    schema: 'chematic-draw/browser-session',
-    schema_version: 1,
-    session: JSON.parse(serializeSessionBundle(molecule, null)),
-    reaction_document: scheme ? JSON.parse(exportSchemeAsJSON(scheme, null, null, null)) : null,
-  };
-  const text = `${JSON.stringify(bundle, null, 2)}\n`;
-  parseBrowserSession(text);
-  return text;
-}
-
-function parseBrowserSession(text: string): { molecule: MoleculeDto; scheme: ReactionSchemeContext | null; desktopRecovery: boolean } {
-  if (text.length > MAX_RECOVERY_TEXT_LENGTH) throw new Error('Session bundle is too large.');
-  const bundle = JSON.parse(text);
-  if (bundle && typeof bundle === 'object' && !Array.isArray(bundle) && bundle.schema === undefined && bundle.molecule !== undefined) {
-    if (bundle.filePath !== undefined && bundle.filePath !== null && (typeof bundle.filePath !== 'string' || bundle.filePath.length > 4096)) {
-      throw new Error('Invalid desktop recovery file path.');
-    }
-    return { molecule: createSessionBundle(bundle.molecule, null).document.molecule, scheme: null, desktopRecovery: true };
-  }
-  if (bundle?.schema !== 'chematic-draw/browser-session') {
-    return { molecule: parseSessionBundle(text).document.molecule, scheme: null, desktopRecovery: false };
-  }
-  if (bundle.schema_version !== 1) throw new Error('Unsupported browser session version.');
-  const molecule = parseSessionBundle(JSON.stringify(bundle.session)).document.molecule;
-  if (bundle.reaction_document === null) return { molecule, scheme: null, desktopRecovery: false };
-  const scheme = importSchemeFromJSON(JSON.stringify(bundle.reaction_document));
-  if (!scheme) throw new Error('Invalid reaction document in session bundle.');
-  return { molecule, scheme, desktopRecovery: false };
 }
 
 export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, onNew, onStatus }: BrowserDocumentToolbarProps) {
@@ -85,22 +44,12 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
   const initialFingerprint = useRef(fingerprint);
   useLayoutEffect(() => { currentFingerprint.current = fingerprint; }, [fingerprint]);
   const [savedFingerprint, setSavedFingerprint] = useState(() => fingerprint);
-  const [recoveryReady, setRecoveryReady] = useState(false);
   const isDirty = savedFingerprint !== fingerprint;
   const ja = language === 'ja';
-  const reportRecoveryFailure = useCallback(() => onStatus(ja
-    ? '自動復旧データを保存できません。セッションを保存してください。'
-    : 'Automatic recovery could not update browser storage. Save your session.'), [ja, onStatus]);
-  const clearRecoverySafely = useCallback(() => {
-    void browserDocumentHost.clearRecovery().catch(reportRecoveryFailure);
-  }, [reportRecoveryFailure]);
-  const [compactToolbar, setCompactToolbar] = useState(() => window.matchMedia('(max-width: 900px)').matches);
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 900px)');
-    const update = () => setCompactToolbar(query.matches);
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
+  const compactToolbar = useCompactToolbar();
+  const { recoveryReady, clearRecoverySafely } = useBrowserRecovery({
+    molecule, scheme, isDirty, ja, currentFingerprint, initialFingerprint, onMoleculeLoaded, onStatus, loadScheme, clearScheme,
+  });
 
   useEffect(() => {
     const warnBeforeLeave = (event: BeforeUnloadEvent) => {
@@ -111,75 +60,6 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     window.addEventListener('beforeunload', warnBeforeLeave);
     return () => window.removeEventListener('beforeunload', warnBeforeLeave);
   }, [isDirty]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const raw = await browserDocumentHost.readRecovery();
-        if (raw) {
-          const recovered = parseBrowserSession(raw);
-          if (!cancelled) {
-            const shouldRestore = window.confirm(ja ? '前回の編集を復元しますか？' : 'Restore the previous browser session?');
-            if (shouldRestore) {
-              if (currentFingerprint.current !== initialFingerprint.current && !window.confirm(ja
-                ? '現在の変更を破棄して復元しますか？'
-                : 'Discard current changes and restore the previous session?')) {
-                setRecoveryReady(true);
-                onStatus(ja ? '現在の編集を保持しました' : 'Kept current changes');
-                return;
-              }
-              onMoleculeLoaded(recovered.molecule, 'browser-recovery.schematic.json');
-              if (recovered.scheme) loadScheme(recovered.scheme); else clearScheme();
-              onStatus(ja ? '前回のセッションを復元しました' : 'Previous session restored');
-            } else {
-              try { await browserDocumentHost.clearRecovery(); }
-              catch { reportRecoveryFailure(); return; }
-              onStatus(ja ? '復旧データを破棄しました' : 'Recovery discarded');
-            }
-          }
-        }
-        if (!cancelled) setRecoveryReady(true);
-      } catch {
-        if (!cancelled) {
-          const discard = window.confirm(ja
-            ? '復旧データを読み込めません。破棄して自動復旧を再開しますか？ キャンセルするとデータは保持されますが、自動復旧は停止します。'
-            : 'Recovery data could not be read. Discard it and enable automatic recovery? Cancel keeps the data but disables automatic recovery.');
-          if (discard) {
-            try { await browserDocumentHost.clearRecovery(); }
-            catch { reportRecoveryFailure(); return; }
-            if (!cancelled) {
-              setRecoveryReady(true);
-              onStatus(ja ? '復旧データを破棄し、自動復旧を再開しました' : 'Recovery data discarded; automatic recovery enabled');
-            }
-          } else {
-            onStatus(ja ? '自動復旧は停止中です。セッションを保存してください。' : 'Automatic recovery is disabled; save your session.');
-          }
-        }
-      }
-    })();
-    return () => { cancelled = true; };
-    // Restore exactly once when the browser host mounts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (!recoveryReady) return;
-    if (!isDirty) {
-      clearRecoverySafely();
-      return;
-    }
-    const timeout = window.setTimeout(() => {
-      try {
-        const snapshot = serializeBrowserSession(molecule, scheme);
-        if (snapshot.length <= MAX_RECOVERY_TEXT_LENGTH) void browserDocumentHost.writeRecovery(snapshot).catch(reportRecoveryFailure);
-        else reportRecoveryFailure();
-      } catch {
-        reportRecoveryFailure();
-      }
-    }, 2000);
-    return () => window.clearTimeout(timeout);
-  }, [molecule, scheme, recoveryReady, isDirty, clearRecoverySafely, reportRecoveryFailure]);
 
   const guardUnsaved = () => !isDirty || window.confirm(ja ? '未保存の変更を破棄しますか？' : 'Discard unsaved changes?');
   const guardChangesDuringLoad = (startedWith: string) => currentFingerprint.current === startedWith || window.confirm(ja

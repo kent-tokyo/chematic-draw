@@ -2,29 +2,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { assertFileSize } from '../../../lib/fileSize';
 import { AppLanguage } from '../../store/uiStore';
 import * as wasmBridge from '../../wasm/wasmBridge';
-import { QueryDocument, queryDocumentFromMolecule, queryDocumentToMolecule, validateQueryDocument, serializeQueryDocument, parseQueryDocument, QueryAtomConstraint, QueryBondOrder } from '../../lib/queryDocument';
+import { QueryDocument, queryDocumentToMolecule, validateQueryDocument, serializeQueryDocument, parseQueryDocument, QueryAtomConstraint, QueryBondOrder } from '../../lib/queryDocument';
+import { QueryConstraints } from './QueryConstraints';
+import { useQueryDraft } from '../../hooks/useQueryDraft';
 import { runQueryInWorker } from '../../lib/queryWorkerClient';
-import { moleculeStructureKey } from '../../lib/moleculeKey';
-import { expandPolymer, selectMarkushSubstituent, validateMarkushExpansion } from '../../lib/specialChemistry';
+import { expandPolymer, selectMarkushSubstituent, semanticMarkushModel, validateMarkushExpansion } from '../../lib/specialChemistry';
 import { editNucleicAcid } from '../../lib/specialChemistry';
 import type { NucleicAcidBase, NucleicAcidSugar } from '../../lib/queryDocument';
 import { downloadFile } from '../../lib/download';
-
-function semanticMarkushModel(document: QueryDocument, molecule: import('../../store/types').MoleculeDto) {
-  return {
-    schema: 'chematic.semantic.v1' as const,
-    atom_ids: molecule.atoms.map((atom) => String(atom.id)),
-    bond_ids: molecule.bonds.map((bond) => String(bond.id)),
-    r_groups: (document.markush ?? []).map((definition) => ({
-      id: definition.id,
-      attachment_atoms: definition.attachmentAtomIds.map((id) => String(id)),
-      alternatives: definition.allowedSubstituentSmarts,
-      selected_alternative: null as number | null,
-    })),
-    polymer_units: [],
-    extensions: {},
-  };
-}
 
 export function QueryEditorSection({
   molecule,
@@ -45,41 +30,15 @@ export function QueryEditorSection({
   pushUndo: () => void;
   setMolecule: (molecule: import('../../store/types').MoleculeDto) => void;
 }) {
-  const [draft, setDraft] = useState<QueryDocument>(() => queryDocumentFromMolecule(molecule));
-  const [queryUndoStack, setQueryUndoStack] = useState<QueryDocument[]>([]);
-  const [queryRedoStack, setQueryRedoStack] = useState<QueryDocument[]>([]);
-  const queryFileInputRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
+  const { draft, commitDraft, undoQuery, redoQuery, canUndo, canRedo } = useQueryDraft(molecule, () => setStatus(''));
+  const queryFileInputRef = useRef<HTMLInputElement>(null);
   const [polymerRepeatCounts, setPolymerRepeatCounts] = useState<Record<string, string>>({});
   const [markushSelections, setMarkushSelections] = useState<Record<string, string>>({});
   const [semanticExpansionResults, setSemanticExpansionResults] = useState<Record<string, { smiles: string; sourceCount: number }>>({});
-  const draftDirtyRef = useRef(false);
-  const moleculeKeyRef = useRef(moleculeStructureKey(molecule));
   const validationRunRef = useRef(0);
   const validationControllerRef = useRef<AbortController | null>(null);
   useEffect(() => () => validationControllerRef.current?.abort(), []);
-  useEffect(() => {
-    const nextMoleculeKey = moleculeStructureKey(molecule);
-    if (nextMoleculeKey === moleculeKeyRef.current) return;
-    moleculeKeyRef.current = nextMoleculeKey;
-    if (!draftDirtyRef.current) {
-      // Keep the editor synchronized for ordinary drawing edits. Once the
-      // user has loaded or edited a query, preserve that semantic document
-      // across applying an expansion or another molecule update.
-      setDraft(queryDocumentFromMolecule(molecule));
-      setQueryUndoStack([]);
-      setQueryRedoStack([]);
-    }
-  }, [molecule]);
-  const commitDraft = (next: QueryDocument) => {
-    setDraft((current) => {
-      if (JSON.stringify(current) === JSON.stringify(next)) return current;
-      draftDirtyRef.current = true;
-      setQueryUndoStack((history) => [...history, current].slice(-50));
-      setQueryRedoStack([]);
-      return next;
-    });
-  };
   const updateDraft = (value: string) => {
     try {
       const parsed = JSON.parse(value) as QueryDocument;
@@ -99,30 +58,6 @@ export function QueryEditorSection({
   const updateQueryBond = (id: number, order: QueryBondOrder) => {
     commitDraft({ ...draft, bonds: draft.bonds.map((bond) => bond.id === id ? { ...bond, constraint: { ...bond.constraint, order } } : bond) });
     setStatus('');
-  };
-  const undoQuery = () => {
-    setQueryUndoStack((history) => {
-      const previous = history.at(-1);
-      if (!previous) return history;
-      setDraft((current) => {
-        setQueryRedoStack((redo) => [current, ...redo].slice(0, 50));
-        return previous;
-      });
-      setStatus('');
-      return history.slice(0, -1);
-    });
-  };
-  const redoQuery = () => {
-    setQueryRedoStack((history) => {
-      const next = history[0];
-      if (!next) return history;
-      setDraft((current) => {
-        setQueryUndoStack((undo) => [...undo, current].slice(-50));
-        return next;
-      });
-      setStatus('');
-      return history.slice(1);
-    });
   };
   const exportQuery = () => {
     try {
@@ -252,39 +187,7 @@ export function QueryEditorSection({
       <summary style={{ cursor: 'pointer', color: textColor, fontSize: '10px' }}>
         {language === 'ja' ? '構造化制約（原子・結合）' : 'Structured constraints (atoms and bonds)'}
       </summary>
-      <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-        {draft.atoms.map((atom) => {
-          const selectedElement = atom.constraint.wildcard ? '*' : atom.constraint.elements?.length === 1 ? atom.constraint.elements[0] : '';
-          const selectedAromaticity = atom.constraint.aromatic === undefined ? '' : atom.constraint.aromatic ? 'aromatic' : 'aliphatic';
-          const selectedRing = atom.constraint.ring === undefined ? '' : atom.constraint.ring ? 'ring' : 'non-ring';
-          return <div key={atom.id} data-testid={`query-atom-constraint-${atom.id}`} style={{ display: 'grid', gridTemplateColumns: 'auto minmax(76px, 1fr) repeat(5, minmax(52px, 0.7fr))', gap: '4px', alignItems: 'center', fontSize: '9px', color: textColor }}>
-            <span>{language === 'ja' ? `原子 ${atom.id}` : `Atom ${atom.id}`}</span>
-            <select aria-label={`Query atom ${atom.id} element`} value={selectedElement} onChange={(event) => {
-              const value = event.target.value;
-              updateQueryAtom(atom.id, value === '*' ? { elements: undefined, wildcard: true } : { elements: [value], wildcard: false });
-            }}>
-              <option value="">{language === 'ja' ? '複数/未指定' : 'Multiple/unspecified'}</option>
-              {['C', 'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I', '*'].map((element) => <option key={element} value={element}>{element === '*' ? 'Any (*)' : element}</option>)}
-            </select>
-            <input aria-label={`Query atom ${atom.id} charge`} type="number" step="1" placeholder="charge" value={atom.constraint.charge ?? ''} onChange={(event) => updateQueryAtom(atom.id, { charge: event.target.value === '' ? undefined : Number(event.target.value) })} />
-            <input aria-label={`Query atom ${atom.id} hydrogens`} type="number" min="0" step="1" placeholder="H" value={atom.constraint.hydrogens ?? ''} onChange={(event) => updateQueryAtom(atom.id, { hydrogens: event.target.value === '' ? undefined : Number(event.target.value) })} />
-            <input aria-label={`Query atom ${atom.id} valence`} type="number" min="0" step="1" placeholder="valence" value={atom.constraint.valence ?? ''} onChange={(event) => updateQueryAtom(atom.id, { valence: event.target.value === '' ? undefined : Number(event.target.value) })} />
-            <select aria-label={`Query atom ${atom.id} aromaticity`} value={selectedAromaticity} onChange={(event) => updateQueryAtom(atom.id, { aromatic: event.target.value === '' ? undefined : event.target.value === 'aromatic' })}>
-              <option value="">Aromaticity</option><option value="aromatic">Aromatic</option><option value="aliphatic">Aliphatic</option>
-            </select>
-            <select aria-label={`Query atom ${atom.id} ring`} value={selectedRing} onChange={(event) => updateQueryAtom(atom.id, { ring: event.target.value === '' ? undefined : event.target.value === 'ring' })}>
-              <option value="">Ring</option><option value="ring">In ring</option><option value="non-ring">Not in ring</option>
-            </select>
-          </div>;
-        })}
-        {draft.bonds.map((bond) => <label key={bond.id} style={{ display: 'flex', gap: '5px', alignItems: 'center', fontSize: '9px', color: textColor }}>
-          {language === 'ja' ? `結合 ${bond.id} (${bond.from}–${bond.to})` : `Bond ${bond.id} (${bond.from}–${bond.to})`}
-          <select aria-label={`Query bond ${bond.id} order`} value={bond.constraint.order} onChange={(event) => updateQueryBond(bond.id, event.target.value as QueryBondOrder)}>
-            {(['single', 'double', 'triple', 'aromatic', 'any', 'single-or-aromatic', 'single-or-double'] as QueryBondOrder[]).map((order) => <option key={order} value={order}>{order}</option>)}
-          </select>
-        </label>)}
-        {draft.atoms.length === 0 && <span style={{ fontSize: '9px', color: labelColor }}>{language === 'ja' ? '原子がありません' : 'No query atoms'}</span>}
-      </div>
+      <QueryConstraints draft={draft} language={language} textColor={textColor} labelColor={labelColor} onAtomChange={updateQueryAtom} onBondChange={updateQueryBond} />
     </details>
     {(draft.markush ?? []).map((definition) => <div key={definition.id} style={{ marginBottom: '6px', fontSize: '10px', color: textColor }}>
       <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
@@ -318,8 +221,8 @@ export function QueryEditorSection({
     <textarea aria-label={language === 'ja' ? 'クエリドキュメントエディタ' : 'Query document editor'} value={json} onChange={(event) => updateDraft(event.target.value)} rows={8} style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'monospace', fontSize: '9px', backgroundColor: theme === 'dark' ? '#1e2530' : '#fff', color: textColor, border: `1px solid ${labelColor}` }} />
     <input ref={queryFileInputRef} data-testid="query-file-input" type="file" accept=".json,application/json" onChange={importQuery} style={{ display: 'none' }} />
     <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
-      <button type="button" onClick={undoQuery} disabled={queryUndoStack.length === 0} aria-label={language === 'ja' ? 'クエリを元に戻す' : 'Undo query edit'}>{language === 'ja' ? '元に戻す' : 'Undo'}</button>
-      <button type="button" onClick={redoQuery} disabled={queryRedoStack.length === 0} aria-label={language === 'ja' ? 'クエリをやり直す' : 'Redo query edit'}>{language === 'ja' ? 'やり直す' : 'Redo'}</button>
+      <button type="button" onClick={undoQuery} disabled={!canUndo} aria-label={language === 'ja' ? 'クエリを元に戻す' : 'Undo query edit'}>{language === 'ja' ? '元に戻す' : 'Undo'}</button>
+      <button type="button" onClick={redoQuery} disabled={!canRedo} aria-label={language === 'ja' ? 'クエリをやり直す' : 'Redo query edit'}>{language === 'ja' ? 'やり直す' : 'Redo'}</button>
       <button type="button" onClick={() => queryFileInputRef.current?.click()} aria-label={language === 'ja' ? 'query JSONを読み込む' : 'Import query JSON'}>{language === 'ja' ? '読込' : 'Import'}</button>
       <button type="button" onClick={exportQuery} aria-label={language === 'ja' ? 'query JSONを保存する' : 'Export query JSON'}>{language === 'ja' ? '保存' : 'Export'}</button>
       <button onClick={validate} style={{ flex: 1 }}>{language === 'ja' ? '検証 / SMARTS' : 'Validate / SMARTS'}</button>
