@@ -1,12 +1,12 @@
 import React, { useRef, useEffect, useMemo, useState } from 'react';
 import { useUIStore } from '../../store/uiStore';
 import { useMoleculeStore } from '../../store/moleculeStore';
-import type { Coords3dDto } from '../../wasm/wasmBridge';
+import { readStructure3d, type Coords3dDto } from '../../wasm/wasmBridge';
 import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { formatCoordsAsXyz } from '../../lib/xyzExport';
 import { downloadFile } from '../../lib/download';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
-import { atomAt, measure } from '../../lib/view3d';
+import { atomAt, cellEdges, inferBonds, measure, type Structure3d } from '../../lib/view3d';
 
 const COORDS_TIMEOUT_MS = 60_000;
 // Force-field optimisation grows steeply with size; give up and keep the first shape.
@@ -14,6 +14,7 @@ const OPTIMIZE_TIMEOUT_MS = 30_000;
 // Past this size an edit is not followed by itself: building the shape takes too long.
 const AUTO_UPDATE_ATOMS = 100;
 const SELECTION_COLOR = '#ffb020';
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 interface Viewer3dState {
   angleX: number;
@@ -45,6 +46,8 @@ export function Viewer3DPanel() {
   const generationRef = useRef<AbortController | null>(null);
   // Once a shape has been asked for, edits to the structure rebuild it.
   const followRef = useRef(false);
+  // A structure from a file is shown beside the drawing, not turned into one.
+  const [opened, setOpened] = useState<(Structure3d & { name: string; picked: number[] }) | null>(null);
   const drawnRef = useRef<{ id: number; x: number; y: number; radius: number }[]>([]);
   const pressRef = useRef({ x: 0, y: 0 });
 
@@ -71,6 +74,7 @@ export function Viewer3DPanel() {
     const current = () => generationRef.current === run && !run.signal.aborted;
     const inWorker = (operation: 'coords-3d' | 'minimize-3d', timeoutMs: number, coords?: Coords3dDto) =>
       runAnalysisInWorker(operation, molecule, run.signal, undefined, undefined, { coords, timeoutMs }) as Promise<Coords3dDto>;
+    setOpened(null);
     setIsGenerating(true);
     setGenerationError(null);
     setIsUnoptimized(false);
@@ -109,10 +113,30 @@ export function Viewer3DPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a structure change rebuilds
   }, [moleculeKey]);
 
-  // 3D atom i is atom i of the drawing.
-  const atomPoints = new Map((displayCoords3d?.atoms ?? []).map((atom, index) => [molecule.atoms[index]?.id, atom]));
-  const selectedIds = molecule.atoms.filter((atom) => atom.selected).map((atom) => atom.id);
-  const measured = measure(selectedIds, molecule.bonds, atomPoints);
+  // Atom i of a generated shape is atom i of the drawing; a file's atoms stand alone.
+  const shown = useMemo(() => opened?.atoms
+    ?? displayCoords3d?.atoms.map((atom) => ({ ...atom, radius: covalentRadius(atom.element) })) ?? null,
+  [opened?.atoms, displayCoords3d]);
+  const bonds = useMemo(() => (shown ? inferBonds(shown) : []), [shown]);
+  const idOf = (index: number): number | undefined => (opened ? index : molecule.atoms[index]?.id);
+  const atomPoints = new Map((shown ?? []).map((atom, index) => [idOf(index), atom]));
+  const selectedIds = opened ? opened.picked : molecule.atoms.filter((atom) => atom.selected).map((atom) => atom.id);
+  const measured = measure(selectedIds, opened ? bonds.map(([from, to], id) => ({ id, from, to, order: 1, stereo: 0 })) : molecule.bonds, atomPoints);
+
+  const handleOpenFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    handleStop();
+    try {
+      if (file.size > MAX_FILE_BYTES) throw new Error(isJapanese ? 'ファイルが大きすぎます（20 MBまで）' : 'The file is too large (20 MB at most)');
+      const structure = readStructure3d(await file.text());
+      setOpened({ ...structure, name: file.name, picked: [] });
+      setGenerationError(null);
+    } catch (err) {
+      setGenerationError(err instanceof Error ? err.message : String(err));
+    }
+  };
 
   const handleStop = () => {
     followRef.current = false;
@@ -151,9 +175,15 @@ export function Viewer3DPanel() {
     const id = atomAt(drawnRef.current,
       (e.clientX - box.left) * (e.currentTarget.width / box.width),
       (e.clientY - box.top) * (e.currentTarget.height / box.height));
+    const add = e.shiftKey || e.ctrlKey || e.metaKey;
+    if (opened) {
+      const picked = id === null ? [] : !add ? [id] : opened.picked.includes(id) ? opened.picked.filter((other) => other !== id) : [...opened.picked, id];
+      setOpened({ ...opened, picked });
+      return;
+    }
     const store = useMoleculeStore.getState();
     if (id === null) store.deselectAll();
-    else store.selectAtom(id, e.shiftKey || e.ctrlKey || e.metaKey);
+    else store.selectAtom(id, add);
   };
 
   const handleCanvasWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
@@ -167,7 +197,7 @@ export function Viewer3DPanel() {
 
   // Render 3D scene using Canvas 2D API
   useEffect(() => {
-    if (!canvasRef.current || !displayCoords3d) return;
+    if (!canvasRef.current || !shown) return;
 
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
@@ -190,12 +220,13 @@ export function Viewer3DPanel() {
     // Centre on the centroid and fit the model's bounding sphere into the
     // viewport. A fixed 60 px/Å scale around the coordinate origin pushed
     // anything larger than ~6 Å (e.g. cholesterol, ~17 Å long) off-canvas.
-    const atoms = displayCoords3d.atoms;
+    const atoms = shown;
     const n = Math.max(1, atoms.length);
     const cx = atoms.reduce((sum, a) => sum + a.x, 0) / n;
     const cy = atoms.reduce((sum, a) => sum + a.y, 0) / n;
     const cz = atoms.reduce((sum, a) => sum + a.z, 0) / n;
-    const extent = atoms.reduce((max, a) => Math.max(max, Math.hypot(a.x - cx, a.y - cy, a.z - cz)), 0) + 1.0;
+    const edges = opened?.cell ? cellEdges(opened.cell) : [];
+    const extent = [...atoms, ...edges.flat()].reduce((max, a) => Math.max(max, Math.hypot(a.x - cx, a.y - cy, a.z - cz)), 0) + 1.0;
     const scale = zoom * (Math.min(width, height) * 0.48) / Math.max(extent, 1.5);
 
     // Project atoms to 2D
@@ -206,7 +237,6 @@ export function Viewer3DPanel() {
       z: number;
       element: string;
       radius: number;
-      pos: [number, number, number];
     }
 
     const projs: Proj[] = atoms.map((atom, index) => {
@@ -214,8 +244,8 @@ export function Viewer3DPanel() {
       // Ball-and-stick: balls at ~25% of the van der Waals radius.
       const radius = vdwRadius(atom.element) * 0.25 * scale;
       return {
-        id: molecule.atoms[index]?.id,
-        selected: molecule.atoms[index]?.selected === true,
+        id: idOf(index),
+        selected: opened ? opened.picked.includes(index) : molecule.atoms[index]?.selected === true,
         screen: {
           x: center.x + x * scale,
           y: center.y - y * scale,
@@ -223,30 +253,31 @@ export function Viewer3DPanel() {
         z,
         element: atom.element,
         radius: Math.max(2, Math.min(40, radius)),
-        pos: [atom.x, atom.y, atom.z],
       };
     });
 
-    // Draw bonds between atoms within covalent distance (in Å, not screen
-    // px, so the bond set does not change with zoom).
-    ctx.strokeStyle = '#999999';
+    ctx.strokeStyle = labelColor;
+    ctx.lineWidth = 1;
+    for (const edge of edges) {
+      ctx.beginPath();
+      edge.forEach((point, end) => {
+        const [x, y] = rotate(point.x - cx, point.y - cy, point.z - cz, sinX, cosX, sinY, cosY);
+        if (end === 0) ctx.moveTo(center.x + x * scale, center.y - y * scale);
+        else ctx.lineTo(center.x + x * scale, center.y - y * scale);
+      });
+      ctx.stroke();
+    }
+
     ctx.lineWidth = Math.max(1.5, 0.12 * scale);
     ctx.lineCap = 'round';
-    for (let i = 0; i < projs.length; i++) {
-      for (let j = i + 1; j < projs.length; j++) {
-        const [xi, yi, zi] = projs[i].pos;
-        const [xj, yj, zj] = projs[j].pos;
-        const dist = Math.hypot(xi - xj, yi - yj, zi - zj);
-        const limit = (covalentRadius(projs[i].element) + covalentRadius(projs[j].element)) * 1.25;
-        if (dist > 0.4 && dist <= limit) {
-          ctx.beginPath();
-          ctx.moveTo(projs[i].screen.x, projs[i].screen.y);
-          ctx.lineTo(projs[j].screen.x, projs[j].screen.y);
-          const [a, b] = [projs[i].id, projs[j].id];
-          ctx.strokeStyle = molecule.bonds.some((bond) => bond.selected && ((bond.from === a && bond.to === b) || (bond.from === b && bond.to === a))) ? SELECTION_COLOR : '#999999';
-          ctx.stroke();
-        }
-      }
+    for (const [i, j] of bonds) {
+      ctx.beginPath();
+      ctx.moveTo(projs[i].screen.x, projs[i].screen.y);
+      ctx.lineTo(projs[j].screen.x, projs[j].screen.y);
+      const [a, b] = [projs[i].id, projs[j].id];
+      const selected = !opened && molecule.bonds.some((bond) => bond.selected && ((bond.from === a && bond.to === b) || (bond.from === b && bond.to === a)));
+      ctx.strokeStyle = selected ? SELECTION_COLOR : '#999999';
+      ctx.stroke();
     }
 
     // Sort by Z (back to front)
@@ -294,12 +325,13 @@ export function Viewer3DPanel() {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillText(isJapanese ? 'ドラッグで回転｜スクロールでズーム' : 'Drag to rotate  |  Scroll to zoom', 16, 16);
-  }, [displayCoords3d, viewerState, bgColor, labelColor, isJapanese, molecule]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- idOf reads only opened and molecule
+  }, [shown, bonds, opened, viewerState, bgColor, labelColor, isJapanese, molecule]);
 
   // Download XYZ
   const handleExportXyz = () => {
-    if (!displayCoords3d) return;
-    const xyz = formatCoordsAsXyz(displayCoords3d);
+    if (!shown) return;
+    const xyz = formatCoordsAsXyz({ atoms: shown.map((atom, id) => ({ ...atom, id })) });
     downloadFile('molecule_3d.xyz', xyz, 'text/plain');
   };
 
@@ -354,7 +386,7 @@ export function Viewer3DPanel() {
         </button>
         <button
           onClick={handleExportXyz}
-          disabled={!displayCoords3d}
+          disabled={!shown}
           style={{
             flex: 1,
             padding: '8px',
@@ -365,12 +397,23 @@ export function Viewer3DPanel() {
             cursor: 'pointer',
             fontSize: '11px',
             fontWeight: 'bold',
-            opacity: !displayCoords3d ? 0.5 : 1,
+            opacity: !shown ? 0.5 : 1,
           }}
         >
           {isJapanese ? 'XYZを出力' : 'XYZ エクスポート'}
         </button>
       </div>
+
+      <label style={{ fontSize: '11px' }}>
+        {isJapanese ? '3D構造ファイルを開く（PDB・mmCIF・CIF・XYZ）' : 'Open a 3D structure (PDB, mmCIF, CIF, XYZ)'}
+        <input type="file" data-testid="viewer-3d-file" accept=".pdb,.ent,.cif,.mmcif,.xyz" onChange={(event) => void handleOpenFile(event)} style={{ display: 'block', marginTop: '4px', width: '100%' }} />
+      </label>
+      {opened && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', fontSize: '12px' }}>
+          <span data-testid="viewer-3d-opened">{`${opened.name}: ${opened.format}, ${opened.atoms.length} ${isJapanese ? '原子' : 'atoms'}${opened.cell ? (isJapanese ? '（単位格子）' : ' (unit cell)') : ''}`}</span>
+          <button type="button" onClick={() => setOpened(null)}>{isJapanese ? '閉じる' : 'Close'}</button>
+        </div>
+      )}
 
       {measured && (
         <div role="status" data-testid="viewer-3d-measure" style={{ fontSize: '12px', fontWeight: 'bold' }}>
@@ -393,7 +436,7 @@ export function Viewer3DPanel() {
 
       {generationError && (
         <div style={{ fontSize: '10px', color: '#f26d6d', padding: '8px', backgroundColor: theme === 'dark' ? '#3a2a2a' : '#fdecea', borderRadius: '4px' }}>
-          3D 座標を生成できませんでした: {generationError}
+          {isJapanese ? '3D表示できませんでした' : 'Could not show in 3D'}: {generationError}
         </div>
       )}
 

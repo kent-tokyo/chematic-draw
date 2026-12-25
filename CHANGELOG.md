@@ -11,6 +11,25 @@ record remains available through the Git log and release tags.
 - **Batch SDF → SMILES / SDF** in the export menu converts every record of an SDF file at once, keeping names and data items, and reports the records it cannot read.
 - A SMILES double bond at a ring with branches (an oxime or imine beside stereocentres, a porphyrin meso carbon) no longer gets a configuration from the layout.
 
+## 2.30.0 — 2026-12-25
+
+### Added
+
+- The 3D view opens PDB, mmCIF, crystal CIF and XYZ files (up to 5,000 atoms),
+  with the unit cell of a crystal, and measures distances and angles in them.
+
+### Changed
+
+- The 3D view works out bonds once per structure, not on every rotation.
+
+## 2.29.0 — 2026-12-25
+
+### Added
+
+- A command line converter (`npm run build:cli`): SMILES lists, SDF, MOL, CML,
+  CDXML and CDX in; SMILES, MOL, SDF, CML, SVG or a property table out.
+- The same converter as a Model Context Protocol server for AI assistants.
+
 ## 2.28.0 — 2026-12-25
 
 ### Added

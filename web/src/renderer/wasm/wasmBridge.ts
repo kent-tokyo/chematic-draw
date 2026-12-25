@@ -3,6 +3,7 @@ import { addMolSru, withMolSru } from '../lib/sru';
 import { withCdxmlSru } from '../lib/cdxmlDrawing';
 import { MoleculeDto, PropertiesDto } from '../store/types';
 import { withSdfFields } from '../lib/sdfData';
+import type { Structure3d } from '../lib/view3d';
 import type { Coords3d, McsResult, ReactionRunResult as ContractReactionRunResult, StereoAssignment } from '../../../../packages/chematic-contract/src/index';
 export type { Atom3d, Coords3d, ExtendedProperties as ExtendedPropertiesDto, Fingerprint as FingerprintDto, McsResult, ReactionRunResult as ContractReactionRunResult, StereoAssignment } from '../../../../packages/chematic-contract/src/index';
 
@@ -132,6 +133,11 @@ export function toSdf(mol: MoleculeDto): string {
 
 export function toCml(mol: MoleculeDto): string {
   return wasmModule.to_cml(mol);
+}
+
+/** A PDB, mmCIF, CIF or XYZ file as atoms in space. */
+export function readStructure3d(text: string): Structure3d {
+  return wasmModule.read_structure_3d(text) as Structure3d;
 }
 
 /** `acs` draws with the ACS Document 1996 settings, in black. */

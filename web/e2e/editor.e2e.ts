@@ -814,3 +814,11 @@ test('an embedding page loads and reads the structure', async ({ page }) => {
   expect(smiles).toBe('C(C)O');
   await expect(page.frameLocator('#embedded').getByTestId('browser-export-mol')).toHaveCount(0);
 });
+
+test('a crystal structure file opens in the 3D view', async ({ page }) => {
+  await page.goto('./?editor');
+  await page.getByTestId('sidebar-tab-3d').click();
+  const cif = 'data_NaCl\n_cell_length_a 5.64\n_cell_length_b 5.64\n_cell_length_c 5.64\n_cell_angle_alpha 90\n_cell_angle_beta 90\n_cell_angle_gamma 90\nloop_\n_atom_site_label\n_atom_site_type_symbol\n_atom_site_fract_x\n_atom_site_fract_y\n_atom_site_fract_z\nNa1 Na 0 0 0\nCl1 Cl 0.5 0.5 0.5\n';
+  await page.getByTestId('viewer-3d-file').setInputFiles({ name: 'salt.cif', mimeType: 'chemical/x-cif', buffer: Buffer.from(cif) });
+  await expect(page.getByTestId('viewer-3d-opened')).toContainText('CIF, 2');
+});
