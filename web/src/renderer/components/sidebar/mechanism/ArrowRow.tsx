@@ -63,7 +63,7 @@ export function ArrowRow({ arrow, isSelected, atomLabel: getAtomLabel, onToggle,
           <select
             value={arrow.type}
             onChange={(e) => {
-              onChangeType(e.target.value as any);
+              onChangeType(e.target.value as MechanismArrow['type']);
               e.stopPropagation();
             }}
             style={{

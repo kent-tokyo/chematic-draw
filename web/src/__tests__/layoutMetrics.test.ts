@@ -1,5 +1,5 @@
 import { calculateSchemeLayout } from '../renderer/lib/schemeLayout';
-import { estimatePublicationTextBox, measureSchemeLayout, repairPublicationLayout } from '../renderer/lib/layoutMetrics';
+import { measureSchemeLayout } from '../renderer/lib/layoutMetrics';
 import { ReactionSchemeContext } from '../renderer/store/types';
 
 const scheme: ReactionSchemeContext = { id: 'golden', title: 'Golden', currentStepIndex: 0, viewMode: 'scheme', steps: [
@@ -40,17 +40,6 @@ describe('publication layout metrics', () => {
     expect(measureSchemeLayout(layout).invalidGeometry).toBe(1);
   });
 
-  it('repairs corrupted geometry deterministically without mutating the source', () => {
-    const layout = calculateSchemeLayout(scheme);
-    layout.stepBoxes[0].x = -100;
-    layout.stepBoxes[1].width = Number.NaN;
-    layout.stepArrows = [{ fromIndex: 0, toIndex: 1, x1: Number.NaN, y1: 0, x2: -1, y2: 0 }];
-    const repaired = repairPublicationLayout(layout);
-    expect(measureSchemeLayout(repaired)).toMatchObject({ boxOverlaps: 0, arrowCrossings: 0, clippedBoxes: 0, arrowOverflow: 0, invalidGeometry: 0 });
-    expect(repaired).toEqual(repairPublicationLayout(layout));
-    expect(layout.stepBoxes[0].x).toBe(-100);
-  });
-
   it('detects overlapping and overflowing publication text boxes', () => {
     const layout = calculateSchemeLayout(scheme);
     layout.textBoxes = [
@@ -59,13 +48,5 @@ describe('publication layout metrics', () => {
       { id: 'footer', x: 0, y: layout.canvasHeight - 5, width: 20, height: 20, text: 'out' },
     ];
     expect(measureSchemeLayout(layout)).toMatchObject({ textOverlaps: 1, textOverflow: 1 });
-  });
-
-  it('estimates multilingual text conservatively and feeds the publication gate', () => {
-    const layout = calculateSchemeLayout(scheme);
-    const title = estimatePublicationTextBox('title', '反応 Reaction', 10, 10, 12);
-    layout.textBoxes = [title, { ...estimatePublicationTextBox('note', 'annotation', 10, 10, 12), width: 20 }];
-    expect(title.width).toBeGreaterThan(70);
-    expect(measureSchemeLayout(layout).textOverlaps).toBe(1);
   });
 });

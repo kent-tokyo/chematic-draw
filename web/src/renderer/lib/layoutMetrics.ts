@@ -3,17 +3,6 @@ import type { LayoutMetrics as ContractLayoutMetrics } from '../../../../package
 export type { LayoutMetrics } from '../../../../packages/chematic-contract/src/index';
 type LayoutMetrics = ContractLayoutMetrics;
 
-/** Conservative, deterministic fallback metrics for preflight layout checks. */
-export function estimatePublicationTextBox(id: string, text: string, x: number, y: number, fontSize = 12): { id: string; x: number; y: number; width: number; height: number; text: string } {
-  const safeSize = Number.isFinite(fontSize) && fontSize > 0 ? fontSize : 12;
-  const width = [...text].reduce((total, character) => {
-    if (/\s/.test(character)) return total + safeSize * 0.28;
-    if (/[\u3000-\u9fff\uac00-\ud7af]/u.test(character)) return total + safeSize;
-    return total + safeSize * 0.56;
-  }, 0);
-  return { id, x, y, width, height: safeSize * 1.25, text };
-}
-
 function intersects(a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }): boolean {
   return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
@@ -54,46 +43,4 @@ export function assertPublicationLayout(layout: SchemeLayout): LayoutMetrics {
   const metrics = measureSchemeLayout(layout);
   if (metrics.boxOverlaps || metrics.arrowCrossings || metrics.clippedBoxes || metrics.arrowOverflow || metrics.textOverlaps || metrics.textOverflow || metrics.invalidGeometry) throw new Error(`Publication layout failed: ${JSON.stringify(metrics)}`);
   return metrics;
-}
-
-/** Deterministically rebuild the scheme geometry without mutating the input. */
-export function repairPublicationLayout(layout: SchemeLayout): SchemeLayout {
-  const padding = Number.isFinite(layout.padding) && layout.padding >= 0 ? layout.padding : 20;
-  const columns = Math.min(Math.max(layout.stepBoxes.length, 1), 4);
-  const rows = Math.ceil(layout.stepBoxes.length / columns);
-  const normalized = layout.stepBoxes.map((box, index) => ({
-    ...box,
-    stepIndex: index,
-    width: Number.isFinite(box.width) && box.width > 0 ? box.width : 300,
-    height: Number.isFinite(box.height) && box.height > 0 ? box.height : 220,
-  }));
-  const rowHeights = Array.from({ length: rows }, (_, row) => Math.max(...normalized.slice(row * columns, (row + 1) * columns).map((box) => box.height)));
-  const rowY = rowHeights.reduce<number[]>((positions, _height, row) => {
-    positions.push(row === 0 ? padding : positions[row - 1] + rowHeights[row - 1] + 80);
-    return positions;
-  }, []);
-  const boxes = normalized.map((box, index) => {
-    const row = Math.floor(index / columns);
-    const column = index % columns;
-    return {
-      ...box,
-      x: padding + column * (300 + 50),
-      y: rowY[row] + (rowHeights[row] - box.height) / 2,
-    };
-  });
-  const canvasHeight = Math.max(400, (rowY.at(-1) ?? padding) + (rowHeights.at(-1) ?? 0) + padding);
-  const canvasWidth = Math.max(800, columns * 300 + (columns - 1) * 50 + padding * 2);
-  const arrows = boxes.slice(0, -1).map((fromBox, index) => {
-    const toBox = boxes[index + 1];
-    const wrapsToNextRow = Math.floor(index / columns) !== Math.floor((index + 1) / columns);
-    return {
-      fromIndex: index,
-      toIndex: index + 1,
-      x1: wrapsToNextRow ? fromBox.x + fromBox.width / 2 : fromBox.x + fromBox.width,
-      y1: wrapsToNextRow ? fromBox.y + fromBox.height : fromBox.y + fromBox.height / 2,
-      x2: wrapsToNextRow ? toBox.x + toBox.width / 2 : toBox.x,
-      y2: wrapsToNextRow ? toBox.y : toBox.y + toBox.height / 2,
-    };
-  });
-  return { stepBoxes: boxes, stepArrows: arrows, canvasWidth, canvasHeight, padding };
 }

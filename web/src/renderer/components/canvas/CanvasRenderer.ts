@@ -8,21 +8,11 @@ import { CanvasState as ArrowCanvasState } from '../../lib/arrowGeometry';
 import { MechanismArrow } from '../../store/types';
 import { SchemeLayout } from '../../lib/schemeLayout';
 import { ReactionSchemeContext } from '../../store/types';
+import type { RenderOptions } from './renderOptions';
+export type { RenderOptions };
 import { COLORS } from './canvasColors';
 import { drawMechanismArrows } from './mechanismArrowRenderer';
 import { drawReactionScheme } from './schemeRenderer';
-
-export interface RenderOptions {
-  theme: 'dark' | 'light';
-  hoverAtomId?: number | null;
-  hoverBondId?: number | null;
-  selectedAtomIds?: number[];
-  selectedBondIds?: number[];
-  bondDragFrom?: number | null;
-  bondDragPos?: { x: number; y: number } | null;
-  selectedArrowId?: string | null;
-  hoverArrowId?: string | null;
-}
 
 const BOND_WIDTH = 2;
 /** World-unit margin around the canvas so labels, charges and wedges of
