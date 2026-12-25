@@ -30,6 +30,14 @@ record remains available through the Git log and release tags.
   brackets. Before, none of them did, so a reaction scheme read from ChemDraw
   lost all of its arrows and reagent text in the figure.
 - Equilibrium and retrosynthetic arrows are drawn as such, not as plain arrows.
+- Reactions keep hydrogens in step with the bonds they change; reducing a double
+  bond no longer leaves radicals. The built-in templates hydrolyse esters into
+  whole molecules, oxidize aldehydes, and reduce ketones only.
+- Standardize perceives rings first, so a drawn benzene is not broken apart, and
+  leaves metal complexes as drawn.
+- Substructure search honours chirality and reads aromaticity as RDKit does; all
+  19,800 test searches now agree (64 differed).
+- The TBDMS ether template inserts TBDMS (it inserted TMS).
 - Substructure search, reactions, similarity and fingerprints treat a benzene
   ring drawn with single and double bonds as aromatic; `c1ccccc1` found none of
   649 such molecules before. Search results select the right atoms after edits.

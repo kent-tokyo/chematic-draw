@@ -4,7 +4,7 @@ use wasm_bindgen::prelude::*;
 use crate::double_bond;
 use crate::dto::MoleculeDto;
 use crate::js::{from_js, to_js};
-use crate::molecule_conversion::{chem_to_dto, dto_to_chem, dto_to_coords};
+use crate::molecule_conversion::{dto_to_perceived, chem_to_dto, dto_to_chem, dto_to_coords};
 
 /// Re-layout molecule using chematic's depict engine.
 /// Returns updated MoleculeDto with new atom positions, preserving all other properties.
@@ -28,6 +28,14 @@ pub fn clean_layout(mol_json: &JsValue) -> Result<JsValue, JsValue> {
         })
         .collect();
     to_js(&redrawn(mol, &chem_to_dto(&chem_mol, Some(&coords))))
+}
+
+fn has_bonded_metal(mol: &chematic::core::Molecule) -> bool {
+    // Everything that is not a non-metal or metalloid.
+    const NON_METALS: [u8; 24] = [1, 2, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 32, 33, 34, 35, 36, 51, 52, 53, 54, 85, 86];
+    mol.atoms().any(|(idx, atom)| {
+        !NON_METALS.contains(&atom.element.atomic_number()) && !atom.wildcard && mol.degree(idx) > 0
+    })
 }
 
 fn net_charge(mol: &chematic::core::Molecule) -> i32 {
@@ -84,7 +92,12 @@ pub fn standardize_molecule(mol_json: &JsValue) -> Result<JsValue, JsValue> {
     use chematic::chem::{StandardizeOptions, standardize};
 
     let mol: MoleculeDto = from_js(mol_json)?;
-    let chem_mol = dto_to_chem(&mol)?;
+    // Rings first: the tautomer step would otherwise take a drawn benzene apart.
+    let chem_mol = dto_to_perceived(&mol)?;
+    // Standardizing breaks a metal's bonds to its ligands: leave complexes be.
+    if has_bonded_metal(&chem_mol) {
+        return to_js(&mol);
+    }
 
     let opts = StandardizeOptions {
         canonical_tautomer: true,
@@ -106,7 +119,11 @@ pub fn standardize_molecule(mol_json: &JsValue) -> Result<JsValue, JsValue> {
         opts.canonical_tautomer = false;
         standardized = standardize(&chem_mol, &opts);
     }
-    to_js(&chem_to_dto(&standardized, None))
+    let mut result = chem_to_dto(&standardized, None);
+    if !mol.bonds.iter().any(|b| b.order == 4) {
+        crate::reaction::kekulize_dto(&mut result);
+    }
+    to_js(&result)
 }
 
 /// Detect crossing bonds in 2D layout. Returns count of bond crossings.

@@ -15,7 +15,11 @@ pub(crate) fn find_smarts_matches(
 
     let query_mol =
         smarts::parse_smarts(pattern).map_err(|e| format!("SMARTS parse failed: {e}"))?;
-    let matches = smarts::find_matches(&query_mol, chem_mol);
+    let config = smarts::MatchConfig {
+        use_chirality: true,
+        ..Default::default()
+    };
+    let matches = smarts::find_matches_with_config(&query_mol, chem_mol, &config);
 
     // find_matches returns Vec<FxHashMap<usize, AtomIdx>>: key = SMARTS pattern atom
     // index (always small sequential ints like 0,1,2…), value = the *target molecule's*
