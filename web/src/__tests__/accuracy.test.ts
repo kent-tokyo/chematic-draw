@@ -65,3 +65,10 @@ it('generates names that read back as the structure', () => {
   expect(wrong).toEqual([]);
   expect(checked).toBeGreaterThanOrEqual(1);
 });
+
+/** A fused cage where wedges share atoms; one centre was lost on save (v2.22.0). */
+it('keeps every stereocentre of a caged acetal', () => {
+  const opened = wasm.parse_any('C[C@@H]1[C@@H](OC(=O)C)O[C@@H]2O[C@@H](OC(=O)C)[C@@H]3CC[C@H]1[C@H]23');
+  const expected = 'InChI=1S/C14H20O6/c1-6-9-4-5-10-11(9)14(19-12(6)17-7(2)15)20-13(10)18-8(3)16/h6,9-14H,4-5H2,1-3H3/t6-,9+,10+,11-,12-,13+,14+/m0/s1';
+  for (const path of Object.values(PATHS)) expect(wasm.mol_to_inchi(path(opened))).toBe(expected);
+});
