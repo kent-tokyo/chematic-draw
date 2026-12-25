@@ -5,6 +5,15 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.28.0 — 2026-12-25
+
+### Added
+
+- The editor can be embedded in another page: `?embed` in an iframe, driven
+  with `@chematic/web/embed` (load a structure; read SMILES, molfile, SVG or the
+  document; hear changes).
+- A web app manifest and icon, so the site can be installed as an app.
+
 ## 2.27.0 — 2026-12-25
 
 ### Added

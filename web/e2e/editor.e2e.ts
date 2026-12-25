@@ -776,3 +776,27 @@ test('bends a mechanism arrow and sets a formula in the figure', async ({ page }
   expect(svg).toContain('H₂SO₄, 80 °C');
   expect(svg.match(/<line /g)!.length).toBeGreaterThan(6);
 });
+
+test('an embedding page loads and reads the structure', async ({ page }) => {
+  await page.goto('./?editor');
+  const smiles = await page.evaluate(async () => {
+    const frame = document.createElement('iframe');
+    frame.id = 'embedded';
+    frame.src = './?embed';
+    const replies = new Map<number, (value: unknown) => void>();
+    const ready = new Promise<void>((resolve) => window.addEventListener('message', (event) => {
+      if (event.data?.event === 'ready') resolve();
+      replies.get(event.data?.id)?.(event.data.result);
+    }));
+    document.body.replaceChildren(frame);
+    await ready;
+    const call = (id: number, method: string, params?: object) => new Promise((resolve) => {
+      replies.set(id, resolve);
+      frame.contentWindow!.postMessage({ chematic: 1, id, method, params }, location.origin);
+    });
+    await call(1, 'setMolecule', { text: 'OCC' });
+    return call(2, 'getSmiles');
+  });
+  expect(smiles).toBe('C(C)O');
+  await expect(page.frameLocator('#embedded').getByTestId('browser-export-mol')).toHaveCount(0);
+});
