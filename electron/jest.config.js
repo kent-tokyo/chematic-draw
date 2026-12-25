@@ -13,12 +13,16 @@ module.exports = {
     '^react-dom$': '<rootDir>/electron/node_modules/react-dom',
     '^react-dom/(.*)$': '<rootDir>/electron/node_modules/react-dom/$1',
     '^@/(.*)$': '<rootDir>/electron/src/$1',
+    '^@testing-library/jest-dom$': '<rootDir>/electron/node_modules/@testing-library/jest-dom',
     '^@chematic/contract$': '<rootDir>/packages/chematic-contract/src/index.ts',
     '^.+/analysisWorker\\.ts\\?worker&url$': '<rootDir>/electron/src/__mocks__/analysisWorkerUrl.ts',
     '^.+/queryWorker\\.ts\\?worker&url$': '<rootDir>/electron/src/__mocks__/analysisWorkerUrl.ts',
+    '^.+/wasm/pdf/pdf_wasm$': '<rootDir>/web/src/__mocks__/pdfWasm.ts',
+    '^.+/wasm/names/names_wasm$': '<rootDir>/web/src/__mocks__/namesWasm.ts',
     '\\.(css)$': '<rootDir>/electron/src/__mocks__/styleMock.js',
   },
-  setupFilesAfterEnv: ['<rootDir>/electron/src/test-setup.ts'],
+  // The web app's setup: its mocks resolve relative to that file.
+  setupFilesAfterEnv: ['<rootDir>/web/src/test-setup.ts'],
   coverageDirectory: '<rootDir>/electron/coverage',
   transform: {
     '^.+\\.tsx?$': ['<rootDir>/electron/node_modules/ts-jest', {
@@ -36,6 +40,8 @@ module.exports = {
   collectCoverageFrom: [
     'web/src/renderer/wasm/wasmBridge.ts',
     'web/src/renderer/components/sidebar/Viewer3DPanel.tsx',
+    'web/src/renderer/hooks/useCoords3d.ts',
+    'web/src/renderer/lib/viewer3dDraw.ts',
   ],
   coverageThreshold: {
     [path.resolve(__dirname, '../web/src/renderer/wasm/wasmBridge.ts')]: {
@@ -49,6 +55,18 @@ module.exports = {
       functions: 94,
       lines: 87,
       statements: 85,
+    },
+    [path.resolve(__dirname, '../web/src/renderer/hooks/useCoords3d.ts')]: {
+      branches: 50,
+      functions: 75,
+      lines: 80,
+      statements: 80,
+    },
+    [path.resolve(__dirname, '../web/src/renderer/lib/viewer3dDraw.ts')]: {
+      branches: 60,
+      functions: 90,
+      lines: 90,
+      statements: 90,
     },
   },
 };
