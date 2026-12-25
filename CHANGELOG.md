@@ -25,7 +25,6 @@ record remains available through the Git log and release tags.
 - Substructure search honours chirality and reads aromaticity as RDKit does; all
   19,800 test searches now agree (64 differed).
 - The TBDMS ether template inserts TBDMS (it inserted TMS).
-
 - Substructure search, reactions, similarity and fingerprints treat a benzene
   ring drawn with single and double bonds as aromatic; `c1ccccc1` found none of
   649 such molecules before. Search results select the right atoms after edits.
