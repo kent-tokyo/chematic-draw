@@ -5,6 +5,21 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.21.0 — 2026-12-25
+
+### Added
+
+- English compound names, trivial names included (`aspirin`, `caffeine`), are
+  read offline from Wikidata labels. The name table loaded on first lookup is
+  about 1.8 MB larger.
+- The structure panel says when a generated name omits the stereochemistry
+  (R/S, E/Z) of the structure.
+
+### Changed
+
+- chematic main 53e110dd: structure-to-name covers 1,361 of 4,000 drug-like
+  molecules, up from 309.
+
 ## 2.20.0 — 2026-12-24
 
 ### Added

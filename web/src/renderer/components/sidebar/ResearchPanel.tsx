@@ -4,6 +4,7 @@ import { useMoleculeStore } from '../../store/moleculeStore';
 import { PropertiesDto } from '../../store/types';
 import { copyText } from '../../lib/clipboard';
 import { moleculeStructureKey } from '../../lib/moleculeKey';
+import { nameOmitsStereo } from '../../lib/nameStereo';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
 
 type ResearchState = { sourceKey: string } & (
@@ -105,6 +106,11 @@ export function ResearchPanel() {
             >
               {iupacName}
             </div>
+            {nameOmitsStereo(iupacName, inchi) && (
+              <div data-testid="research-name-no-stereo" style={{ fontSize: '9px', color: labelColor, marginTop: '4px' }}>
+                {language === 'ja' ? 'この名前には立体（R/S・E/Z）が含まれていません。' : 'This name does not state the stereochemistry (R/S, E/Z).'}
+              </div>
+            )}
           </div>
 
           <div data-testid="research-identifiers" style={{ padding: '10px', backgroundColor: bgColor, borderRadius: '4px', border: `1px solid ${labelColor}` }}>
