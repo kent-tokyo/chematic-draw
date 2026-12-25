@@ -5,6 +5,22 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.24.0 — 2026-12-26
+
+### Added
+
+- Text, reaction arrows and brackets on the page are objects like atoms: click
+  or box-select them, drag, nudge, rotate, delete, copy, paste and duplicate
+  them. Double-click a text to rewrite it, or an arrow to change between
+  reaction, equilibrium and retrosynthetic.
+
+### Fixed
+
+- SVG, PNG, PDF and copied figures now include the page's text, arrows and
+  brackets. Before, none of them did, so a reaction scheme read from ChemDraw
+  lost all of its arrows and reagent text in the figure.
+- Equilibrium and retrosynthetic arrows are drawn as such, not as plain arrows.
+
 ## 2.23.0 — 2026-12-25
 
 ### Fixed

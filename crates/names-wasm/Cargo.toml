@@ -1,6 +1,6 @@
 [package]
 name = "names-wasm"
-version = "2.23.0"
+version = "2.24.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Offline compound-name dictionary, loaded only when a name is looked up"

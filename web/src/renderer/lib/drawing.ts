@@ -3,6 +3,7 @@
  * how a ring attaches, and how pasted structures join the drawing. Each takes
  * a document and returns the next one, so every gesture is one undo step.
  */
+import { selectDrawing } from './pageObjects';
 import type { MoleculeDto } from '../store/types';
 import { Tool } from '../store/types';
 import { adjustEditedHydrogens } from './editedHydrogens';
@@ -294,7 +295,7 @@ export function placeRing(molecule: MoleculeDto, target: RingTarget, spec: RingS
 export function pasteInto(molecule: MoleculeDto, pasted: MoleculeDto): MoleculeDto {
   const empty = molecule.atoms.length === 0 && !hasAnnotations(molecule);
   if (empty) return pasted;
-  if (pasted.atoms.length === 0) return molecule;
+  if (pasted.atoms.length === 0 && !hasAnnotations(pasted)) return molecule;
   const length = bondLengthOf(molecule);
   const scale = pasted.bonds.length > 0 ? length / bondLengthOf(pasted) : 1;
   const scaled = pasted.atoms.map((atom) => ({ ...atom, x: atom.x * scale, y: atom.y * scale, selected: true }));
@@ -303,6 +304,8 @@ export function pasteInto(molecule: MoleculeDto, pasted: MoleculeDto): MoleculeD
     right: Math.max(...list.map((atom) => atom.x)),
     middle: (Math.min(...list.map((atom) => atom.y)) + Math.max(...list.map((atom) => atom.y))) / 2,
   });
+  // Page objects alone land a little below and right of where they were.
+  if (scaled.length === 0) return pasteDrawing(molecule, pasted.drawing!, length / 2, length / 2);
   const source = bounds(scaled);
   const target = molecule.atoms.length > 0 ? bounds(molecule.atoms) : { left: source.left, right: source.left - length * 2, middle: source.middle };
   const dx = target.right + length * 2 - source.left;
@@ -327,24 +330,31 @@ export function pasteInto(molecule: MoleculeDto, pasted: MoleculeDto): MoleculeD
     result.sru = [...taken, ...pasted.sru.map((unit, index) => ({ ...unit, id: `sru-${next + index + 1}`, atoms: unit.atoms.map((id) => idMap.get(id)!) }))];
   }
   if (pasted.drawing) {
-    const current = molecule.drawing ?? { texts: [], arrows: [], brackets: [] };
-    const move = (x: number, y: number) => ({ x: x * scale + dx, y: y * scale + dy });
-    const tag = `p${merged.atoms.length}`;
-    result.drawing = {
-      texts: [...current.texts, ...pasted.drawing.texts.map((item) => ({ ...item, ...move(item.x, item.y), id: `${item.id}-${tag}` }))],
-      arrows: [...current.arrows, ...pasted.drawing.arrows.map((item) => {
-        const from = move(item.x1, item.y1);
-        const to = move(item.x2, item.y2);
-        return { ...item, x1: from.x, y1: from.y, x2: to.x, y2: to.y, id: `${item.id}-${tag}` };
-      })],
-      brackets: [...current.brackets, ...pasted.drawing.brackets.map((item) => {
-        const from = move(item.x1, item.y1);
-        const to = move(item.x2, item.y2);
-        return { ...item, x1: from.x, y1: from.y, x2: to.x, y2: to.y, id: `${item.id}-${tag}` };
-      })],
-    };
+    const moved = pasteDrawing(molecule, pasted.drawing, dx, dy, scale, `p${merged.atoms.length}`);
+    result.drawing = moved.drawing;
+  } else if (molecule.drawing) {
+    result.drawing = selectDrawing(molecule, () => false).drawing;
   }
   return result;
+}
+
+/** Adds page objects, shifted and scaled; they come out selected. */
+function pasteDrawing(molecule: MoleculeDto, pasted: NonNullable<MoleculeDto['drawing']>, dx: number, dy: number, scale = 1, tag = `p${Date.now()}`): MoleculeDto {
+  const current = selectDrawing(molecule, () => false).drawing ?? { texts: [], arrows: [], brackets: [] };
+  const move = (x: number, y: number) => ({ x: x * scale + dx, y: y * scale + dy });
+  const ends = <T extends { id: string; x1: number; y1: number; x2: number; y2: number }>(item: T): T => {
+    const from = move(item.x1, item.y1);
+    const to = move(item.x2, item.y2);
+    return { ...item, x1: from.x, y1: from.y, x2: to.x, y2: to.y, id: `${item.id}-${tag}`, selected: true };
+  };
+  return {
+    ...molecule,
+    drawing: {
+      texts: [...current.texts, ...pasted.texts.map((item) => ({ ...item, ...move(item.x, item.y), id: `${item.id}-${tag}`, selected: true }))],
+      arrows: [...current.arrows, ...pasted.arrows.map(ends)],
+      brackets: [...current.brackets, ...pasted.brackets.map(ends)],
+    },
+  };
 }
 
 /** A pasted atom's KET molecule number would collide with the drawing's. */

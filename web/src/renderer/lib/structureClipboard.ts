@@ -83,7 +83,11 @@ function imageHtml(svg: string, png: Uint8Array): string {
  */
 export async function copyStructure(molecule: MoleculeDto): Promise<{ image: boolean }> {
   const copied = moleculeForClipboard(molecule);
-  const smiles = (runAnalysisInWorker('canonical-smiles', copied) as Promise<string>).then((text) => {
+  // Page objects alone have no SMILES; their words stand in for it.
+  const smiles = (copied.atoms.length > 0
+    ? runAnalysisInWorker('canonical-smiles', copied) as Promise<string>
+    : Promise.resolve(copied.drawing?.texts.map((item) => item.text).join('\n') || 'chematic-draw objects')
+  ).then((text) => {
     remember(text, copied);
     return text;
   });

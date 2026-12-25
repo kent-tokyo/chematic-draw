@@ -8,6 +8,7 @@ import { useUIStore } from '../store/uiStore';
 import { parsePastedContent, pasteFromClipboard } from './clipboard';
 import { pasteInto } from './drawing';
 import { copyStructure, recallCopy } from './structureClipboard';
+import { selectedItems } from './pageObjects';
 
 function report(english: string, japanese: string): void {
   const { language, setStatus } = useUIStore.getState();
@@ -48,7 +49,7 @@ export async function cutSelection(): Promise<void> {
   const { molecule } = useMoleculeStore.getState();
   const atoms = molecule.atoms.filter((atom) => atom.selected);
   const bonds = molecule.bonds.filter((bond) => bond.selected);
-  if (atoms.length === 0 && bonds.length === 0) {
+  if (atoms.length === 0 && bonds.length === 0 && selectedItems(molecule).length === 0) {
     report('Nothing selected to cut', '切り取る構造が選択されていません');
     return;
   }
@@ -60,6 +61,7 @@ export async function cutSelection(): Promise<void> {
   }
   const store = useMoleculeStore.getState();
   store.pushUndo();
+  store.removeSelectedDrawing();
   atoms.forEach((atom) => store.removeAtom(atom.id));
   bonds.forEach((bond) => store.removeBond(bond.id));
   report('Cut selected structure', '選択した構造を切り取りました');
