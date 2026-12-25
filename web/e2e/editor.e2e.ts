@@ -750,3 +750,29 @@ test('a 3D atom click selects the atom in the drawing, and an edit rebuilds the 
   await expect(page.getByTestId('viewer-3d-measure')).toHaveCount(0);
   await viewer.screenshot({ path: '/tmp/3d.png' });
 });
+
+test('bends a mechanism arrow and sets a formula in the figure', async ({ page }) => {
+  page.on('dialog', (dialog) => void dialog.accept('H2SO4, 80 °C'));
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  const canvas = page.getByTestId('molecule-canvas');
+  const box = (await canvas.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.getByRole('button', { name: 'Text annotation' }).click();
+  await page.mouse.click(x, y + 60);
+  await page.getByRole('button', { name: 'Reaction arrow' }).click();
+  await page.mouse.move(x - 60, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y, { steps: 4 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: /^Select/ }).first().click();
+  await page.keyboard.down('Alt');
+  await page.mouse.dblclick(x, y);
+  await page.keyboard.up('Alt');
+  await page.screenshot({ path: '/tmp/bend.png' });
+  const downloading = page.waitForEvent('download');
+  await page.getByTestId('browser-export-svg').click();
+  const svg = await readFile(await (await downloading).path(), 'utf8');
+  expect(svg).toContain('H₂SO₄, 80 °C');
+  expect(svg.match(/<line /g)!.length).toBeGreaterThan(6);
+});

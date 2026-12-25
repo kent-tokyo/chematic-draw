@@ -2,6 +2,7 @@
  * Ketcher's KET format: molecules, reaction arrows and plain text. KET has a
  * bond length of 1 and y pointing up; the editor uses 40 units and y down.
  */
+import type { DrawingArrow } from '../../../../packages/chematic-contract/src/index';
 import type { KetExtras, Molecule, MoleculeAtom, MoleculeBond, MoleculeDrawing } from '../../../../packages/chematic-contract/src/index';
 import { ATOMIC_NUMBERS_BY_ELEMENT, IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
 import { directionMarks } from './wedges';
@@ -50,10 +51,16 @@ function ketElementList(label: string | null | undefined): KetAtom | undefined {
   return list ? { type: 'atom-list', elements: list[2].split(','), ...(list[1] ? { notList: true } : {}) } : undefined;
 }
 
-function arrowKind(mode: unknown): 'forward' | 'equilibrium' | 'retro' {
+function arrowKind(mode: unknown): DrawingArrow['kind'] {
   const name = typeof mode === 'string' ? mode : '';
-  return name.includes('equilibrium') ? 'equilibrium' : name === 'retrosynthetic' ? 'retro' : 'forward';
+  return name.includes('equilibrium') ? 'equilibrium' : name === 'retrosynthetic' ? 'retro'
+    : name === 'failed' ? 'failed' : name.startsWith('both-ends') ? 'resonance' : name.endsWith('half-angle') ? 'fishhook' : 'forward';
 }
+
+const KET_ARROW_MODES: Record<DrawingArrow['kind'], string> = {
+  forward: 'open-angle', equilibrium: 'equilibrium-filled-half-bow', retro: 'retrosynthetic',
+  resonance: 'both-ends-filled-triangle', failed: 'failed', fishhook: 'elliptical-arc-arrow-open-half-angle',
+};
 
 function plainText(content: string): string {
   const parsed = JSON.parse(content) as { blocks?: Array<{ text?: string }> };
@@ -282,7 +289,7 @@ export function writeKet(molecule: Molecule): string {
       // The opened file's arrow style applies until the user changes the kind.
       ...(arrow.ket && arrowKind(arrow.ket.mode) === arrow.kind
         ? arrow.ket
-        : { mode: arrow.kind === 'equilibrium' ? 'equilibrium-filled-half-bow' : arrow.kind === 'retro' ? 'retrosynthetic' : 'open-angle' }),
+        : { mode: KET_ARROW_MODES[arrow.kind] }),
       pos: [{ x: toX(arrow.x1), y: toY(arrow.y1) }, { x: toX(arrow.x2), y: toY(arrow.y2) }].map((point) => ({ ...point, z: 0 })),
     },
   }));
