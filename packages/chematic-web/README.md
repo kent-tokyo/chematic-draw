@@ -46,6 +46,23 @@ For bounded editing, use `@chematic/web/editor` or the opt-in
 on pointer drawing with `interaction="draw"`. Accepted edits emit
 `molecule-change`; invalid or read-only edits emit `schematic-error`.
 
+## Embed the whole editor
+
+`@chematic/web/embed` drives the editor itself, loaded in an iframe with
+`?embed` (no welcome screen, file buttons or recovery storage):
+
+```ts
+import { connectChematic } from '@chematic/web/embed';
+const editor = await connectChematic(document.querySelector('iframe'));
+await editor.setMolecule('c1ccccc1O');
+editor.onChange(async () => console.log(await editor.getSmiles()));
+const molfile = await editor.getMolfile('v3000');
+const svg = await editor.getSvg('acs');
+```
+
+Add `&origin=https://your.site` to the iframe's address to answer that origin
+only. The page that embeds the editor needs `frame-src` to allow it.
+
 `@chematic/web/worker-entry` installs the browser Worker protocol,
 `worker-client` handles IDs/timeouts/abort/disposal, and `@chematic/web/react`
 is a runtime-free props adapter. These packages do not parse chemistry, load
