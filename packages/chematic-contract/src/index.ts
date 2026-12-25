@@ -9,7 +9,11 @@ export interface MoleculeBond { id: number; from: number; to: number; order: num
 export interface DrawingText { id: string; x: number; y: number; text: string; selected?: boolean;
   /** The KET text content, which holds its formatting. */
   ket?: string; }
-export interface DrawingArrow { id: string; x1: number; y1: number; x2: number; y2: number; kind: 'forward' | 'equilibrium' | 'retro'; selected?: boolean;
+export interface DrawingArrow { id: string; x1: number; y1: number; x2: number; y2: number; kind: 'forward' | 'equilibrium' | 'retro' | 'resonance' | 'failed' | 'fishhook'; selected?: boolean;
+  /** Degrees the shaft bends from tail to head, in screen coordinates (y down); straight when absent. */
+  sweep?: number;
+  /** Which side a fishhook head is on, looking along the arrow. */
+  half?: 'left' | 'right';
   /** The exact KET arrow mode and head size. */
   ket?: Record<string, unknown>; }
 export interface DrawingBracket { id: string; x1: number; y1: number; x2: number; y2: number; selected?: boolean; }

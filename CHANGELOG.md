@@ -5,6 +5,20 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.26.0 — 2026-12-25
+
+### Added
+
+- Resonance, failed-reaction and fishhook arrows; double-click an arrow to go
+  through the kinds. Alt and double-click bends a reaction or fishhook arrow.
+- Counts in formulas in page text are set low (H₂SO₄, Pd(PPh₃)₄) on screen and
+  in figures. The text itself is saved as typed.
+
+### Fixed
+
+- ChemDraw files: curved arrows open curved (16 of 160 arrows in the test files
+  were straight), and resonance arrows are no longer read as equilibrium (11).
+
 ## 2.25.0 — 2026-12-25
 
 ### Added

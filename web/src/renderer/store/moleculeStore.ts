@@ -38,7 +38,7 @@ interface MoleculeStore {
   addSru: (atoms: number[], label: string) => void;
   removeSru: (id: string) => void;
   removeDrawingItem: (id: string) => void;
-  updateDrawingItem: (id: string, changes: Partial<{ text: string; kind: DrawingArrow['kind'] }>) => void;
+  updateDrawingItem: (id: string, changes: Partial<{ text: string; kind: DrawingArrow['kind']; sweep: number }>) => void;
   selectDrawingItem: (id: string, additive: boolean) => void;
   removeSelectedDrawing: () => void;
 
