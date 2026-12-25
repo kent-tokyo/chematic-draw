@@ -5,6 +5,14 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Security
+
+- The reagent table no longer starts one engine per drawn piece; a drawing with
+  more than 50 pieces could use up the browser's memory.
+- A copied structure is kept in the browser for one day and checked before it
+  is pasted back.
+- Only the deploy step of the public page can publish.
+
 ### Changed
 
 - The first load is faster on a slow connection: the chemistry WASM is smaller

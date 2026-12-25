@@ -31,4 +31,19 @@ describe('structure clipboard', () => {
     expect(recallCopy('CO')).toEqual(moleculeForClipboard(molecule));
     expect(recallCopy('CCO')).toBeNull();
   });
+
+  it('drops a stored copy that is a day old or not a valid document', async () => {
+    const key = 'chematic-draw/last-copy-v1';
+    await copyStructure(molecule);
+    const stored = JSON.parse(window.localStorage.getItem(key)!);
+    window.localStorage.setItem(key, JSON.stringify({ ...stored, molecule: { atoms: [{ id: 'x' }], bonds: [] } }));
+    // This tab still remembers its own copy, never the damaged one.
+    expect(recallCopy('CO')).toEqual(moleculeForClipboard(molecule));
+    expect(window.localStorage.getItem(key)).toBeNull();
+    const now = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 25 * 60 * 60 * 1000);
+    window.localStorage.setItem(key, JSON.stringify(stored));
+    expect(recallCopy('CO')).toBeNull();
+    expect(window.localStorage.getItem(key)).toBeNull();
+    now.mockRestore();
+  });
 });

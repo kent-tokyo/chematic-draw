@@ -44,7 +44,7 @@ export function cdxmlWildcardLabel(label: string | null | undefined): string {
 /** The `<n>` attributes of a wildcard atom: an element list or a nickname. */
 export function cdxmlWildcardAttributes(label: string | null | undefined): string[] {
   const list = /^\[(!?)([A-Za-z,]+)\]$/.exec(label ?? '');
-  const numbers = list?.[2].split(',').map((symbol) => ELEMENT_ATOMIC_NUMBERS[symbol]);
+  const numbers = list?.[2].split(',').map((symbol) => (Object.hasOwn(ELEMENT_ATOMIC_NUMBERS, symbol) ? ELEMENT_ATOMIC_NUMBERS[symbol] : undefined));
   if (list && numbers?.every((number) => number !== undefined)) {
     return ['NodeType="ElementList"', `ElementList="${list[1] ? 'NOT ' : ''}${numbers.join(' ')}"`];
   }

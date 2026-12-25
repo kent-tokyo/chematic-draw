@@ -1,4 +1,4 @@
-import { amounts, componentsFromCanvas, figures, referenceAmount } from '../renderer/lib/stoichiometry';
+import { amounts, componentsFromCanvas, figures, MAX_COMPONENTS, referenceAmount } from '../renderer/lib/stoichiometry';
 
 const atom = (id: number, x: number, y: number, element = 'C', charge = 0) => ({ id, element, x, y, charge, atom_map: 0 });
 
@@ -28,5 +28,18 @@ describe('stoichiometry', () => {
     expect(figures(aspirin.mass)).toBe('1304');
     expect(aspirin.yield!.toFixed(1)).toBe('84.3');
     expect(referenceAmount('', 'mg', 100)).toBeNull();
+  });
+});
+
+describe('a drawing of very many pieces', () => {
+  it('is split in linear time and is over the table limit', () => {
+    const atoms = Array.from({ length: 20_000 }, (_, i) => atom(i, (i % 100) * 200, Math.floor(i / 100) * 200));
+    const start = performance.now();
+    const components = componentsFromCanvas({
+      atoms, bonds: [],
+      drawing: { texts: [], brackets: [], arrows: [{ id: 'a', x1: 80, y1: 0, x2: 280, y2: 0, kind: 'forward' as const }] },
+    })!;
+    expect(performance.now() - start).toBeLessThan(1_000);
+    expect(components.length).toBeGreaterThan(MAX_COMPONENTS);
   });
 });
