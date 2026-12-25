@@ -30,7 +30,7 @@ const PATHS: Record<string, (molecule: MoleculeDto) => MoleculeDto> = {
 };
 
 /** Molecules that may differ from RDKit today. */
-const LIMITS: Record<string, number> = { opened: 1, mol: 1, smiles: 1, ket: 1, formula: 0 };
+const LIMITS: Record<string, number> = { opened: 0, mol: 0, smiles: 0, ket: 0, formula: 0 };
 
 it('keeps the molecule RDKit sees', () => {
   const wrong: Record<string, string[]> = Object.fromEntries(Object.keys(LIMITS).map((key) => [key, []]));

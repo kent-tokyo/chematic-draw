@@ -14,7 +14,7 @@ export const disposeAnalysisWorkers = () => pool.dispose();
 
 interface AnalysisWorkerResponse { id: string; operation?: AnalysisOperation; value?: unknown; error?: string; }
 
-export function runAnalysisInWorker(operation: AnalysisOperation, molecule: MoleculeDto | undefined, signal?: AbortSignal, comparison?: MoleculeDto, text?: string, options: { coords?: unknown; timeoutMs?: number } = {}): Promise<unknown> {
+export function runAnalysisInWorker(operation: AnalysisOperation, molecule: MoleculeDto | undefined, signal?: AbortSignal, comparison?: MoleculeDto, text?: string, options: { coords?: unknown; format?: string; timeoutMs?: number } = {}): Promise<unknown> {
   const worker = pool.acquire();
   const id = `analysis-${++nextId}`;
   return new Promise((resolve, reject) => {
@@ -39,7 +39,7 @@ export function runAnalysisInWorker(operation: AnalysisOperation, molecule: Mole
     }
     signal?.addEventListener('abort', onAbort, { once: true });
     try {
-      worker.postMessage({ id, operation, ...(molecule ? { molecule } : {}), ...(comparison ? { comparison } : {}), ...(text !== undefined ? { text } : {}), ...(options.coords !== undefined ? { coords: options.coords } : {}) });
+      worker.postMessage({ id, operation, ...(molecule ? { molecule } : {}), ...(comparison ? { comparison } : {}), ...(text !== undefined ? { text } : {}), ...(options.coords !== undefined ? { coords: options.coords } : {}), ...(options.format !== undefined ? { format: options.format } : {}) });
     } catch (error) {
       fail(error instanceof Error ? error : new Error(String(error)));
     }

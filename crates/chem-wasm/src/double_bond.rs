@@ -2,11 +2,10 @@
 //! the single bonds next to a double bond carry direction codes (stereo 1/2).
 //! These functions derive those codes from the 2D coordinates.
 
-use std::collections::hash_map::DefaultHasher;
+use std::cell::OnceCell;
 use std::collections::{HashMap, VecDeque};
-use std::hash::{Hash, Hasher};
 
-use crate::MoleculeDto;
+use crate::{AtomDto, MoleculeDto};
 
 /// Which double bonds to (re)code.
 #[derive(Clone, Copy)]
@@ -24,6 +23,10 @@ struct Graph<'a> {
     dto: &'a MoleculeDto,
     /// Bond indices at each atom id.
     at: std::collections::HashMap<u32, Vec<usize>>,
+    /// Position in `dto.atoms` of each atom id.
+    index: HashMap<u32, usize>,
+    /// See `atom_classes`; most molecules never need them.
+    classes: OnceCell<Vec<u32>>,
 }
 
 impl<'a> Graph<'a> {
@@ -33,7 +36,18 @@ impl<'a> Graph<'a> {
             at.entry(bond.from).or_default().push(i);
             at.entry(bond.to).or_default().push(i);
         }
-        Self { dto, at }
+        let index = dto.atoms.iter().enumerate().map(|(i, a)| (a.id, i)).collect();
+        Self { dto, at, index, classes: OnceCell::new() }
+    }
+
+    fn atom(&self, id: u32) -> Option<&'a AtomDto> {
+        self.index.get(&id).map(|&i| &self.dto.atoms[i])
+    }
+
+    /// Equal for atoms in equivalent positions of the graph.
+    fn class(&self, atom: u32) -> Option<u32> {
+        let &i = self.index.get(&atom)?;
+        Some(self.classes.get_or_init(|| atom_classes(self))[i])
     }
 
     fn bonds(&self, atom: u32) -> &[usize] {
@@ -60,33 +74,82 @@ impl<'a> Graph<'a> {
 
     /// Whether double bond `i` can be E or Z at all: C or N at both ends, a
     /// substituent on each, no allene, not in a small ring, and no end with
-    /// two identical substituents. `classes` tells atoms apart.
-    fn can_be_e_or_z(&self, i: usize, classes: &HashMap<u32, u64>) -> bool {
+    /// two identical substituents.
+    fn can_be_e_or_z(&self, i: usize) -> bool {
         let bond = &self.dto.bonds[i];
-        let end_ok = |end: u32| {
-            let singles = self.singles(end);
-            let class = |s: usize| classes.get(&self.other(s, end));
+        let carbon_or_nitrogen = |id: u32| {
+            self.atom(id)
+                .is_some_and(|a| matches!(a.element.as_str(), "C" | "N"))
+        };
+        let substituted = |end: u32| {
             self.doubles_at(end) == 1
-                && self
-                    .dto
-                    .atoms
-                    .iter()
-                    .any(|a| a.id == end && matches!(a.element.as_str(), "C" | "N"))
-                && match singles[..] {
+                && carbon_or_nitrogen(end)
+                && match self.singles(end)[..] {
                     [] => false,
-                    [one] => class(one).is_some(),
-                    [one, two, ..] => class(one) != class(two),
+                    [one] => self.index.contains_key(&self.other(one, end)),
+                    _ => true,
                 }
         };
-        bond.order == 2 && end_ok(bond.from) && end_ok(bond.to) && !self.in_small_ring(i)
+        let distinct = |end: u32| match self.singles(end)[..] {
+            [one, two, ..] => {
+                self.class(self.other(one, end)) != self.class(self.other(two, end))
+            }
+            _ => true,
+        };
+        bond.order == 2
+            && substituted(bond.from)
+            && substituted(bond.to)
+            && !self.in_small_ring(i)
+            && distinct(bond.from)
+            && distinct(bond.to)
+    }
+
+    /// Whether the two single bonds at `end` close a ring through it that
+    /// carries branches: the arms look alike in the graph but the drawing can
+    /// still state a configuration, as for 4-methylcyclohexanone oxime.
+    fn equal_arms_of_a_branched_ring(&self, end: u32) -> bool {
+        let [one, two] = self.singles(end)[..] else {
+            return false;
+        };
+        let goal = self.other(two, end);
+        let mut seen = std::collections::HashSet::from([end]);
+        let mut queue = vec![self.other(one, end)];
+        let (mut closes, mut branched) = (false, false);
+        while let Some(atom) = queue.pop() {
+            if !seen.insert(atom) {
+                continue;
+            }
+            closes |= atom == goal;
+            branched |= self.bonds(atom).len() >= 3;
+            queue.extend(self.bonds(atom).iter().map(|&i| self.other(i, atom)));
+        }
+        closes && branched
+    }
+
+    /// `can_be_e_or_z`, or a double bond whose configuration InChI would take
+    /// from the drawing because one end sits in a branched ring.
+    fn drawing_could_state(&self, i: usize) -> bool {
+        let bond = &self.dto.bonds[i];
+        if self.can_be_e_or_z(i) {
+            return true;
+        }
+        let carbon_or_nitrogen = |id: u32| {
+            self.atom(id)
+                .is_some_and(|a| matches!(a.element.as_str(), "C" | "N"))
+        };
+        let ends = [bond.from, bond.to];
+        bond.order == 2
+            && ends.iter().all(|&end| {
+                self.doubles_at(end) == 1
+                    && carbon_or_nitrogen(end)
+                    && !self.singles(end).is_empty()
+            })
+            && !self.in_small_ring(i)
+            && ends.iter().any(|&end| self.equal_arms_of_a_branched_ring(end))
     }
 
     fn point(&self, atom: u32) -> Option<(f64, f64)> {
-        self.dto
-            .atoms
-            .iter()
-            .find(|a| a.id == atom)
-            .map(|a| (a.x, a.y))
+        self.atom(atom).map(|a| (a.x, a.y))
     }
 
     fn doubles_at(&self, atom: u32) -> usize {
@@ -99,6 +162,10 @@ impl<'a> Graph<'a> {
     /// Whether a stereocentre of the same molecule has a wedge or hash, which
     /// may tell apart two substituents that are equal in the graph.
     fn wedge_in_molecule(&self, atom: u32) -> bool {
+        // Most molecules have no wedge to look for.
+        if self.dto.bonds.iter().all(|b| b.stereo == 0) {
+            return false;
+        }
         let mut seen = std::collections::HashSet::from([atom]);
         let mut queue = vec![atom];
         while let Some(id) = queue.pop() {
@@ -124,10 +191,8 @@ impl<'a> Graph<'a> {
     /// An end of a double bond that can be E or Z (not C=O or S=O).
     fn has_geometry(&self, atom: u32) -> bool {
         let carbon_or_nitrogen = |id: u32| {
-            self.dto
-                .atoms
-                .iter()
-                .any(|a| a.id == id && matches!(a.element.as_str(), "C" | "N"))
+            self.atom(id)
+                .is_some_and(|a| matches!(a.element.as_str(), "C" | "N"))
         };
         self.bonds(atom).iter().any(|&i| {
             let b = &self.dto.bonds[i];
@@ -136,12 +201,7 @@ impl<'a> Graph<'a> {
     }
 
     fn can_be_centre(&self, atom: u32) -> bool {
-        let element = self
-            .dto
-            .atoms
-            .iter()
-            .find(|a| a.id == atom)
-            .map(|a| a.element.as_str());
+        let element = self.atom(atom).map(|a| a.element.as_str());
         let flat = matches!(element, Some("C" | "N")) && self.doubles_at(atom) > 0;
         self.bonds(atom).len() >= 3 && !flat
     }
@@ -150,7 +210,8 @@ impl<'a> Graph<'a> {
     /// the geometry is fixed and SMILES does not state it.
     fn in_small_ring(&self, double: usize) -> bool {
         let (start, goal) = (self.dto.bonds[double].from, self.dto.bonds[double].to);
-        let mut seen = std::collections::HashSet::from([start]);
+        // At most seven atoms deep: a list is quicker than a set.
+        let mut seen = vec![start];
         let mut queue = VecDeque::from([(start, 0)]);
         while let Some((atom, length)) = queue.pop_front() {
             for &i in self.bonds(atom) {
@@ -161,7 +222,8 @@ impl<'a> Graph<'a> {
                 if next == goal {
                     return true;
                 }
-                if length + 1 < 6 && seen.insert(next) {
+                if length + 1 < 6 && !seen.contains(&next) {
+                    seen.push(next);
                     queue.push_back((next, length + 1));
                 }
             }
@@ -170,36 +232,55 @@ impl<'a> Graph<'a> {
     }
 }
 
-/// A number for each atom that is equal for atoms in equivalent positions of
-/// the graph (colour refinement; stereo is not looked at).
-fn atom_classes(graph: &Graph<'_>) -> HashMap<u32, u64> {
-    fn hash(value: impl Hash) -> u64 {
-        let mut hasher = DefaultHasher::new();
-        value.hash(&mut hasher);
-        hasher.finish()
+/// A number for each atom (in `dto.atoms` order) that is equal for atoms in
+/// equivalent positions of the graph (colour refinement; stereo is not looked
+/// at). Refining stops once a round splits no class.
+fn atom_classes(graph: &Graph<'_>) -> Vec<u32> {
+    /// Number the keys so that equal keys get equal numbers.
+    fn rank<K: Ord>(keys: &[K]) -> (Vec<u32>, u32) {
+        let mut order: Vec<usize> = (0..keys.len()).collect();
+        order.sort_unstable_by(|&a, &b| keys[a].cmp(&keys[b]));
+        let mut ranks = vec![0; keys.len()];
+        let mut next = 0;
+        for pair in order.windows(2) {
+            next += u32::from(keys[pair[0]] != keys[pair[1]]);
+            ranks[pair[1]] = next;
+        }
+        (ranks, next + 1)
     }
     let dto = graph.dto;
-    let mut classes: HashMap<u32, u64> = dto
+    let keys: Vec<_> = dto
         .atoms
         .iter()
         .map(|a| {
-            let key = (&a.element, a.charge, a.isotope, a.hydrogen_count, &a.wildcard_label);
-            (a.id, hash((key, graph.bonds(a.id).len())))
+            let degree = graph.bonds(a.id).len();
+            (&a.element, a.charge, a.isotope, a.hydrogen_count, &a.wildcard_label, degree)
         })
         .collect();
+    let (mut classes, mut count) = rank(&keys);
     for _ in 0..dto.atoms.len().min(32) {
-        classes = classes
+        let around: Vec<_> = dto
+            .atoms
             .iter()
-            .map(|(&id, &class)| {
-                let mut around: Vec<(u8, Option<u64>)> = graph
-                    .bonds(id)
+            .enumerate()
+            .map(|(i, a)| {
+                let mut around: Vec<(u8, Option<u32>)> = graph
+                    .bonds(a.id)
                     .iter()
-                    .map(|&i| (dto.bonds[i].order, classes.get(&graph.other(i, id)).copied()))
+                    .map(|&b| {
+                        let next = graph.index.get(&graph.other(b, a.id));
+                        (dto.bonds[b].order, next.map(|&n| classes[n]))
+                    })
                     .collect();
                 around.sort_unstable();
-                (id, hash((class, around)))
+                (classes[i], around)
             })
             .collect();
+        let (refined, refined_count) = rank(&around);
+        if refined_count == count {
+            break;
+        }
+        (classes, count) = (refined, refined_count);
     }
     classes
 }
@@ -209,7 +290,6 @@ fn atom_classes(graph: &Graph<'_>) -> HashMap<u32, u64> {
 /// layout must not turn into a configuration when the molecule is saved.
 pub(crate) fn mark_unstated(dto: &mut MoleculeDto) {
     let graph = Graph::new(dto);
-    let classes = atom_classes(&graph);
     let marked = |end: u32| {
         graph
             .singles(end)
@@ -220,7 +300,7 @@ pub(crate) fn mark_unstated(dto: &mut MoleculeDto) {
         .bonds
         .iter()
         .enumerate()
-        .filter(|(i, b)| graph.can_be_e_or_z(*i, &classes) && !(marked(b.from) && marked(b.to)))
+        .filter(|(i, b)| !(marked(b.from) && marked(b.to)) && graph.drawing_could_state(*i))
         .map(|(i, _)| i)
         .collect();
     for i in open {
@@ -232,10 +312,9 @@ pub(crate) fn mark_unstated(dto: &mut MoleculeDto) {
 /// whose geometry is drawn. They leave no bond there to carry that geometry.
 pub(crate) fn blocking_wedges(dto: &MoleculeDto) -> Vec<usize> {
     let graph = Graph::new(dto);
-    let classes = atom_classes(&graph);
     let mut found = Vec::new();
     for (i, bond) in dto.bonds.iter().enumerate() {
-        if bond.order != 2 || bond.either || !graph.can_be_e_or_z(i, &classes) {
+        if bond.order != 2 || bond.either || !graph.can_be_e_or_z(i) {
             continue;
         }
         for end in [bond.from, bond.to] {
@@ -298,6 +377,9 @@ pub(crate) fn orient_marks(dto: &mut MoleculeDto) {
 
 /// Bonds whose stereo code states double-bond geometry rather than a wedge.
 pub(crate) fn direction_marks(dto: &MoleculeDto) -> std::collections::HashSet<usize> {
+    if dto.bonds.iter().all(|b| b.stereo == 0) {
+        return Default::default();
+    }
     let graph = Graph::new(dto);
     dto.bonds
         .iter()
@@ -380,13 +462,11 @@ pub(crate) fn code_double_bonds(dto: &mut MoleculeDto, which: Which<'_>) {
     let mut targets = Vec::new();
     // Ends with two identical substituents have no E/Z to read from a drawing.
     // A wedge elsewhere may make them differ, so then nothing is skipped.
-    let classes = matches!(which, Which::All).then(|| atom_classes(&graph));
+    let check = matches!(which, Which::All);
     for (i, bond) in dto.bonds.iter().enumerate() {
         if bond.order != 2
             || bond.either
-            || classes.as_ref().is_some_and(|classes| {
-                !graph.can_be_e_or_z(i, classes) && !graph.wedge_in_molecule(bond.from)
-            })
+            || (check && !graph.can_be_e_or_z(i) && !graph.wedge_in_molecule(bond.from))
         {
             continue;
         }
@@ -399,12 +479,7 @@ pub(crate) fn code_double_bonds(dto: &mut MoleculeDto, which: Which<'_>) {
                 .filter(|&s| dto.bonds[s].order == 1 && !graph.is_real_wedge(s))
                 .collect()
         };
-        let element = |id: u32| {
-            dto.atoms
-                .iter()
-                .find(|x| x.id == id)
-                .map(|x| x.element.as_str())
-        };
+        let element = |id: u32| graph.atom(id).map(|x| x.element.as_str());
         let (left, right) = (substituents(a), substituents(b));
         if left.is_empty()
             || right.is_empty()

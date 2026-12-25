@@ -1,13 +1,13 @@
 import { addMolSru, withMolSru } from '../lib/sru';
-import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, assign_cip, to_svg, generate_3d_coords, minimize_3d_uff, standardize_molecule, mass_analysis, nmr_estimate } from '../../../../web/src/wasm/pkg/chem_wasm';
+import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, assign_cip, to_svg, generate_3d_coords, minimize_3d_uff, standardize_molecule, mass_analysis, nmr_estimate, convert_sdf } from '../../../../web/src/wasm/pkg/chem_wasm';
 import initNames, { smiles_to_name } from '../../wasm/names/names_wasm';
 import { MoleculeDto } from '../store/types';
 import { parseCdxmlDrawing, withCdxmlSru } from '../lib/cdxmlDrawing';
 import { parseSdfFields, withSdfFields } from '../lib/sdfData';
 import { parseSessionBundle, serializeSessionBundle } from '../lib/sessionBundle';
 
-export type AnalysisOperation = 'properties' | 'extended-properties' | 'mass' | 'nmr-estimate' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg' | 'cip' | 'coords-3d' | 'minimize-3d' | 'standardize';
-export interface AnalysisTask { id: string; operation: AnalysisOperation; molecule?: MoleculeDto; comparison?: MoleculeDto; text?: string; coords?: unknown; }
+export type AnalysisOperation = 'properties' | 'extended-properties' | 'mass' | 'nmr-estimate' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg' | 'cip' | 'coords-3d' | 'minimize-3d' | 'standardize' | 'convert-sdf';
+export interface AnalysisTask { id: string; operation: AnalysisOperation; molecule?: MoleculeDto; comparison?: MoleculeDto; text?: string; coords?: unknown; format?: string; }
 
 let ready: Promise<unknown> | null = null;
 // Fetched only when a name is asked for.
@@ -27,7 +27,7 @@ function ensureReady(): Promise<unknown> {
 self.onmessage = (event: MessageEvent<AnalysisTask>) => {
   void (async () => {
     try {
-      const { id, operation, molecule, comparison, text, coords } = event.data;
+      const { id, operation, molecule, comparison, text, coords, format } = event.data;
       let value: unknown;
       if (operation === 'parse-session') {
         value = parseSessionBundle(text ?? '').document.molecule;
@@ -36,7 +36,9 @@ self.onmessage = (event: MessageEvent<AnalysisTask>) => {
         value = serializeSessionBundle(molecule, text ?? null);
       } else {
         await ensureReady();
-        if (operation === 'parse') {
+        if (operation === 'convert-sdf') {
+          value = convert_sdf(text ?? '', format ?? 'sdf');
+        } else if (operation === 'parse') {
           value = parse_any(text ?? '');
           if (value && text?.includes('<CDXML')) (value as MoleculeDto).drawing = parseCdxmlDrawing(text);
           const fields = parseSdfFields(text ?? '');

@@ -5,6 +5,12 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+### Changed
+
+- MOL and SDF conversion is faster: opening and saving again takes about half the time (200 to 94 µs a molecule in our measurement), and `convert_text`, which does not go through the editor, about a fifth (37 µs). The files written are unchanged.
+- **Batch SDF → SMILES / SDF** in the export menu converts every record of an SDF file at once, keeping names and data items, and reports the records it cannot read.
+- A SMILES double bond at a ring with branches (an oxime or imine beside stereocentres, a porphyrin meso carbon) no longer gets a configuration from the layout.
+
 ### Fixed
 
 - The 3D panel and the arrow type dialog now follow the language setting.

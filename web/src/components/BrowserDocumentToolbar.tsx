@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { writeKet } from '../renderer/lib/ket';
 import { moleculeForClipboard, parsePastedContent } from '../renderer/lib/clipboard';
 import { NameMenu } from './NameMenu';
+import { BulkSdfButtons } from './BulkSdfButtons';
 import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
 import * as wasmBridge from '../renderer/wasm/wasmBridge';
 import { MoleculeDto } from '../renderer/store/types';
@@ -272,6 +273,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       <button type="button" data-testid="browser-export-pdf" onClick={() => void handleExport('pdf')} style={buttonStyle}>PDF</button>
       <button type="button" data-testid="browser-copy-smiles" onClick={handleCopy} style={buttonStyle}>{ja ? 'SMILESコピー' : 'Copy SMILES'}</button>
       <button type="button" data-testid="browser-copy-cdxml" onClick={() => void handleCopyCdxml()} style={buttonStyle}>{ja ? 'CDXMLコピー' : 'Copy CDXML'}</button>
+      <BulkSdfButtons japanese={ja} onStatus={onStatus} style={buttonStyle} />
       </div></details>
     </div>
   );
