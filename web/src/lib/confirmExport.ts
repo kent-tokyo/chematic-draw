@@ -14,8 +14,8 @@ export function confirmBrowserExport(molecule: MoleculeDto, format: BrowserExpor
   }
   const chemical = format === 'mol' || format === 'mol-v3000' || format === 'sdf' || format === 'cml' || format === 'cdxml' || format === 'ket' || format === 'smiles';
   let lostLabels = false;
-  let losses = exportLosses(molecule, format === 'sdf' || format === 'cml' || format === 'cdxml' || format === 'ket' ? format : format === 'mol' || format === 'mol-v3000' ? 'mol-v2000' : 'smiles')
-    .filter((loss) => chemical || loss.code === 'drawing');
+  // Figures show the page's text and arrows; only file formats can lose something.
+  let losses = !chemical ? [] : exportLosses(molecule, format === 'sdf' || format === 'cml' || format === 'cdxml' || format === 'ket' ? format : format === 'mol' || format === 'mol-v3000' ? 'mol-v2000' : 'smiles');
   if ((format === 'mol' || format === 'mol-v3000' || format === 'sdf') && losses.some((loss) => loss.code === 'wildcard' || loss.code === 'isotope')) {
     try {
       const text = format === 'mol-v3000' ? wasm.toMolV3000(molecule) : format === 'sdf' ? wasm.toSdf(molecule) : wasm.toMolV2000(molecule);

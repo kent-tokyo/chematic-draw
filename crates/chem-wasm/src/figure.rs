@@ -105,6 +105,66 @@ fn page_coords(dto: &MoleculeDto) -> Vec<(f64, f64)> {
     dto.atoms.iter().map(|atom| (atom.x, atom.y)).collect()
 }
 
+/// The page's text, arrows and brackets, as plain shapes in the molecule's
+/// coordinates (`lib/pageObjects.ts` makes them for the canvas too).
+#[derive(Deserialize, Default)]
+struct PageDto {
+    #[serde(default)]
+    lines: Vec<[f64; 4]>,
+    #[serde(default)]
+    polygons: Vec<Vec<[f64; 2]>>,
+    #[serde(default)]
+    texts: Vec<NoteDto>,
+}
+
+#[derive(Deserialize)]
+struct PagedDto {
+    #[serde(default)]
+    page: PageDto,
+}
+
+fn page_of(mol_json: &JsValue) -> PageDto {
+    serde_wasm_bindgen::from_value::<PagedDto>(mol_json.clone())
+        .map_or_else(|_| PageDto::default(), |d| d.page)
+}
+
+/// Draws the page's shapes over a depiction, widening it to hold them. Texts
+/// are the size of the atom labels and start at their point.
+fn with_page(svg: String, page: &PageDto, scale: f64) -> String {
+    let mut drawn = String::new();
+    let mut points = Vec::new();
+    for line in &page.lines {
+        let [x1, y1, x2, y2] = line.map(|v| v * scale);
+        drawn.push_str(&format!(
+            "<line x1=\"{x1:.2}\" y1=\"{y1:.2}\" x2=\"{x2:.2}\" y2=\"{y2:.2}\" stroke=\"#000000\" stroke-width=\"1.5\"/>\n"
+        ));
+        points.extend([(x1, y1), (x2, y2)]);
+    }
+    for polygon in &page.polygons {
+        let corners: Vec<(f64, f64)> = polygon.iter().map(|p| (p[0] * scale, p[1] * scale)).collect();
+        let path: Vec<String> = corners.iter().map(|(x, y)| format!("{x:.2},{y:.2}")).collect();
+        drawn.push_str(&format!("<polygon points=\"{}\" fill=\"#000000\"/>\n", path.join(" ")));
+        points.extend(corners);
+    }
+    for note in &page.texts {
+        let (x, y) = (note.x * scale, note.y * scale);
+        let text = escape_text(&note.text);
+        drawn.push_str(&format!(
+            "<text x=\"{x:.2}\" y=\"{y:.2}\" font-family=\"sans-serif\" font-size=\"{LABEL_UNITS}\" fill=\"#000000\" xml:space=\"preserve\">{text}</text>\n"
+        ));
+        let wide: f64 = note
+            .text
+            .chars()
+            .map(|c| if c > '\u{2e7f}' { 1.0 } else { 0.6 })
+            .sum();
+        points.extend([(x, y - LABEL_UNITS), (x + wide * LABEL_UNITS, y + LABEL_UNITS * 0.3)]);
+    }
+    if points.is_empty() {
+        return svg;
+    }
+    draw_over(svg, &drawn, &points)
+}
+
 type Line = [(f64, f64); 4];
 
 /// The unit's brackets (tick, end, end, tick) and label position, in the
@@ -263,6 +323,7 @@ fn render(
     dto: &MoleculeDto,
     units: &[UnitDto],
     notes: &[NoteDto],
+    page: &PageDto,
     scale: f64,
     padding: f64,
     black: bool,
@@ -291,7 +352,7 @@ fn render(
     let svg = render_svg_with_label_colors(&molecule, &layout, &options, &labels);
     let svg = hydrogens_outward(&svg, &left_end_atoms(dto, scale));
     let svg = with_wildcard_labels(dashed_hydrogen_bonds(svg, dto, scale), dto, scale);
-    Ok(with_notes(with_units(svg, dto, units, scale), notes, scale))
+    Ok(with_page(with_notes(with_units(svg, dto, units, scale), notes, scale), page, scale))
 }
 
 /// The renderer draws a hydrogen bond as a solid line; dash it, so that it does
@@ -536,7 +597,7 @@ fn journal_finish(svg: &str, style: &JournalStyle, units_per_bond: f64) -> Strin
 pub fn to_svg(mol_json: &JsValue) -> Result<String, JsValue> {
     let dto: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
-    render(&dto, &units_of(mol_json), &notes_of(mol_json), 1.0, 20.0, false)
+    render(&dto, &units_of(mol_json), &notes_of(mol_json), &page_of(mol_json), 1.0, 20.0, false)
 }
 
 /// The depiction with the ACS Document 1996 drawing settings, in black.
@@ -556,7 +617,7 @@ fn journal_svg(mol_json: &JsValue, style: &JournalStyle) -> Result<String, JsVal
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
     let units = LABEL_UNITS * style.bond / style.label;
     let scale = median_bond_length(&dto).map_or(1.0, |length| units / length);
-    let svg = render(&dto, &units_of(mol_json), &notes_of(mol_json), scale, 10.0, true)?;
+    let svg = render(&dto, &units_of(mol_json), &notes_of(mol_json), &page_of(mol_json), scale, 10.0, true)?;
     Ok(journal_finish(&svg, style, units))
 }
 
@@ -574,6 +635,25 @@ mod tests {
         };
         let out = with_notes(svg.to_string(), &[note], 1.0);
         assert!(out.contains(">(R)</text>"), "{out}");
+        assert!(!out.contains("viewBox=\"0 0 10 10\""), "{out}");
+    }
+
+    #[test]
+    fn draws_page_shapes_and_widens_the_figure_for_them() {
+        let svg = "<svg viewBox=\"0 0 10 10\" width=\"10\" height=\"10\">\n</svg>";
+        let page = PageDto {
+            lines: vec![[0.0, 0.0, 40.0, 0.0]],
+            polygons: vec![vec![[40.0, 0.0], [32.0, -3.0], [32.0, 3.0]]],
+            texts: vec![NoteDto {
+                x: 0.0,
+                y: 30.0,
+                text: "a<b".to_string(),
+            }],
+        };
+        let out = with_page(svg.to_string(), &page, 1.0);
+        for part in ["<line", "<polygon", ">a&lt;b</text>"] {
+            assert!(out.contains(part), "{out}");
+        }
         assert!(!out.contains("viewBox=\"0 0 10 10\""), "{out}");
     }
 
@@ -598,7 +678,7 @@ mod tests {
                          {"id":2,"from":1,"to":3,"order":0,"stereo":0}]}"#,
         )
         .expect("molecule");
-        let svg = render(&dto, &[], &[], 1.0, 20.0, true).expect("figure");
+        let svg = render(&dto, &[], &[], &PageDto::default(), 1.0, 20.0, true).expect("figure");
         assert!(svg.contains(">R1</text>"), "{svg}");
         assert_eq!(svg.matches("stroke-dasharray").count(), 1, "{svg}");
     }

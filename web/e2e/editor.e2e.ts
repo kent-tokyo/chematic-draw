@@ -266,7 +266,7 @@ test('editor warns before exporting a drawing without its annotations', async ({
   await expect(page.getByTestId('browser-save')).toContainText('*');
   let warning = '';
   page.once('dialog', async (dialog) => { warning = dialog.message(); await dialog.dismiss(); });
-  await page.getByTestId('browser-export-svg').click();
+  await page.getByTestId('browser-export-mol').click();
   expect(warning).toContain('drawing annotation');
 });
 
@@ -708,4 +708,38 @@ test('converts every record of an SDF file without opening it', async ({ page })
   expect(result.suggestedFilename()).toBe('two-converted.smi');
   expect(await readFile(await result.path(), 'utf8')).toBe('OC\tfirst\nOC\tsecond\n');
   await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 6b');
+});
+
+test('selects, moves and rewrites page text and arrows, and puts them in the figure', async ({ page }) => {
+  const answers = ['H2SO4', 'heat'];
+  page.on('dialog', (dialog) => void dialog.accept(dialog.type() === 'prompt' ? answers.shift() : undefined));
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  const cdxml = Buffer.from('<?xml version="1.0"?><CDXML><page id="1">'
+    + '<fragment id="2"><n id="3" p="100 100"/><n id="4" p="126 115"/><b id="6" B="3" E="4"/></fragment>'
+    + '<arrow id="20" Head3D="260 100 0" Tail3D="180 100 0" ArrowheadHead="Full"/>'
+    + '</page></CDXML>');
+  await page.getByTestId('browser-open-input').setInputFiles({ name: 'step.cdxml', mimeType: 'application/xml', buffer: cdxml });
+  await expect(page.getByTestId('toolbar-summary')).toContainText('2a • 1b');
+  const canvas = page.getByTestId('molecule-canvas');
+  const box = (await canvas.boundingBox())!;
+  await page.getByRole('button', { name: 'Text annotation' }).click();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.8);
+  await page.getByRole('button', { name: /^Select/ }).first().click();
+  // Rewrite the new text, then drag it.
+  await page.mouse.dblclick(box.x + box.width / 2 + 8, box.y + box.height * 0.8 - 4);
+  await page.mouse.move(box.x + box.width / 2 + 8, box.y + box.height * 0.8 - 4);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 48, box.y + box.height * 0.8 - 44, { steps: 4 });
+  await page.mouse.up();
+  await canvas.focus();
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
+  await page.screenshot({ path: '/tmp/page.png' });
+
+  const downloading = page.waitForEvent('download');
+  await page.getByTestId('browser-export-svg').click();
+  const svg = await readFile(await (await downloading).path(), 'utf8');
+  expect(svg).toContain('>heat</text>');
+  expect(svg).toContain('<polygon');
+  await writeFile('/tmp/page.svg', svg);
 });

@@ -5,6 +5,15 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.24.0 — 2026-12-25
+
+### Added
+
+- Text, reaction arrows and brackets on the page are objects like atoms: click
+  or box-select them, drag, nudge, rotate, delete, copy, paste and duplicate
+  them. Double-click a text to rewrite it, or an arrow to change between
+  reaction, equilibrium and retrosynthetic.
+
 ### Changed
 
 - MOL and SDF conversion is about twice as fast (read and save again: 201 to 101 µs a molecule in our measurement), and `convert_text` converts without going through the editor (49 µs). Output is unchanged.
@@ -20,6 +29,18 @@ record remains available through the Git log and release tags.
 
 ### Fixed
 
+- SVG, PNG, PDF and copied figures now include the page's text, arrows and
+  brackets. Before, none of them did, so a reaction scheme read from ChemDraw
+  lost all of its arrows and reagent text in the figure.
+- Equilibrium and retrosynthetic arrows are drawn as such, not as plain arrows.
+- Reactions keep hydrogens in step with the bonds they change; reducing a double
+  bond no longer leaves radicals. The built-in templates hydrolyse esters into
+  whole molecules, oxidize aldehydes, and reduce ketones only.
+- Standardize perceives rings first, so a drawn benzene is not broken apart, and
+  leaves metal complexes as drawn.
+- Substructure search honours chirality and reads aromaticity as RDKit does; all
+  19,800 test searches now agree (64 differed).
+- The TBDMS ether template inserts TBDMS (it inserted TMS).
 - Substructure search, reactions, similarity and fingerprints treat a benzene
   ring drawn with single and double bonds as aromatic; `c1ccccc1` found none of
   649 such molecules before. Search results select the right atoms after edits.

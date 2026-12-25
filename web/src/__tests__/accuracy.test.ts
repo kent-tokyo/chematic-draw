@@ -7,6 +7,8 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { parseKet, writeKet } from '../renderer/lib/ket';
+import { SMIRKS_TEMPLATES } from '../renderer/lib/reactions';
+import { MOLECULE_TEMPLATES } from '../renderer/components/sidebar/TemplatesPanel';
 import type { MoleculeDto } from '../renderer/store/types';
 
 const MOLECULES = JSON.parse(
@@ -107,6 +109,57 @@ describe('editing and analysis keep the structure', () => {
   ])('standardizes %s without breaking it', (input, expected) => {
     const out = wasm.standardize_molecule(molecule(input)) as MoleculeDto;
     expect(inchi(out)).toBe(inchi(molecule(expected)));
+  });
+});
+
+describe('reactions, standardize and search on drawn structures', () => {
+  const molecule = (text: string) => wasm.parse_any(text) as MoleculeDto;
+  const inchi = (m: MoleculeDto) => wasm.mol_to_inchi(m) as string;
+  const products = (input: string, smirks: string) => {
+    const result = wasm.run_reactants(molecule(input), smirks) as { status: string; products?: MoleculeDto[] };
+    return (result.products ?? []).map(inchi).sort();
+  };
+  const same = (smiles: string[]) => smiles.map((s) => inchi(molecule(s))).sort();
+
+  it.each([
+    ['carboxylic_acid_to_amide', 'CC(=O)O', ['CC(N)=O']],
+    ['ester_to_acid', 'CC(=O)OCC', ['CC(=O)O']],
+    ['ester_to_alcohol', 'CC(=O)OCC', ['CC(=O)O', 'CCO']],
+    ['alcohol_to_aldehyde', 'CCO', ['CC=O']],
+    ['aldehyde_to_carboxylic_acid', 'O=Cc1ccccc1', ['O=C(O)c1ccccc1']],
+    ['ketone_to_alcohol', 'CC(=O)CC', ['CC(O)CC']],
+  ] as const)('%s gives whole molecules', (name, input, expected) => {
+    expect(products(input, SMIRKS_TEMPLATES[name])).toEqual(same([...expected]));
+  });
+
+  it('lets hydrogens follow the bonds that a reaction changes', () => {
+    expect(products('CC=CC', '[C:1]=[C:2]>>[C:1][C:2]')).toEqual(same(['CCCC']));
+    expect(products('CC(O)C', '[CH1:1]([#6:3])([#6:4])[OH:2]>>[C:1]([#6:3])([#6:4])=[O:2]')).toEqual(same(['CC(C)=O']));
+  });
+
+  it('leaves a ketone reduction off acids and amides', () => {
+    expect(products('CC(=O)O', SMIRKS_TEMPLATES.ketone_to_alcohol)).toEqual([]);
+    expect(products('CC(=O)N', SMIRKS_TEMPLATES.ketone_to_alcohol)).toEqual([]);
+  });
+
+  it.each([
+    'NC1=CC2=C(C=C1)C(=O)C3=C(C=CC=C3)C2=O',
+    'NC1=CC=C(C=N1)C(O)=O',
+    'N[Co+3](N)(N)(N)(N)N',
+  ])('standardizes %s without taking it apart', (smiles) => {
+    const m = molecule(smiles);
+    expect(inchi(wasm.standardize_molecule(m) as MoleculeDto)).toBe(inchi(m));
+  });
+
+  it('searches with the chirality asked for', () => {
+    const alanine = molecule('N[C@@H](C)C(=O)O');
+    expect(Array.from(wasm.smarts_search(alanine, '[C@H](N)(C)C(=O)'))).not.toHaveLength(0);
+    expect(Array.from(wasm.smarts_search(alanine, '[C@@H](N)(C)C(=O)'))).toHaveLength(0);
+  });
+
+  it('inserts a TBDMS group for the TBDMS template', () => {
+    const tbdms = MOLECULE_TEMPLATES.find((t) => t.name === 'TBDMS ether')!;
+    expect(wasm.get_properties(molecule(tbdms.smiles)).formula).toBe('C6H16OSi');
   });
 });
 

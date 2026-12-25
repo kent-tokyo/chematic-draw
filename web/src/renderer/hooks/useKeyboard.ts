@@ -1,3 +1,4 @@
+import { selectedItems } from '../lib/pageObjects';
 import { useEffect } from 'react';
 import { copySelection, cutSelection, pasteStructure, redoEdit, undoEdit } from '../lib/editorCommands';
 import { useCanvasStore } from '../store/canvasStore';
@@ -208,8 +209,10 @@ export function useKeyboard(openSidebar?: () => void) {
         const selectedAtoms = getSelectedAtoms();
         const selectedBonds = getSelectedBonds();
 
-        if (selectedAtoms.length > 0 || selectedBonds.length > 0) {
+        const items = selectedItems(useMoleculeStore.getState().molecule);
+        if (selectedAtoms.length > 0 || selectedBonds.length > 0 || items.length > 0) {
           pushUndo();
+          useMoleculeStore.getState().removeSelectedDrawing();
           selectedAtoms.forEach((a) => removeAtom(a.id));
           selectedBonds.forEach((b) => removeBond(b.id));
         }

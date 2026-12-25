@@ -1,3 +1,4 @@
+import { filterDrawing, itemPoints, mapSelected, selectDrawing } from '../lib/pageObjects';
 import { insidePolygon } from '../lib/geometry';
 import { create } from 'zustand';
 import { MoleculeDto, AtomDto, BondDto, PropertiesDto } from './types';
@@ -37,6 +38,9 @@ interface MoleculeStore {
   addSru: (atoms: number[], label: string) => void;
   removeSru: (id: string) => void;
   removeDrawingItem: (id: string) => void;
+  updateDrawingItem: (id: string, changes: Partial<{ text: string; kind: DrawingArrow['kind'] }>) => void;
+  selectDrawingItem: (id: string, additive: boolean) => void;
+  removeSelectedDrawing: () => void;
 
   // Selection
   selectAtom: (id: number, additive: boolean) => void;
@@ -236,6 +240,22 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
     return { molecule: { ...state.molecule, drawing: { ...drawing, brackets: [...drawing.brackets, { ...item, id: nextDrawingId('bracket') }] } } };
   }),
 
+  updateDrawingItem: (id, changes) => set((state) => {
+    const drawing = drawingOrEmpty(state.molecule);
+    const change = <T extends { id: string }>(item: T): T => (item.id === id ? { ...item, ...changes } : item);
+    return { molecule: { ...state.molecule, drawing: { texts: drawing.texts.map(change), arrows: drawing.arrows.map(change), brackets: drawing.brackets.map(change) } } };
+  }),
+
+  selectDrawingItem: (id, additive) => set((state) => {
+    if (additive) return { molecule: selectDrawing(state.molecule, (item) => (item.id === id ? !item.selected : !!item.selected)) };
+    const only = selectDrawing(state.molecule, (item) => item.id === id);
+    return { molecule: { ...only, atoms: only.atoms.map((a) => ({ ...a, selected: false })), bonds: only.bonds.map((b) => ({ ...b, selected: false })) } };
+  }),
+
+  removeSelectedDrawing: () => set((state) => (state.molecule.drawing
+    ? { molecule: { ...state.molecule, drawing: filterDrawing(state.molecule.drawing, (item) => !item.selected) } }
+    : {})),
+
   removeDrawingItem: (id) => set((state) => {
     const drawing = drawingOrEmpty(state.molecule);
     return { molecule: { ...state.molecule, drawing: {
@@ -259,7 +279,7 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
       }
       return {
         molecule: {
-          ...state.molecule,
+          ...(additive ? state.molecule : selectDrawing(state.molecule, () => false)),
           atoms: state.molecule.atoms.map((a) => ({
             ...a,
             selected: prevSelected.has(a.id),
@@ -283,7 +303,7 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
       }
       return {
         molecule: {
-          ...state.molecule,
+          ...(additive ? state.molecule : selectDrawing(state.molecule, () => false)),
           bonds: state.molecule.bonds.map((b) => ({
             ...b,
             selected: prevSelected.has(b.id),
@@ -296,7 +316,7 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
   selectAll: () => {
     set((state) => ({
       molecule: {
-        ...state.molecule,
+        ...selectDrawing(state.molecule, () => true),
         atoms: state.molecule.atoms.map((a) => ({ ...a, selected: true })),
         bonds: state.molecule.bonds.map((b) => ({ ...b, selected: true })),
       },
@@ -315,7 +335,8 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
       const selectedBondIds = new Set(state.molecule.bonds.filter((bond) => selectedAtomIds.has(bond.from) && selectedAtomIds.has(bond.to)).map((bond) => bond.id));
       return {
         molecule: {
-          ...state.molecule,
+          // A page object is caught when all of it is inside.
+          ...selectDrawing(state.molecule, (item) => (additive && !!item.selected) || itemPoints(item).every((p) => inside(p.x, p.y))),
           atoms: state.molecule.atoms.map((atom) => ({ ...atom, selected: selectedAtomIds.has(atom.id) })),
           bonds: state.molecule.bonds.map((bond) => ({ ...bond, selected: selectedBondIds.has(bond.id) })),
         },
@@ -324,12 +345,7 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
   },
 
   translateSelectedAtoms: (dx, dy) => {
-    set((state) => ({
-      molecule: {
-        ...state.molecule,
-        atoms: state.molecule.atoms.map((atom) => atom.selected ? { ...atom, x: atom.x + dx, y: atom.y + dy } : atom),
-      },
-    }));
+    set((state) => ({ molecule: mapSelected(state.molecule, (p) => ({ x: p.x + dx, y: p.y + dy })) }));
   },
 
   moveAtoms: (positions) => {
@@ -348,7 +364,7 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
   deselectAll: () => {
     set((state) => ({
       molecule: {
-        ...state.molecule,
+        ...selectDrawing(state.molecule, () => false),
         atoms: state.molecule.atoms.map((a) => ({ ...a, selected: false })),
         bonds: state.molecule.bonds.map((b) => ({ ...b, selected: false })),
       },

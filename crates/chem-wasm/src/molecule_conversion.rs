@@ -7,7 +7,32 @@ use wasm_bindgen::JsValue;
 /// The molecule as searches, fingerprints and reactions should see it: a ring
 /// drawn with single and double bonds is as aromatic as one typed in lower case.
 pub(super) fn dto_to_perceived(dto: &MoleculeDto) -> Result<chematic::core::Molecule, JsValue> {
-    Ok(chematic::perception::apply_aromaticity(&dto_to_chem(dto)?))
+    Ok(perceive(&dto_to_chem(dto)?))
+}
+
+/// Aromaticity as RDKit sees it, so a search agrees with other tools.
+fn perceive(mol: &chematic::core::Molecule) -> chematic::core::Molecule {
+    chematic::perception::apply_aromaticity_rdkit_parity_experimental(mol)
+        .unwrap_or_else(|_| chematic::perception::apply_aromaticity(mol))
+}
+
+/// Let the number of hydrogens follow the bonds again. The canvas states each
+/// atom's count, which a reaction that changes bonds would otherwise keep.
+pub(super) fn free_hydrogens(mut mol: chematic::core::Molecule) -> chematic::core::Molecule {
+    use chematic::core::{AtomIdx, implicit_hcount};
+
+    for i in 0..mol.atom_count() {
+        let idx = AtomIdx(i as u32);
+        let Some(stated) = mol.atom(idx).hydrogen_count else {
+            continue;
+        };
+        mol.set_hydrogen_count(idx, None);
+        // Pyrrole nitrogen, radicals and the like need their stated count.
+        if implicit_hcount(&mol, idx) != stated {
+            mol.set_hydrogen_count(idx, Some(stated));
+        }
+    }
+    mol
 }
 
 /// Convert a renderer DTO into chematic's molecule representation.
