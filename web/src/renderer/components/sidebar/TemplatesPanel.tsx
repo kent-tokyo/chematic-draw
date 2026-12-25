@@ -6,10 +6,11 @@ import type { MoleculeDto } from '../../store/types';
 import { useCanvasStore } from '../../store/canvasStore';
 import { mergeTemplateIntoMolecule } from '../../lib/templateMerge';
 import { panelColors } from '../../lib/theme';
+import { LIBRARY_TEMPLATES } from '../../lib/templateLibrary';
 
-type TemplateCategory = 'aromatic' | 'alicyclic' | 'heterocycle' | 'functional-group' | 'protecting-group' | 'fragment';
+export type TemplateCategory = 'aromatic' | 'alicyclic' | 'heterocycle' | 'functional-group' | 'protecting-group' | 'fragment' | 'amino-acid' | 'sugar-base' | 'solvent' | 'ligand' | 'lipid';
 
-interface MoleculeTemplate {
+export interface MoleculeTemplate {
   name: string;
   smiles: string;
   category: TemplateCategory;
@@ -23,6 +24,11 @@ const CATEGORY_LABELS: Record<TemplateCategory, string> = {
   'functional-group': 'Functional groups',
   'protecting-group': 'Protecting groups',
   fragment: 'Fragments',
+  'amino-acid': 'Amino acids',
+  'sugar-base': 'Sugars and bases',
+  solvent: 'Solvents',
+  ligand: 'Ligands',
+  lipid: 'Lipids',
 };
 
 /** Curated, data-backed templates. Every entry is parsed and merged through
@@ -94,6 +100,7 @@ export const MOLECULE_TEMPLATES: readonly MoleculeTemplate[] = [
   { name: 'Bromine', smiles: 'Br', category: 'fragment' },
   { name: 'Fluorine', smiles: 'F', category: 'fragment' },
   { name: 'Iodine', smiles: 'I', category: 'fragment' },
+  ...LIBRARY_TEMPLATES,
 ];
 
 export function TemplatesPanel() {
