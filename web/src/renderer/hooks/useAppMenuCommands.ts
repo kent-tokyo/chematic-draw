@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
+import { copySelection, cutSelection, pasteStructure, redoEdit, undoEdit } from '../lib/editorCommands';
 import * as wasmBridge from '../wasm/wasmBridge';
-import { pasteInto } from '../lib/drawing';
-import * as clipboard from '../lib/clipboard';
 import { isEditableTarget } from '../lib/shortcuts';
 import type { RichCdxmlSession } from '../lib/cdxmlWorkflow';
 import { useUIStore } from '../store/uiStore';
@@ -53,12 +52,9 @@ export function useAppMenuCommands({
   const zoom = useCanvasStore((s) => s.zoom);
   const setZoom = useCanvasStore((s) => s.setZoom);
   const fitView = useCanvasStore((s) => s.fitView);
-  const molecule = useMoleculeStore((s) => s.molecule);
   const setMolecule = useMoleculeStore((s) => s.setMolecule);
   const clear = useMoleculeStore((s) => s.clear);
   const selectAll = useMoleculeStore((s) => s.selectAll);
-  const undo = useMoleculeStore((s) => s.undo);
-  const redo = useMoleculeStore((s) => s.redo);
   const pushUndo = useMoleculeStore((s) => s.pushUndo);
 
   useElectronMenuCommands(useCallback((api) => {
@@ -122,73 +118,19 @@ export function useAppMenuCommands({
       // keep working exactly as before via useKeyboard.ts's own keydown
       // listener; this only wires up the menu *click*, which previously
       // silently did nothing. Same typing guard as onMenuSelectAll above.
-      api.onMenuUndo?.(() => {
-        if (!isTyping()) {
-          const changed = undo();
-          const current = useMoleculeStore.getState().molecule;
-          const summary = `${current.atoms.length} atom${current.atoms.length === 1 ? '' : 's'}, ${current.bonds.length} bond${current.bonds.length === 1 ? '' : 's'}`;
-          setStatus(changed
-            ? `Undid last edit. ${summary}.`
-            : 'Nothing to undo.');
-        }
-      });
-      api.onMenuRedo?.(() => {
-        if (!isTyping()) {
-          const changed = redo();
-          const current = useMoleculeStore.getState().molecule;
-          const summary = `${current.atoms.length} atom${current.atoms.length === 1 ? '' : 's'}, ${current.bonds.length} bond${current.bonds.length === 1 ? '' : 's'}`;
-          setStatus(changed
-            ? `Redid last edit. ${summary}.`
-            : 'Nothing to redo.');
-        }
-      });
-
-      api.onMenuCut?.(async () => {
-        if (isTyping()) return;
-        const current = useMoleculeStore.getState().molecule;
-        const selectedAtoms = current.atoms.filter((atom) => atom.selected);
-        const selectedBonds = current.bonds.filter((bond) => bond.selected);
-        if (selectedAtoms.length === 0 && selectedBonds.length === 0) {
-          announce('Nothing selected to cut', '切り取る構造が選択されていません');
-          return;
-        }
-        try {
-          await clipboard.copyMoleculeSmiles(current);
-          pushUndo();
-          selectedAtoms.forEach((atom) => useMoleculeStore.getState().removeAtom(atom.id));
-          selectedBonds.forEach((bond) => useMoleculeStore.getState().removeBond(bond.id));
-          announce('Cut selected structure', '選択した構造を切り取りました');
-        } catch {
-          announce('Cut failed', '切り取りに失敗しました');
-        }
-      });
+      api.onMenuUndo?.(() => { if (!isTyping()) undoEdit(); });
+      api.onMenuRedo?.(() => { if (!isTyping()) redoEdit(); });
+      api.onMenuCut?.(() => { if (!isTyping()) void cutSelection(); });
 
       // Same fix, same reason, as Undo/Redo above — role: 'copy'/'paste'
       // in main.js were confirmed empirically to be no-ops on this app
       // (webContents.copy()/paste() never touched the molecule or its
       // SMILES on the clipboard), now custom items with no accelerator.
       // Cmd+C/Cmd+V are unaffected, still handled entirely by
-      // useKeyboard.ts's own keydown listener; this mirrors that same
-      // clipboard.ts logic for the menu *click* path.
-      api.onMenuCopy?.(() => {
-        if (!isTyping()) {
-          clipboard.copyMoleculeSmiles(molecule)
-            .then(() => announce('Copied SMILES', 'SMILESをコピーしました'))
-            .catch(() => announce('Copy failed', 'コピーに失敗しました'));
-        }
-      });
-      api.onMenuPaste?.(async () => {
-        if (!isTyping()) {
-          clipboard.pasteFromClipboard()
-            .then((content) => clipboard.parsePastedContent(content))
-            .then((mol) => {
-              pushUndo();
-              setMolecule(pasteInto(useMoleculeStore.getState().molecule, mol));
-              announce('Pasted structure', '構造を貼り付けました');
-            })
-            .catch(() => announce('Paste failed: invalid format', '貼り付けに失敗しました：形式が不正です'));
-        }
-      });
+      // useKeyboard.ts's own keydown listener; this runs the same
+      // editorCommands.ts logic for the menu *click* path.
+      api.onMenuCopy?.(() => { if (!isTyping()) void copySelection(); });
+      api.onMenuPaste?.(() => { if (!isTyping()) void pasteStructure(); });
 
       api.onMenuObjectAlignHorizontal?.(() => applySelectionTransform('horizontal'));
       api.onMenuObjectAlignVertical?.(() => applySelectionTransform('vertical'));
@@ -241,5 +183,5 @@ export function useAppMenuCommands({
       });
 
     return undefined;
-  }, [molecule, theme, zoom, sidebarOpen, narrow, narrowSidebarOpen, setNarrowSidebarOpen, openSidebar, mainToolsOpen, generalToolbarOpen, statusBarOpen, language, selectAll, undo, redo, pushUndo, clear, setMolecule, setSidebarOpen, setMainToolsOpen, setGeneralToolbarOpen, setStatusBarOpen, setTemplatePanelOpen, setWorkspaceProfile, resetWorkspace, setStatus, setTheme, setZoom, fitView, showModal, announce, applySelectionTransform, setFilePath, setRichCdxmlSession, openDocument, handleToolbarSave, handleToolbarSaveAs, exportSvg, exportPng, exportPdf, exportMol, exportSmiles, exportSession]));
+  }, [theme, zoom, sidebarOpen, narrow, narrowSidebarOpen, setNarrowSidebarOpen, openSidebar, mainToolsOpen, generalToolbarOpen, statusBarOpen, language, selectAll, pushUndo, clear, setMolecule, setSidebarOpen, setMainToolsOpen, setGeneralToolbarOpen, setStatusBarOpen, setTemplatePanelOpen, setWorkspaceProfile, resetWorkspace, setStatus, setTheme, setZoom, fitView, showModal, announce, applySelectionTransform, setFilePath, setRichCdxmlSession, openDocument, handleToolbarSave, handleToolbarSaveAs, exportSvg, exportPng, exportPdf, exportMol, exportSmiles, exportSession]));
 }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { copySelection, cutSelection, pasteStructure, redoEdit, undoEdit } from '../lib/editorCommands';
 import { useCanvasStore } from '../store/canvasStore';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useUIStore } from '../store/uiStore';
@@ -6,16 +7,13 @@ import { Tool } from '../store/types';
 import * as clipboard from '../lib/clipboard';
 import * as wasmBridge from '../wasm/wasmBridge';
 import { isEditableTarget, matchesShortcut } from '../lib/shortcuts';
-import { copyStructure, recallCopy } from '../lib/structureClipboard';
 import { promptLabel } from '../lib/groups';
-import { HOVER_ELEMENT_KEYS, pasteInto, placeRing, sproutBond } from '../lib/drawing';
+import { HOVER_ELEMENT_KEYS, placeRing, sproutBond } from '../lib/drawing';
 
 export function useKeyboard(openSidebar?: () => void) {
   const setTool = useCanvasStore((s) => s.setTool);
   const setZoom = useCanvasStore((s) => s.setZoom);
   const zoom = useCanvasStore((s) => s.zoom);
-  const undo = useMoleculeStore((s) => s.undo);
-  const redo = useMoleculeStore((s) => s.redo);
   const pushUndo = useMoleculeStore((s) => s.pushUndo);
   const removeAtom = useMoleculeStore((s) => s.removeAtom);
   const removeBond = useMoleculeStore((s) => s.removeBond);
@@ -81,53 +79,10 @@ export function useKeyboard(openSidebar?: () => void) {
         return;
       }
 
-      if (shortcut('cut')) {
+      if (shortcut('cut') || shortcut('copy') || shortcut('paste')) {
         if (!isInput) {
           e.preventDefault();
-          const selectedAtoms = getSelectedAtoms();
-          const selectedBonds = getSelectedBonds();
-          if (selectedAtoms.length === 0 && selectedBonds.length === 0) {
-            setStatus('Nothing selected to cut');
-            return;
-          }
-          copyStructure(molecule)
-            .then(() => {
-              pushUndo();
-              selectedAtoms.forEach((atom) => removeAtom(atom.id));
-              selectedBonds.forEach((bond) => removeBond(bond.id));
-              setStatus('Cut selected structure');
-            })
-            .catch(() => setStatus('Cut failed: clipboard unavailable'));
-        }
-        return;
-      }
-
-      // Copy (Ctrl+C / Cmd+C)
-      if (shortcut('copy')) {
-        if (!isInput) {
-          e.preventDefault();
-          copyStructure(molecule)
-            .then(({ image }) => setStatus(image ? 'Copied picture and SMILES' : 'Copied SMILES'))
-            .catch(() => setStatus('Copy failed'));
-        }
-        return;
-      }
-
-      // Paste (Ctrl+V / Cmd+V)
-      if (shortcut('paste')) {
-        if (!isInput) {
-          e.preventDefault();
-          clipboard.pasteFromClipboard()
-            .then((content) => recallCopy(content) ?? clipboard.parsePastedContent(content))
-            .then((mol) => {
-              pushUndo();
-              const current = useMoleculeStore.getState().molecule;
-              const next = pasteInto(current, mol);
-              setMolecule(next);
-              useCanvasStore.getState().fitView(next);
-              setStatus('Pasted structure');
-            })
-            .catch(() => setStatus('Paste failed: invalid format'));
+          void (shortcut('cut') ? cutSelection() : shortcut('copy') ? copySelection() : pasteStructure());
         }
         return;
       }
@@ -179,22 +134,12 @@ export function useKeyboard(openSidebar?: () => void) {
       // Undo/Redo
       if (shortcut('undo')) {
         e.preventDefault();
-        const changed = undo();
-        const current = useMoleculeStore.getState().molecule;
-        const summary = `${current.atoms.length} atom${current.atoms.length === 1 ? '' : 's'}, ${current.bonds.length} bond${current.bonds.length === 1 ? '' : 's'}`;
-        setStatus(changed
-          ? `Undid last edit. ${summary}.`
-          : 'Nothing to undo.');
+        undoEdit();
         return;
       }
       if (shortcut('redo')) {
         e.preventDefault();
-        const changed = redo();
-        const current = useMoleculeStore.getState().molecule;
-        const summary = `${current.atoms.length} atom${current.atoms.length === 1 ? '' : 's'}, ${current.bonds.length} bond${current.bonds.length === 1 ? '' : 's'}`;
-        setStatus(changed
-          ? `Redid last edit. ${summary}.`
-          : 'Nothing to redo.');
+        redoEdit();
         return;
       }
 
@@ -294,8 +239,6 @@ export function useKeyboard(openSidebar?: () => void) {
     setTool,
     setZoom,
     zoom,
-    undo,
-    redo,
     pushUndo,
     removeAtom,
     removeBond,
