@@ -89,11 +89,10 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
             if let Ok(idx) = builder.add_bond(from, to, ChemBondOrder::Single) {
                 marked.push((idx, order));
             }
-        } else if let Ok(idx) = builder.add_bond(from, to, order) {
-            if bond.either && bond.order == 2 {
+        } else if let Ok(idx) = builder.add_bond(from, to, order)
+            && bond.either && bond.order == 2 {
                 builder.set_bond_stereo_unspecified(idx);
             }
-        }
     }
     let mut molecule = builder.build();
     if dto.bonds.iter().any(|bond| bond.stereo != 0) {
