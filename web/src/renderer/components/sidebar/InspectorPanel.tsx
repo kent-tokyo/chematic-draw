@@ -1,7 +1,9 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useUIStore } from '../../store/uiStore';
 import { useMoleculeStore } from '../../store/moleculeStore';
-import { ElementPicker } from '../inspector/ElementPicker';
+import { AtomProperties } from '../inspector/AtomProperties';
+import { BondProperties } from '../inspector/BondProperties';
+import { inspectorColors } from '../inspector/inspectorColors';
 import { AtomDto, BondDto } from '../../store/types';
 import * as wasmBridge from '../../wasm/wasmBridge';
 import { runSmartsSearchInWorker } from '../../lib/queryWorkerClient';
@@ -10,7 +12,6 @@ import { BOND_STEREO } from '../../../../../packages/chematic-contract/src/index
 import { FunctionalGroupsSection, ValidationSection, SmartsSection } from '../inspector/InspectorSections';
 import { QueryEditorSection } from '../inspector/QueryEditorSection';
 import { RepeatUnitSection } from '../inspector/RepeatUnitSection';
-import { panelColors } from '../../lib/theme';
 
 export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 'query' | 'stereo' }) {
   const theme = useUIStore((s) => s.theme);
@@ -134,19 +135,16 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
     }
   }, [moleculeKey]);
 
-  const bgColor = theme === 'dark' ? '#1e2530' : '#f9f9f9';
-  const { textColor, labelColor } = panelColors(theme);
-  const inputBg = theme === 'dark' ? '#2f3a47' : '#ffffff';
-  const inputBorder = theme === 'dark' ? '#3a4a57' : '#d0d0d0';
+  const { bgColor, textColor, labelColor } = inspectorColors(theme);
 
-  const handleAtomUpdate = (key: keyof AtomDto, value: any) => {
+  const handleAtomUpdate = <K extends keyof AtomDto>(key: K, value: AtomDto[K]) => {
     if (selectedAtom) {
       pushUndo();
       updateAtom(selectedAtom.id, { [key]: value });
     }
   };
 
-  const handleBondUpdate = (key: keyof BondDto, value: any) => {
+  const handleBondUpdate = <K extends keyof BondDto>(key: K, value: BondDto[K]) => {
     if (selectedBond) {
       pushUndo();
       updateBond(selectedBond.id, { [key]: value });
@@ -203,179 +201,8 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       {queryLink}
       <RepeatUnitSection language={language} textColor={textColor} labelColor={labelColor} />
-      {selectedAtom && (
-        <>
-          <div>
-            <label style={{ fontSize: '11px', color: labelColor }}>{language === 'ja' ? '元素' : 'Element'}</label>
-            <ElementPicker
-              currentElement={selectedAtom.element}
-              onSelect={(el) => handleAtomUpdate('element', el)}
-              theme={theme}
-            />
-          </div>
-
-          <div>
-            <label style={{ fontSize: '11px', color: labelColor, display: 'block', marginBottom: '6px' }}>
-              {language === 'ja' ? '電荷' : 'Charge'}
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '4px' }}>
-              {[-2, -1, 0, 1, 2].map((ch) => (
-                <button
-                  key={ch}
-                  onClick={() => handleAtomUpdate('charge', ch)}
-                  style={{
-                    padding: '6px',
-                    border: `1px solid ${inputBorder}`,
-                    borderRadius: '3px',
-                    backgroundColor: (selectedAtom.charge ?? 0) === ch ? '#4d8dff' : inputBg,
-                    color: (selectedAtom.charge ?? 0) === ch ? 'white' : textColor,
-                    fontSize: '11px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {ch > 0 ? `+${ch}` : ch}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label style={{ fontSize: '11px', color: labelColor, display: 'block', marginBottom: '6px' }}>
-              {language === 'ja' ? '同位体（質量数）' : 'Isotope (mass number)'}
-            </label>
-            <input
-              type="number"
-              min="1"
-              placeholder={language === 'ja' ? '天然存在比' : 'natural abundance'}
-              value={selectedAtom.isotope ?? ''}
-              onChange={(e) =>
-                handleAtomUpdate('isotope', e.target.value ? parseInt(e.target.value, 10) : undefined)
-              }
-              style={{
-                width: '100%',
-                padding: '6px',
-                border: `1px solid ${inputBorder}`,
-                borderRadius: '3px',
-                backgroundColor: inputBg,
-                color: textColor,
-                fontSize: '11px',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="atom-map-number" style={{ fontSize: '11px', color: labelColor, display: 'block', marginBottom: '6px' }}>
-              {language === 'ja' ? '原子マップ番号' : 'Atom map number'}
-            </label>
-            <input
-              id="atom-map-number"
-              data-testid="atom-map-number"
-              type="number"
-              min="0"
-              step="1"
-              inputMode="numeric"
-              aria-describedby="atom-map-help"
-              value={selectedAtom.atom_map || ''}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (value === '') {
-                  handleAtomUpdate('atom_map', 0);
-                  return;
-                }
-                const parsed = Number(value);
-                if (Number.isSafeInteger(parsed) && parsed >= 0) handleAtomUpdate('atom_map', parsed);
-              }}
-              style={{
-                width: '100%',
-                padding: '6px',
-                border: `1px solid ${inputBorder}`,
-                borderRadius: '3px',
-                backgroundColor: inputBg,
-                color: textColor,
-                fontSize: '11px',
-                boxSizing: 'border-box',
-              }}
-            />
-            <div id="atom-map-help" style={{ fontSize: '9px', color: labelColor, marginTop: '4px' }}>
-              {language === 'ja' ? '反応の対応原子を同じ番号で指定します。0は未指定です。' : 'Use the same number to identify an atom across a reaction; 0 means unspecified.'}
-            </div>
-          </div>
-
-          <div style={{ fontSize: '10px', color: labelColor, padding: '8px', backgroundColor: theme === 'dark' ? '#2f3a47' : '#f3f5f8', borderRadius: '3px' }}>
-            <strong>{language === 'ja' ? '原子ID:' : 'Atom ID:'}</strong> {selectedAtom.id}
-            <br />
-            <strong>{language === 'ja' ? '位置:' : 'Position:'}</strong> ({selectedAtom.x.toFixed(1)}, {selectedAtom.y.toFixed(1)})
-          </div>
-        </>
-      )}
-
-      {selectedBond && (
-        <>
-          <div>
-            <label htmlFor="inspector-bond-order" style={{ fontSize: '11px', color: labelColor }}>{language === 'ja' ? '結合次数' : 'Bond order'}</label>
-            <select
-              id="inspector-bond-order"
-              aria-label={language === 'ja' ? '結合次数' : 'Bond order'}
-              value={selectedBond.order}
-              onChange={(e) => handleBondUpdate('order', parseInt(e.target.value))}
-              style={{
-                width: '100%',
-                padding: '6px',
-                border: `1px solid ${inputBorder}`,
-                borderRadius: '3px',
-                backgroundColor: inputBg,
-                color: textColor,
-                fontSize: '11px',
-                boxSizing: 'border-box',
-              }}
-            >
-              <option value={1}>{language === 'ja' ? '単結合' : 'Single'}</option>
-              <option value={2}>{language === 'ja' ? '二重結合' : 'Double'}</option>
-              <option value={3}>{language === 'ja' ? '三重結合' : 'Triple'}</option>
-              <option value={4}>{language === 'ja' ? '芳香族' : 'Aromatic'}</option>
-              <option value={0}>{language === 'ja' ? '水素結合' : 'Hydrogen bond'}</option>
-            </select>
-          </div>
-
-          <div>
-            <label style={{ fontSize: '11px', color: labelColor, display: 'block', marginBottom: '6px' }}>
-              {language === 'ja' ? '立体化学' : 'Stereo'}
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4px' }}>
-              {[
-                { label: language === 'ja' ? 'なし' : 'None', value: BOND_STEREO.None },
-                { label: language === 'ja' ? '⌟ 太線くさび' : '⌟ Wedge', value: BOND_STEREO.WedgeUp },
-                { label: language === 'ja' ? '⌞ 破線くさび' : '⌞ Dash', value: BOND_STEREO.WedgeDown },
-              ].map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => handleBondUpdate('stereo', opt.value)}
-                  style={{
-                    padding: '6px',
-                    border: `1px solid ${inputBorder}`,
-                    borderRadius: '3px',
-                    backgroundColor: (selectedBond.stereo ?? 0) === opt.value ? '#4d8dff' : inputBg,
-                    color: (selectedBond.stereo ?? 0) === opt.value ? 'white' : textColor,
-                    fontSize: '11px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ fontSize: '10px', color: labelColor, padding: '8px', backgroundColor: theme === 'dark' ? '#2f3a47' : '#f3f5f8', borderRadius: '3px' }}>
-            <strong>{language === 'ja' ? '結合ID:' : 'Bond ID:'}</strong> {selectedBond.id}
-            <br />
-            <strong>{language === 'ja' ? '始点:' : 'From:'}</strong> {selectedBond.from} <strong>{language === 'ja' ? '終点:' : 'To:'}</strong> {selectedBond.to}
-          </div>
-        </>
-      )}
+      {selectedAtom && <AtomProperties atom={selectedAtom} onUpdate={handleAtomUpdate} />}
+      {selectedBond && <BondProperties bond={selectedBond} onUpdate={handleBondUpdate} />}
 
     </div>
   );

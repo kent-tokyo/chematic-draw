@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useCanvasStore } from '../store/canvasStore';
 import { useUIStore } from '../store/uiStore';
+import { useShowInspector } from './useShowInspector';
 import { hitTestAtom, hitTestBond } from '../lib/geometry';
 
 export function useContextMenu(openSidebar?: () => void) {
@@ -17,13 +18,8 @@ export function useContextMenu(openSidebar?: () => void) {
   const showContextMenu = useUIStore((s) => s.showContextMenu);
   const setSelectedAtomIdForInspector = useUIStore((s) => s.setSelectedAtomIdForInspector);
   const setSelectedBondIdForInspector = useUIStore((s) => s.setSelectedBondIdForInspector);
-  const setActiveSidebarPanel = useUIStore((s) => s.setActiveSidebarPanel);
-  const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
 
-  const showInspector = useCallback(() => {
-    if (openSidebar) openSidebar(); else setSidebarOpen(true);
-    setActiveSidebarPanel('inspector');
-  }, [setActiveSidebarPanel, setSidebarOpen, openSidebar]);
+  const showInspector = useShowInspector(openSidebar);
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
