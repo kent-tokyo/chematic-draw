@@ -12,3 +12,4 @@ src/wasm/names-cjk/
 src/wasm/names-en/
 src/renderer/wasm/names-cjk-node/
 src/renderer/wasm/names-en-node/
+dist-cli/

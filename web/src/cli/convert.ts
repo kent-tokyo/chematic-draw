@@ -1,0 +1,76 @@
+import * as wasmBridge from '../renderer/wasm/wasmBridge';
+import { parseSdfFields } from '../renderer/lib/sdfData';
+import type { MoleculeDto } from '../renderer/store/types';
+
+export const FORMATS = ['smi', 'mol', 'mol3000', 'sdf', 'cml', 'svg', 'tsv'] as const;
+export type Format = typeof FORMATS[number];
+
+export interface Conversion {
+  output: string;
+  converted: number;
+  /** One line per record that could not be converted. */
+  errors: string[];
+}
+
+interface Record_ { text: string; name: string }
+
+/** SDF is one record per `$$$$`, SMILES lists one per line, anything else is one record. */
+export function splitRecords(text: string, inputName = ''): Record_[] {
+  if (!text.trim()) return [];
+  const extension = inputName.toLowerCase().split('.').pop() ?? '';
+  if (extension === 'sdf' || /^\$\$\$\$/m.test(text)) {
+    return text.split(/^\$\$\$\$[ \t]*\r?(?:\n|$)/m).filter((record) => record.trim())
+      .map((record) => ({ text: record, name: record.split(/\r?\n/, 1)[0].trim() }));
+  }
+  if (extension === 'smi' || extension === 'smiles' || extension === 'txt') {
+    return text.split(/\r?\n/).filter((line) => line.trim() && !line.startsWith('#')).map((line) => {
+      const [smiles, ...name] = line.trim().split(/\s+/);
+      return { text: smiles, name: name.join(' ') };
+    });
+  }
+  return [{ text, name: '' }];
+}
+
+function read(record: Record_): MoleculeDto {
+  const molecule = wasmBridge.parseMolecule(record.text);
+  const fields = parseSdfFields(record.text);
+  return fields.length ? { ...molecule, sdf_fields: fields } : molecule;
+}
+
+/** Put the record's name on the title line a MOL record begins with. */
+const titled = (molfile: string, name: string) => (name ? name + molfile.slice(molfile.indexOf('\n')) : molfile);
+
+function write(molecule: MoleculeDto, name: string, format: Format, style: string): string {
+  switch (format) {
+    case 'smi': return `${wasmBridge.toCanonicalSmiles(molecule)}${name ? `\t${name}` : ''}\n`;
+    case 'mol': return titled(wasmBridge.toMolV2000(molecule), name);
+    case 'mol3000': return titled(wasmBridge.toMolV3000(molecule), name);
+    case 'sdf': return titled(wasmBridge.toSdf(molecule), name);
+    case 'cml': return wasmBridge.toCml(molecule);
+    case 'svg': return wasmBridge.toSvg(molecule, style === 'acs' || style === 'nature' || style === 'rsc' ? style : 'default');
+    case 'tsv': {
+      const p = wasmBridge.getProperties(molecule);
+      return `${[name, wasmBridge.toCanonicalSmiles(molecule), p.formula, p.molecular_weight.toFixed(3), p.logp.toFixed(2), p.tpsa.toFixed(2), p.hbd, p.hba, p.rotatable_bonds].join('\t')}\n`;
+    }
+  }
+}
+
+const TSV_HEADER = 'name\tsmiles\tformula\tmw\tlogp\ttpsa\thbd\thba\trotatable_bonds\n';
+
+export function convert(text: string, format: Format, options: { inputName?: string; style?: string } = {}): Conversion {
+  const records = splitRecords(text, options.inputName);
+  if (records.length === 0) throw new Error('The input holds no structure');
+  if (records.length > 1 && (format === 'mol' || format === 'mol3000' || format === 'cml' || format === 'svg')) {
+    throw new Error(`${format} holds one structure; the input has ${records.length}. Use sdf, smi or tsv.`);
+  }
+  const outputs: string[] = [];
+  const errors: string[] = [];
+  records.forEach((record, index) => {
+    try {
+      outputs.push(write(read(record), record.name, format, options.style ?? 'default'));
+    } catch (error) {
+      errors.push(`Record ${index + 1}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  });
+  return { output: (format === 'tsv' ? TSV_HEADER : '') + outputs.join(''), converted: outputs.length, errors };
+}

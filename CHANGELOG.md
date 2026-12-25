@@ -5,6 +5,14 @@ record remains available through the Git log and release tags.
 
 ## Unreleased
 
+## 2.29.0 — 2026-12-25
+
+### Added
+
+- A command line converter (`npm run build:cli`): SMILES lists, SDF, MOL, CML,
+  CDXML and CDX in; SMILES, MOL, SDF, CML, SVG or a property table out.
+- The same converter as a Model Context Protocol server for AI assistants.
+
 ## 2.28.0 — 2026-12-25
 
 ### Added

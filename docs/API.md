@@ -57,6 +57,21 @@ adapter, bounded input, and a focused contract test.
 - **Query and NMR documents:** use the types and validators in
   `packages/chematic-contract/src/index.ts`.
 
+## Command line and AI assistants
+
+```sh
+cd web && npm ci && npm run build:cli      # needs Rust and wasm-pack
+node dist-cli/chematic-draw.cjs convert library.sdf --to smi -o library.smi
+node dist-cli/chematic-draw.cjs convert list.smi --to tsv   # formula, MW, logP, …
+node dist-cli/chematic-draw.cjs mcp        # Model Context Protocol server (stdio)
+```
+
+`convert` reads SMILES lists (`.smi`), SDF, MOL, CML, CDXML, CDX and InChI and
+writes `smi`, `mol`, `mol3000`, `sdf`, `cml`, `svg` or `tsv`. Records that fail
+are reported on stderr and the exit status is 1. For an MCP client, the command
+is `node` with the arguments `/path/to/dist-cli/chematic-draw.cjs mcp`; its
+tools are `convert_structure` and `describe_structure`.
+
 ## Host APIs
 
 Desktop-only operations are exposed through the narrow typed
