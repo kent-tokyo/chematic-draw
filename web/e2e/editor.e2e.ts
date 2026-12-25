@@ -404,7 +404,7 @@ test('built Playground provides the drawing workspace and browser document actio
   await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 6b');
   await page.getByTestId('sidebar-tab-3d').click();
   await expect(page.getByTestId('sidebar-panel-3d')).toBeVisible();
-  await page.getByRole('button', { name: '3D 生成' }).click();
+  await page.getByRole('button', { name: 'Generate 3D' }).click();
   await expect(page.getByTestId('viewer-3d-canvas')).toBeVisible();
   await expect(page.getByTestId('sidebar-panel-3d')).toContainText(/XYZ/);
   await page.getByTestId('sidebar-tab-reactions').click();

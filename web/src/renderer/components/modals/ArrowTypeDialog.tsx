@@ -6,9 +6,16 @@ interface ArrowTypeDialogProps {
   onCancel: () => void;
 }
 
+const ARROW_TYPES = [
+  { type: 'forward', color: '#4d8dff', hover: '#3d7de5', english: '→ Forward (Standard mechanism)', japanese: '→ 順方向（標準的な機構）' },
+  { type: 'retro', color: '#ff6b6b', hover: '#e55555', english: '⇌ Retro (Reverse/equilibrium)', japanese: '⇌ 逆反応（逆方向・平衡）' },
+  { type: 'resonance', color: '#51cf66', hover: '#41b556', english: '↔ Resonance (Delocalization)', japanese: '↔ 共鳴（非局在化）' },
+] as const;
+
 export function ArrowTypeDialog({ onSelect, onCancel }: ArrowTypeDialogProps) {
   const theme = useUIStore((s) => s.theme);
   const isDark = theme === 'dark';
+  const isJapanese = useUIStore((s) => s.language === 'ja');
   const bgColor = isDark ? '#2f3a47' : '#f5f5f5';
   const borderColor = isDark ? '#444' : '#ddd';
   const textColor = isDark ? '#d8deea' : '#333';
@@ -42,81 +49,38 @@ export function ArrowTypeDialog({ onSelect, onCancel }: ArrowTypeDialogProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ marginBottom: '16px', fontSize: '14px', fontWeight: 'bold', color: textColor }}>
-          Select Arrow Type
+          {isJapanese ? '矢印の種類を選択' : 'Select Arrow Type'}
         </div>
         <div style={{ marginBottom: '16px', fontSize: '12px', color: textColor, opacity: 0.8 }}>
-          What type of electron flow?
+          {isJapanese ? '電子の流れの種類を選んでください。' : 'What type of electron flow?'}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <button
-            onClick={() => onSelect('forward')}
-            style={{
-              padding: '10px',
-              backgroundColor: '#4d8dff',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '12px',
-              fontWeight: '500',
-              transition: 'background-color 0.2s',
-            }}
-            onMouseEnter={(e) => {
-              (e.target as HTMLButtonElement).style.backgroundColor = '#3d7de5';
-            }}
-            onMouseLeave={(e) => {
-              (e.target as HTMLButtonElement).style.backgroundColor = '#4d8dff';
-            }}
-          >
-            → Forward (Standard mechanism)
-          </button>
-
-          <button
-            onClick={() => onSelect('retro')}
-            style={{
-              padding: '10px',
-              backgroundColor: '#ff6b6b',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '12px',
-              fontWeight: '500',
-              transition: 'background-color 0.2s',
-            }}
-            onMouseEnter={(e) => {
-              (e.target as HTMLButtonElement).style.backgroundColor = '#e55555';
-            }}
-            onMouseLeave={(e) => {
-              (e.target as HTMLButtonElement).style.backgroundColor = '#ff6b6b';
-            }}
-          >
-            ⇌ Retro (Reverse/equilibrium)
-          </button>
-
-          <button
-            onClick={() => onSelect('resonance')}
-            style={{
-              padding: '10px',
-              backgroundColor: '#51cf66',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '12px',
-              fontWeight: '500',
-              transition: 'background-color 0.2s',
-            }}
-            onMouseEnter={(e) => {
-              (e.target as HTMLButtonElement).style.backgroundColor = '#41b556';
-            }}
-            onMouseLeave={(e) => {
-              (e.target as HTMLButtonElement).style.backgroundColor = '#51cf66';
-            }}
-          >
-            ↔ Resonance (Delocalization)
-          </button>
+          {ARROW_TYPES.map(({ type, color, hover, english, japanese }) => (
+            <button
+              key={type}
+              onClick={() => onSelect(type)}
+              style={{
+                padding: '10px',
+                backgroundColor: color,
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontSize: '12px',
+                fontWeight: '500',
+                transition: 'background-color 0.2s',
+              }}
+              onMouseEnter={(e) => {
+                (e.target as HTMLButtonElement).style.backgroundColor = hover;
+              }}
+              onMouseLeave={(e) => {
+                (e.target as HTMLButtonElement).style.backgroundColor = color;
+              }}
+            >
+              {isJapanese ? japanese : english}
+            </button>
+          ))}
         </div>
 
         <button
@@ -140,7 +104,7 @@ export function ArrowTypeDialog({ onSelect, onCancel }: ArrowTypeDialogProps) {
             (e.target as HTMLButtonElement).style.backgroundColor = 'transparent';
           }}
         >
-          Cancel
+          {isJapanese ? 'キャンセル' : 'Cancel'}
         </button>
       </div>
     </div>

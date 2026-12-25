@@ -38,8 +38,8 @@ describe('Viewer3DPanel', () => {
   it('should render 3D panel with controls', () => {
     render(<Viewer3DPanel />);
 
-    expect(screen.getByText(/3D 生成/i)).toBeInTheDocument();
-    expect(screen.getByText(/XYZ エクスポート/i)).toBeInTheDocument();
+    expect(screen.getByText('Generate 3D')).toBeInTheDocument();
+    expect(screen.getByText(/Export XYZ/i)).toBeInTheDocument();
   });
 
   it('should generate 3D coordinates when button is clicked', async () => {
@@ -54,7 +54,7 @@ describe('Viewer3DPanel', () => {
 
     render(<Viewer3DPanel />);
 
-    const generateButton = screen.getByText(/3D 生成/i);
+    const generateButton = screen.getByText('Generate 3D');
     fireEvent.click(generateButton);
 
     await waitFor(() => {
@@ -69,8 +69,8 @@ describe('Viewer3DPanel', () => {
     (runAnalysisInWorker as jest.Mock).mockResolvedValue(mockCoords);
 
     render(<Viewer3DPanel />);
-    const generateButton = screen.getByText(/3D 生成/i);
-    const exportButton = screen.getByText(/XYZ エクスポート/i);
+    const generateButton = screen.getByText('Generate 3D');
+    const exportButton = screen.getByText(/Export XYZ/i);
 
     // First click succeeds — export becomes enabled.
     fireEvent.click(generateButton);
@@ -96,18 +96,18 @@ describe('Viewer3DPanel', () => {
       .mockReturnValueOnce(new Promise(() => {}));
 
     render(<Viewer3DPanel />);
-    fireEvent.click(screen.getByText('3D 生成'));
+    fireEvent.click(screen.getByText('Generate 3D'));
     fireEvent.click(await screen.findByText('Stop'));
 
     expect((runAnalysisInWorker as jest.Mock).mock.calls[1][2].aborted).toBe(true);
-    expect(screen.getByText('XYZ エクスポート')).toBeEnabled();
+    expect(screen.getByText('Export XYZ')).toBeEnabled();
     expect(screen.getByRole('status')).toHaveTextContent('before optimisation');
   });
 
   it('should disable export button when no coordinates', () => {
     render(<Viewer3DPanel />);
 
-    const exportButton = screen.getByText(/XYZ エクスポート/i);
+    const exportButton = screen.getByText(/Export XYZ/i);
     expect(exportButton).toBeDisabled();
   });
 
@@ -142,8 +142,8 @@ describe('Viewer3DPanel', () => {
     const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
 
     render(<Viewer3DPanel />);
-    fireEvent.click(screen.getByText('3D 生成'));
-    const exportButton = screen.getByText('XYZ エクスポート');
+    fireEvent.click(screen.getByText('Generate 3D'));
+    const exportButton = screen.getByText('Export XYZ');
     await waitFor(() => expect(exportButton).toBeEnabled());
     fireEvent.click(exportButton);
 

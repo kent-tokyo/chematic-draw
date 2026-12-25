@@ -1,21 +1,10 @@
-import React, { useRef, useEffect, useMemo, useState } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { useUIStore } from '../../store/uiStore';
 import { useMoleculeStore } from '../../store/moleculeStore';
-import type { Coords3dDto } from '../../wasm/wasmBridge';
-import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { formatCoordsAsXyz } from '../../lib/xyzExport';
 import { downloadFile } from '../../lib/download';
-import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
-
-const COORDS_TIMEOUT_MS = 60_000;
-// Force-field optimisation grows steeply with size; give up and keep the first shape.
-const OPTIMIZE_TIMEOUT_MS = 30_000;
-
-interface Viewer3dState {
-  angleX: number;
-  angleY: number;
-  zoom: number;
-}
+import { useCoords3d } from '../../hooks/useCoords3d';
+import { drawMoleculeView, Viewer3dState } from '../../lib/viewer3dDraw';
 
 export function Viewer3DPanel() {
   const theme = useUIStore((s) => s.theme);
@@ -28,74 +17,17 @@ export function Viewer3DPanel() {
     angleY: 0.5,
     zoom: 1.0,
   });
-  const [coords3d, setCoords3d] = useState<Coords3dDto | null>(null);
-  const [coords3dMoleculeKey, setCoords3dMoleculeKey] = useState<string | null>(null);
-  const [generationError, setGenerationError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   // Pointer coordinates are event bookkeeping, not rendered state. Keeping
   // them in a ref avoids an extra React render for every mousemove; the
   // rotation state below remains the only render-driving update.
   const lastMouseRef = useRef({ x: 0, y: 0 });
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [isUnoptimized, setIsUnoptimized] = useState(false);
-  const generationRef = useRef<AbortController | null>(null);
-
-  const moleculeKey = useMemo(() => moleculeStructureKey(molecule), [molecule]);
-  // Keep generated coordinates tied to the molecule that produced them. This
-  // derives the visible result during render instead of clearing state from
-  // an effect after a molecule edit, avoiding a one-render stale 3D preview.
-  const displayCoords3d = coords3dMoleculeKey === moleculeKey ? coords3d : null;
-
-  // A structure that changed, or a closed panel, no longer needs the running job.
-  useEffect(() => () => generationRef.current?.abort(), [moleculeKey]);
+  const { displayCoords3d, generationError, isGenerating, isUnoptimized, handleGenerate3d, handleStop } = useCoords3d(molecule);
 
   const bgColor = theme === 'dark' ? '#1a1f2a' : '#ffffff';
   const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
   const accentColor = '#4d8dff';
   const isJapanese = language === 'ja';
-
-  // Generate 3D coordinates off the main thread: a large molecule takes seconds.
-  const handleGenerate3d = async () => {
-    if (molecule.atoms.length === 0) return;
-    generationRef.current?.abort();
-    const run = new AbortController();
-    generationRef.current = run;
-    const current = () => generationRef.current === run && !run.signal.aborted;
-    const inWorker = (operation: 'coords-3d' | 'minimize-3d', timeoutMs: number, coords?: Coords3dDto) =>
-      runAnalysisInWorker(operation, molecule, run.signal, undefined, undefined, { coords, timeoutMs }) as Promise<Coords3dDto>;
-    setIsGenerating(true);
-    setGenerationError(null);
-    setIsUnoptimized(false);
-    let shown = false;
-    try {
-      const raw3d = await inWorker('coords-3d', COORDS_TIMEOUT_MS);
-      if (!current()) return;
-      // Show the first shape while it is being optimised.
-      setCoords3d(raw3d);
-      setCoords3dMoleculeKey(moleculeKey);
-      setIsUnoptimized(true);
-      shown = true;
-      const optimized = await inWorker('minimize-3d', OPTIMIZE_TIMEOUT_MS, raw3d);
-      if (!current()) return;
-      setCoords3d(optimized);
-      setIsUnoptimized(false);
-    } catch (err) {
-      // Stopping or a failed optimisation keeps the shape already on screen.
-      if (!current() || shown) return;
-      // Clear any stale result rather than leaving a previous (possibly
-      // different molecule's) 3D structure displayed as if it were current.
-      setCoords3d(null);
-      setCoords3dMoleculeKey(null);
-      setGenerationError(err instanceof Error ? err.message : String(err));
-    } finally {
-      if (generationRef.current === run) setIsGenerating(false);
-    }
-  };
-
-  const handleStop = () => {
-    generationRef.current?.abort();
-    setIsGenerating(false);
-  };
 
   // Mouse interaction
   const handleCanvasMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -129,119 +61,15 @@ export function Viewer3DPanel() {
     }));
   };
 
-  // Render 3D scene using Canvas 2D API
   useEffect(() => {
-    if (!canvasRef.current || !displayCoords3d) return;
-
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const width = canvas.width;
-    const height = canvas.height;
-
-    // Clear canvas
-    ctx.fillStyle = bgColor;
-    ctx.fillRect(0, 0, width, height);
-
-    const { angleX, angleY, zoom } = viewerState;
-    const sinX = Math.sin(angleX);
-    const cosX = Math.cos(angleX);
-    const sinY = Math.sin(angleY);
-    const cosY = Math.cos(angleY);
-    const center = { x: width / 2, y: height / 2 };
-
-    // Centre on the centroid and fit the model's bounding sphere into the
-    // viewport. A fixed 60 px/Å scale around the coordinate origin pushed
-    // anything larger than ~6 Å (e.g. cholesterol, ~17 Å long) off-canvas.
-    const atoms = displayCoords3d.atoms;
-    const n = Math.max(1, atoms.length);
-    const cx = atoms.reduce((sum, a) => sum + a.x, 0) / n;
-    const cy = atoms.reduce((sum, a) => sum + a.y, 0) / n;
-    const cz = atoms.reduce((sum, a) => sum + a.z, 0) / n;
-    const extent = atoms.reduce((max, a) => Math.max(max, Math.hypot(a.x - cx, a.y - cy, a.z - cz)), 0) + 1.0;
-    const scale = zoom * (Math.min(width, height) * 0.48) / Math.max(extent, 1.5);
-
-    // Project atoms to 2D
-    interface Proj {
-      screen: { x: number; y: number };
-      z: number;
-      element: string;
-      radius: number;
-      pos: [number, number, number];
-    }
-
-    const projs: Proj[] = atoms.map((atom) => {
-      const [x, y, z] = rotate(atom.x - cx, atom.y - cy, atom.z - cz, sinX, cosX, sinY, cosY);
-      // Ball-and-stick: balls at ~25% of the van der Waals radius.
-      const radius = vdwRadius(atom.element) * 0.25 * scale;
-      return {
-        screen: {
-          x: center.x + x * scale,
-          y: center.y - y * scale,
-        },
-        z,
-        element: atom.element,
-        radius: Math.max(2, Math.min(40, radius)),
-        pos: [atom.x, atom.y, atom.z],
-      };
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx || !displayCoords3d) return;
+    drawMoleculeView(ctx, canvas, displayCoords3d, viewerState, {
+      background: bgColor,
+      label: labelColor,
+      hint: isJapanese ? 'ドラッグで回転｜スクロールでズーム' : 'Drag to rotate  |  Scroll to zoom',
     });
-
-    // Draw bonds between atoms within covalent distance (in Å, not screen
-    // px, so the bond set does not change with zoom).
-    ctx.strokeStyle = '#999999';
-    ctx.lineWidth = Math.max(1.5, 0.12 * scale);
-    ctx.lineCap = 'round';
-    for (let i = 0; i < projs.length; i++) {
-      for (let j = i + 1; j < projs.length; j++) {
-        const [xi, yi, zi] = projs[i].pos;
-        const [xj, yj, zj] = projs[j].pos;
-        const dist = Math.hypot(xi - xj, yi - yj, zi - zj);
-        const limit = (covalentRadius(projs[i].element) + covalentRadius(projs[j].element)) * 1.25;
-        if (dist > 0.4 && dist <= limit) {
-          ctx.beginPath();
-          ctx.moveTo(projs[i].screen.x, projs[i].screen.y);
-          ctx.lineTo(projs[j].screen.x, projs[j].screen.y);
-          ctx.stroke();
-        }
-      }
-    }
-
-    // Sort by Z (back to front)
-    projs.sort((a, b) => a.z - b.z);
-
-    // Draw atoms
-    for (const proj of projs) {
-      const color = elementColor(proj.element, (proj.z / extent + 1.0) / 2.0);
-
-      // Shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-      ctx.beginPath();
-      ctx.arc(proj.screen.x + 2, proj.screen.y + 2, proj.radius, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Atom
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(proj.screen.x, proj.screen.y, proj.radius, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Label
-      if (proj.element !== 'C' && proj.element !== 'H' && proj.radius > 8) {
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `bold ${Math.round(proj.radius * 0.7)}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(proj.element, proj.screen.x, proj.screen.y);
-      }
-    }
-
-    // Instructions
-    ctx.fillStyle = labelColor;
-    ctx.font = '26px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(isJapanese ? 'ドラッグで回転｜スクロールでズーム' : 'Drag to rotate  |  Scroll to zoom', 16, 16);
   }, [displayCoords3d, viewerState, bgColor, labelColor, isJapanese]);
 
   // Download XYZ
@@ -297,7 +125,7 @@ export function Viewer3DPanel() {
             opacity: isGenerating || molecule.atoms.length === 0 ? 0.5 : 1,
           }}
         >
-          {isGenerating ? (isJapanese ? '生成中…' : 'Generating...') : '3D 生成'}
+          {isGenerating ? (isJapanese ? '生成中…' : 'Generating...') : (isJapanese ? '3D 生成' : 'Generate 3D')}
         </button>
         <button
           onClick={handleExportXyz}
@@ -315,7 +143,7 @@ export function Viewer3DPanel() {
             opacity: !displayCoords3d ? 0.5 : 1,
           }}
         >
-          {isJapanese ? 'XYZを出力' : 'XYZ エクスポート'}
+          {isJapanese ? 'XYZを出力' : 'Export XYZ'}
         </button>
       </div>
 
@@ -332,7 +160,7 @@ export function Viewer3DPanel() {
 
       {generationError && (
         <div style={{ fontSize: '10px', color: '#f26d6d', padding: '8px', backgroundColor: theme === 'dark' ? '#3a2a2a' : '#fdecea', borderRadius: '4px' }}>
-          3D 座標を生成できませんでした: {generationError}
+          {isJapanese ? '3D 座標を生成できませんでした' : 'Could not generate 3D coordinates'}: {generationError}
         </div>
       )}
 
@@ -342,40 +170,4 @@ export function Viewer3DPanel() {
       </div>
     </div>
   );
-}
-
-function rotate(x: number, y: number, z: number, sinX: number, cosX: number, sinY: number, cosY: number): [number, number, number] {
-  const x1 = x * cosY + z * sinY;
-  const z1 = -x * sinY + z * cosY;
-  const y2 = y * cosX - z1 * sinX;
-  const z2 = y * sinX + z1 * cosX;
-  return [x1, y2, z2];
-}
-
-function covalentRadius(elem: string): number {
-  const radii: { [key: string]: number } = {
-    H: 0.31, C: 0.76, N: 0.71, O: 0.66, F: 0.57, P: 1.07, S: 1.05,
-    Cl: 1.02, Br: 1.2, I: 1.39, B: 0.84, Si: 1.11,
-  };
-  return radii[elem] || 1.2;
-}
-
-function vdwRadius(elem: string): number {
-  const vdwRadii: { [key: string]: number } = {
-    H: 1.2, C: 1.7, N: 1.55, O: 1.52, F: 1.47, P: 1.8, S: 1.8,
-    Cl: 1.75, Br: 1.85, I: 1.98, B: 1.92, Si: 2.1,
-  };
-  return vdwRadii[elem] || 1.5;
-}
-
-function elementColor(elem: string, depth: number): string {
-  const brightnessFactor = Math.max(0.3, Math.min(1.0, depth * 0.6 + 0.4));
-  const colors: { [key: string]: [number, number, number] } = {
-    C: [128, 128, 128], N: [70, 130, 180], O: [255, 0, 0], F: [144, 224, 254],
-    P: [255, 165, 0], S: [255, 200, 124], Cl: [144, 224, 80], Br: [165, 42, 42],
-    I: [148, 0, 211], H: [240, 240, 240], B: [255, 200, 124],
-  };
-  const rgb = colors[elem] || [200, 200, 200];
-  const adjusted = rgb.map((c) => Math.round(c * brightnessFactor)) as [number, number, number];
-  return `rgb(${adjusted.join(',')})`;
 }

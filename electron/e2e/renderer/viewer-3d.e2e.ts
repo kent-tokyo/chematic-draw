@@ -27,7 +27,7 @@ test.describe('3D Molecular Viewer', () => {
     await viewer3dTab.click();
 
     // Check for generate button
-    const generateButton = page.locator('button:has-text("3D 生成")');
+    const generateButton = page.locator('button:has-text("Generate 3D")');
     await expect(generateButton).toBeVisible();
     await expect(generateButton).toBeEnabled();
   });
@@ -38,7 +38,7 @@ test.describe('3D Molecular Viewer', () => {
     await viewer3dTab.click();
 
     // Click generate button
-    const generateButton = page.locator('button:has-text("3D 生成")');
+    const generateButton = page.locator('button:has-text("Generate 3D")');
     await generateButton.click();
 
     // Wait for canvas to render
@@ -56,11 +56,11 @@ test.describe('3D Molecular Viewer', () => {
     await viewer3dTab.click();
 
     // Initially disabled
-    const exportButton = page.locator('button:has-text("XYZ エクスポート")');
+    const exportButton = page.locator('button:has-text("Export XYZ")');
     expect(await exportButton.isDisabled()).toBe(true);
 
     // Generate 3D
-    const generateButton = page.locator('button:has-text("3D 生成")');
+    const generateButton = page.locator('button:has-text("Generate 3D")');
     await generateButton.click();
 
     // Wait and check if export is enabled
@@ -117,7 +117,7 @@ test.describe('3D Molecular Viewer', () => {
     await viewer3dTab.click();
 
     // Generate 3D first
-    const generateButton = page.locator('button:has-text("3D 生成")');
+    const generateButton = page.locator('button:has-text("Generate 3D")');
     await generateButton.click();
 
     await page.waitForTimeout(1000);
