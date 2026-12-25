@@ -695,3 +695,17 @@ test('labels stereochemistry and atom numbers, lassos and rotates a selection', 
   await expect(canvas).toHaveAccessibleName(/6 atoms/);
   await page.screenshot({ path: '/tmp/stereo-turned.png' });
 });
+
+test('converts every record of an SDF file without opening it', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  const record = (name: string) => `${name}\n\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0\n    1.5000    0.0000    0.0000 O   0  0\n  1  2  1  0\nM  END\n$$$$\n`;
+  const download = page.waitForEvent('download');
+  await page.getByTestId('browser-bulk-sdf-input').setInputFiles({
+    name: 'two.sdf', mimeType: 'chemical/x-mdl-sdfile', buffer: Buffer.from(record('first') + record('second')),
+  });
+  const result = await download;
+  expect(result.suggestedFilename()).toBe('two-converted.smi');
+  expect(await readFile(await result.path(), 'utf8')).toBe('OC\tfirst\nOC\tsecond\n');
+  await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 6b');
+});

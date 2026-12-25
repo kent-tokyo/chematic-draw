@@ -4,7 +4,7 @@ use wasm_bindgen::prelude::*;
 use crate::double_bond::mark_unstated;
 use crate::dto::MoleculeDto;
 use crate::js::{from_js, to_js};
-use crate::molecule_conversion::{chem_to_dto, dto_to_chem, dto_to_coords};
+use crate::molecule_conversion::{chem_to_dto, chem_to_file_dto, dto_to_chem, dto_to_coords};
 
 /// Parse any supported format: CDXML, CML, SDF, MOL V3000/V2000, SMILES.
 /// Returns molecule with atoms and bonds as JSON. Returns error string on failure.
@@ -16,6 +16,12 @@ pub fn parse_any(text: &str) -> Result<JsValue, JsValue> {
 }
 
 pub(crate) fn parse_any_impl(text: &str) -> Result<MoleculeDto, JsValue> {
+    parse_with(text, chem_to_dto)
+}
+
+type ToDto = fn(&chematic::core::Molecule, Option<&[(f64, f64)]>) -> MoleculeDto;
+
+fn parse_with(text: &str, to_dto: ToDto) -> Result<MoleculeDto, JsValue> {
     use chematic::mol;
     use chematic::smiles;
 
@@ -37,7 +43,7 @@ pub(crate) fn parse_any_impl(text: &str) -> Result<MoleculeDto, JsValue> {
     if sniff.contains("<CDXML") {
         let fragments = mol::parse_cdxml_all(sniff)
             .map_err(|e| JsValue::from_str(&format!("CDXML parse failed: {e}")))?;
-        return merge_fragment_dtos(fragments);
+        return merge_fragment_dtos(fragments, to_dto);
     }
 
     // Try CML
@@ -48,7 +54,7 @@ pub(crate) fn parse_any_impl(text: &str) -> Result<MoleculeDto, JsValue> {
             .map_err(|e| JsValue::from_str(&format!("CML parse failed: {e}")))?;
         let mut mol = read_cml_stereo(sniff, mol.atom_count()).unwrap_or(mol);
         mark_cml_either(sniff, &mut mol);
-        return Ok(chem_to_dto(&mol, Some(&coords)));
+        return Ok(to_dto(&mol, Some(&coords)));
     }
 
     // Try SDF (positional header, like MOL — do not trim)
@@ -59,27 +65,27 @@ pub(crate) fn parse_any_impl(text: &str) -> Result<MoleculeDto, JsValue> {
             .into_iter()
             .next()
             .ok_or_else(|| JsValue::from_str("SDF: no records found"))?;
-        return Ok(chem_to_dto(&mol, Some(&coords)));
+        return Ok(to_dto(&mol, Some(&coords)));
     }
 
     // Try MOL V3000 (must come before V2000; positional header, do not trim)
     if sniff.contains("V3000") {
         let (mol, _meta, coords) = mol::parse_mol_v3000_with_coords(text)
             .map_err(|e| JsValue::from_str(&format!("MOL V3000 parse failed: {e}")))?;
-        return Ok(chem_to_dto(&mol, Some(&coords)));
+        return Ok(to_dto(&mol, Some(&coords)));
     }
 
     // Try MOL V2000 (positional header, do not trim)
     if sniff.contains("M  END") {
         let (mol, _meta, coords) = mol::parse_mol_with_coords(text)
             .map_err(|e| JsValue::from_str(&format!("MOL V2000 parse failed: {e}")))?;
-        return Ok(chem_to_dto(&mol, Some(&coords)));
+        return Ok(to_dto(&mol, Some(&coords)));
     }
 
     // Fallback to SMILES
     let mol = smiles::parse(sniff)
         .map_err(|e| JsValue::from_str(&format!("SMILES parse failed: {e}")))?;
-    let mut dto = chem_to_dto(&mol, None);
+    let mut dto = to_dto(&mol, None);
     mark_unstated(&mut dto);
     Ok(dto)
 }
@@ -90,6 +96,7 @@ pub(crate) fn parse_any_impl(text: &str) -> Result<MoleculeDto, JsValue> {
 /// remain unique and disconnected topology is retained explicitly.
 fn merge_fragment_dtos(
     fragments: Vec<(chematic::core::Molecule, Vec<(f64, f64)>)>,
+    to_dto: ToDto,
 ) -> Result<MoleculeDto, JsValue> {
     let mut merged = MoleculeDto { atoms: Vec::new(), bonds: Vec::new() };
     for (molecule, coords) in fragments {
@@ -98,7 +105,7 @@ fn merge_fragment_dtos(
         // drawing came in upside down and every wedge read back as the
         // mirror image.
         let coords: Vec<(f64, f64)> = coords.iter().map(|&(x, y)| (x, -y)).collect();
-        let mut fragment = chem_to_dto(&molecule, Some(&coords));
+        let mut fragment = to_dto(&molecule, Some(&coords));
         let atom_offset = u32::try_from(merged.atoms.len())
             .map_err(|_| JsValue::from_str("CDXML contains too many atoms"))?;
         for atom in &mut fragment.atoms {
@@ -252,6 +259,158 @@ fn read_cml_stereo(text: &str, atom_count: usize) -> Option<chematic::core::Mole
     let structure = hub_read("cml", text, &options).ok()?.into_iter().next()?;
     let molecule = structure.graph(&options).ok()?;
     (molecule.atom_count() == atom_count).then_some(molecule)
+}
+
+/// The formats a file can be converted to without going through the editor.
+#[derive(Clone, Copy)]
+enum Target {
+    Mol,
+    MolV3000,
+    Sdf,
+    Smiles,
+}
+
+impl Target {
+    fn from_name(name: &str) -> Result<Self, JsValue> {
+        match name {
+            "mol" => Ok(Self::Mol),
+            "mol-v3000" => Ok(Self::MolV3000),
+            "sdf" => Ok(Self::Sdf),
+            "smiles" => Ok(Self::Smiles),
+            _ => Err(JsValue::from_str(&format!("Unknown output format: {name}"))),
+        }
+    }
+
+    fn write(self, dto: &MoleculeDto) -> Result<String, JsValue> {
+        let v2000 = matches!(self, Self::Mol | Self::Sdf);
+        if v2000 && (dto.atoms.len() > 999 || dto.bonds.len() > 999) {
+            return Err(JsValue::from_str(
+                "MOL V2000 and SDF cannot represent more than 999 atoms or bonds",
+            ));
+        }
+        match self {
+            Self::Mol => mol_v2000_text(dto),
+            Self::MolV3000 => mol_v3000_text(dto),
+            Self::Sdf => {
+                let chem = dto_to_chem(dto)?;
+                let coords = dto_to_coords(dto);
+                let meta = chematic::mol::MolMetadata::default();
+                Ok(chematic::mol::write_sdf(&[(&chem, &meta, &coords)]))
+            }
+            Self::Smiles => Ok(chematic::smiles::canonical_smiles(&dto_to_chem(dto)?)),
+        }
+    }
+}
+
+/// Convert one structure (any format `parse_any` reads) to `mol`,
+/// `mol-v3000`, `sdf` or canonical `smiles`. The same text as opening it and
+/// saving it, without the molecule crossing to JavaScript and back.
+#[wasm_bindgen]
+pub fn convert_text(text: &str, to: &str) -> Result<String, JsValue> {
+    Target::from_name(to)?.write(&parse_with(text, chem_to_file_dto)?)
+}
+
+/// What `convert_sdf` made of an SDF file.
+#[derive(serde::Serialize)]
+struct SdfConversion {
+    /// The converted records, in order: an SDF, or one SMILES per line.
+    text: String,
+    converted: usize,
+    errors: Vec<SdfProblem>,
+    warnings: Vec<SdfProblem>,
+}
+
+#[derive(serde::Serialize)]
+struct SdfProblem {
+    /// 1-based position in the input.
+    record: usize,
+    message: String,
+}
+
+/// Convert every record of an SDF file to `sdf` or canonical `smiles` in one
+/// call. Record names and data items are kept; a record that cannot be read is
+/// reported and left out.
+#[wasm_bindgen]
+pub fn convert_sdf(text: &str, to: &str) -> Result<JsValue, JsValue> {
+    let target = Target::from_name(to)?;
+    if !matches!(target, Target::Sdf | Target::Smiles) {
+        return Err(JsValue::from_str("An SDF file converts to sdf or smiles"));
+    }
+    let mut result = SdfConversion {
+        text: String::new(),
+        converted: 0,
+        errors: Vec::new(),
+        warnings: Vec::new(),
+    };
+    for (index, record) in sdf_records(text).enumerate() {
+        let number = index + 1;
+        match convert_record(record, target) {
+            Ok(converted) => {
+                result.text.push_str(&converted);
+                result.converted += 1;
+                if record.lines().any(|line| line.starts_with("M  STY")) {
+                    result.warnings.push(SdfProblem {
+                        record: number,
+                        message: "S-groups are not carried over".to_string(),
+                    });
+                }
+            }
+            Err(error) => result.errors.push(SdfProblem {
+                record: number,
+                message: error.as_string().unwrap_or_else(|| "unreadable record".to_string()),
+            }),
+        }
+    }
+    to_js(&result)
+}
+
+/// The records of an SDF file, without their `$$$$` lines.
+fn sdf_records(text: &str) -> impl Iterator<Item = &str> {
+    let mut rest = text;
+    std::iter::from_fn(move || {
+        while !rest.trim().is_empty() {
+            let mut end = 0;
+            let mut after = rest.len();
+            for line in rest.split_inclusive('\n') {
+                if line.trim_end() == "$$$$" {
+                    after = end + line.len();
+                    break;
+                }
+                end += line.len();
+            }
+            let record = &rest[..end];
+            rest = &rest[after..];
+            if !record.trim().is_empty() {
+                return Some(record);
+            }
+        }
+        None
+    })
+}
+
+fn convert_record(record: &str, target: Target) -> Result<String, JsValue> {
+    let Some(end) = record.lines().position(|line| line.starts_with("M  END")) else {
+        return Err(JsValue::from_str("no \"M  END\" line"));
+    };
+    let written = target.write(&parse_with(record, chem_to_file_dto)?)?;
+    let name = record.lines().next().unwrap_or_default().trim_end();
+    if matches!(target, Target::Smiles) {
+        return Ok(if name.is_empty() {
+            format!("{written}\n")
+        } else {
+            format!("{written}\t{name}\n")
+        });
+    }
+    // The writer knows neither the name nor the data items.
+    let (_, body) = written.split_once('\n').unwrap_or_default();
+    let body = body.trim_end().trim_end_matches("$$$$");
+    let mut out = format!("{name}\n{body}");
+    for line in record.lines().skip(end + 1) {
+        out.push_str(line);
+        out.push('\n');
+    }
+    out.push_str("$$$$\n");
+    Ok(out)
 }
 
 /// Generate SVG with SMILES metadata embedded.

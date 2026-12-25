@@ -15,6 +15,7 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
     use chematic::core::{
         Atom, AtomIdx, BondOrder as ChemBondOrder, Chirality, Element, MoleculeBuilder,
     };
+    use std::borrow::Cow;
     use std::collections::{HashMap, HashSet};
 
     let aromatic_atom_ids: HashSet<u32> = dto
@@ -55,9 +56,11 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
         id_to_idx.insert(atom.id, idx);
     }
     // Atoms may have moved since a geometry was stated.
-    let mut current = dto.clone();
-    code_double_bonds(&mut current, Which::All);
-    let dto = &current;
+    let mut current = Cow::Borrowed(dto);
+    if dto.bonds.iter().any(|b| b.order == 2 && !b.either) {
+        code_double_bonds(current.to_mut(), Which::All);
+    }
+    let dto = &*current;
     // A direction mark beside a double bond is not a wedge: keep it single
     // until the stereocentres are read.
     let marks = direction_marks(dto);
@@ -72,6 +75,7 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
         // A dashed bond from a carbonyl oxygen (coordination to a metal) is
         // neither a wedge nor double-bond geometry.
         let carbonyl_oxygen = bond.order == 1
+            && bond.stereo != 0
             && dto
                 .atoms
                 .iter()
@@ -181,6 +185,23 @@ pub(crate) fn chem_to_dto(
     mol: &chematic::core::Molecule,
     coords: Option<&[(f64, f64)]>,
 ) -> MoleculeDto {
+    build_dto(mol, coords, true)
+}
+
+/// `chem_to_dto` without what only the canvas shows (`display_label`,
+/// `radical`): for converting one file format into another.
+pub(crate) fn chem_to_file_dto(
+    mol: &chematic::core::Molecule,
+    coords: Option<&[(f64, f64)]>,
+) -> MoleculeDto {
+    build_dto(mol, coords, false)
+}
+
+fn build_dto(
+    mol: &chematic::core::Molecule,
+    coords: Option<&[(f64, f64)]>,
+    for_canvas: bool,
+) -> MoleculeDto {
     use chematic::core::{AtomIdx, BondIdx};
     use chematic::depict::compute_layout;
 
@@ -205,9 +226,11 @@ pub(crate) fn chem_to_dto(
         hydrogen_count: Some(chematic::core::implicit_hcount(mol, AtomIdx(i as u32))),
         wildcard: atom.wildcard,
         wildcard_label: wildcard_label(AtomIdx(i as u32)),
-        display_label: display_label(AtomIdx(i as u32)),
+        display_label: for_canvas.then(|| display_label(AtomIdx(i as u32))).flatten(),
         isotope: atom.isotope,
-        radical: radical_electrons(mol, AtomIdx(i as u32)),
+        radical: for_canvas
+            .then(|| radical_electrons(mol, AtomIdx(i as u32)))
+            .flatten(),
     };
     let atoms: Vec<AtomDto> = match coords {
         Some(source) => mol
@@ -249,8 +272,12 @@ pub(crate) fn chem_to_dto(
     if coords.is_none() {
         orient_marks(&mut dto);
     }
-    let stated = stated_double_bonds(&dto);
     let rewedged = has_tetrahedral_stereo(mol) && !dto_keeps_stereo(mol, &dto);
+    let stated = if rewedged && coords.is_none() {
+        stated_double_bonds(&dto)
+    } else {
+        Vec::new()
+    };
     if rewedged {
         // Choosing wedges clears the direction codes and may move atoms.
         dto = with_stereo_wedges(mol, coords, dto);
@@ -330,7 +357,64 @@ fn dto_keeps_stereo(mol: &chematic::core::Molecule, dto: &MoleculeDto) -> bool {
     let tetrahedral = |m: &chematic::core::Molecule| {
         chematic::smiles::canonical_smiles(m).replace(['/', '\\'], "")
     };
-    dto_to_chem(dto).is_ok_and(|back| tetrahedral(&back) == tetrahedral(mol))
+    dto_to_chem(dto)
+        .is_ok_and(|back| same_centres(mol, &back) || tetrahedral(&back) == tetrahedral(mol))
+}
+
+/// Whether `b` has the graph of `a` and the same configuration at every centre,
+/// atom by atom. Writing canonical SMILES for both is many times slower, so it
+/// is left to the cases this cannot settle (`false` is not "different").
+fn same_centres(a: &chematic::core::Molecule, b: &chematic::core::Molecule) -> bool {
+    use chematic::core::{AtomIdx, BondOrder, Chirality, implicit_hcount};
+    let plain = |order| match order {
+        BondOrder::Up | BondOrder::Down => BondOrder::Single,
+        other => other,
+    };
+    a.atom_count() == b.atom_count()
+        && a.bond_count() == b.bond_count()
+        && a.bonds().zip(b.bonds()).all(|((_, x), (_, y))| {
+            let same_ends = (x.atom1, x.atom2) == (y.atom1, y.atom2)
+                || (x.atom1, x.atom2) == (y.atom2, y.atom1);
+            same_ends && plain(x.order) == plain(y.order)
+        })
+        && a.atoms().zip(b.atoms()).all(|((i, x), (_, y))| {
+            let idx: AtomIdx = i;
+            let same_atom = !x.wildcard
+                && !y.wildcard
+                && x.element == y.element
+                && x.isotope == y.isotope
+                && x.charge == y.charge
+                && x.aromatic == y.aromatic
+                && x.atom_map == y.atom_map
+                && implicit_hcount(a, idx) == implicit_hcount(b, idx);
+            same_atom
+                && match (x.chirality, y.chirality) {
+                    (Chirality::None, Chirality::None) => true,
+                    (p, q) if p.is_tetrahedral() && q.is_tetrahedral() => a
+                        .stereo_neighbor_order(idx)
+                        .zip(b.stereo_neighbor_order(idx))
+                        .and_then(|(m, n)| even_permutation(m, n))
+                        .is_some_and(|even| even == (p == q)),
+                    _ => false,
+                }
+        })
+}
+
+/// Whether `b` is an even permutation of `a`; `None` when it is no permutation.
+fn even_permutation(a: &[u32], b: &[u32]) -> Option<bool> {
+    if a.len() != b.len() {
+        return None;
+    }
+    let mut rest = b.to_vec();
+    let mut even = true;
+    for (i, &value) in a.iter().enumerate() {
+        let found = i + rest[i..].iter().position(|&x| x == value)?;
+        if found != i {
+            rest.swap(i, found);
+            even = !even;
+        }
+    }
+    Some(even)
 }
 
 /// The DTO has no chirality field: a tetrahedral centre exists in the

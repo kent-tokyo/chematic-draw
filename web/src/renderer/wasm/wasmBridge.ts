@@ -119,6 +119,13 @@ export function toMolV3000(mol: MoleculeDto): string {
   return addMolSru(wasmModule.to_mol_v3000(mol), mol);
 }
 
+export interface SdfConversion {
+  text: string;
+  converted: number;
+  errors: { record: number; message: string }[];
+  warnings: { record: number; message: string }[];
+}
+
 export function toSdf(mol: MoleculeDto): string {
   return withSdfFields(addMolSru(wasmModule.to_sdf(mol), mol), mol.sdf_fields);
 }
