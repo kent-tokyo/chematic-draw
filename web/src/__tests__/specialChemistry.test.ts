@@ -1,4 +1,4 @@
-import { editMarkush, editNucleicAcid, editPolymer, expandPolymer, selectMarkushSubstituent, validateMarkushExpansion } from '../renderer/lib/specialChemistry';
+import { editNucleicAcid, expandPolymer, selectMarkushSubstituent, validateMarkushExpansion } from '../renderer/lib/specialChemistry';
 import { QueryDocument } from '../renderer/lib/queryDocument';
 
 const document: QueryDocument = {
@@ -13,11 +13,9 @@ const document: QueryDocument = {
   nucleicAcids: [{ id: 'na1', residueIds: ['rA'], backboneBondIds: [1], residues: [{ id: 'rA', base: 'A', sugar: 'deoxyribose', atomIds: [1], phosphateAttached: true }] }],
 };
 
-test('edits and selects Markush definitions without lossy concrete conversion', () => {
-  const edited = editMarkush(document, 'r1', { label: 'R1' });
-  expect(edited.markush?.[0].label).toBe('R1');
-  expect(selectMarkushSubstituent(edited, 'r1', 'Cl')).toEqual({ definitionId: 'r1', substituentSmarts: 'Cl' });
-  expect(() => selectMarkushSubstituent(edited, 'r1', 'N')).toThrow('not allowed');
+test('selects an allowed Markush substituent without lossy concrete conversion', () => {
+  expect(selectMarkushSubstituent(document, 'r1', 'Cl')).toEqual({ definitionId: 'r1', substituentSmarts: 'Cl' });
+  expect(() => selectMarkushSubstituent(document, 'r1', 'N')).toThrow('not allowed');
 });
 
 test('preflights Markush attachment markers before semantic expansion', () => {
@@ -31,9 +29,8 @@ test('preflights Markush attachment markers before semantic expansion', () => {
   expect(() => validateMarkushExpansion({ ...document, markush: [{ ...document.markush![0], attachmentAtomIds: [1, 1] }] }, 'r1', '[*]Cl[*]', molecule)).toThrow(/attachment/);
 });
 
-test('edits polymer metadata and expands repeat units deterministically', () => {
-  const edited = editPolymer(document, 'p1', { endGroups: { left: 'H', right: 'H' } });
-  const expanded = expandPolymer(edited, 'p1', 3);
+test('expands repeat units deterministically', () => {
+  const expanded = expandPolymer(document, 'p1', 3);
   expect(expanded.atoms).toHaveLength(6);
   expect(expanded.bonds).toHaveLength(5);
   expect(expanded.atoms.map((atom) => atom.id)).toEqual([1, 2, 3, 4, 5, 6]);

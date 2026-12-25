@@ -1,4 +1,4 @@
-import type { NucleicAcidDefinition, QueryDocument, MarkushDefinition, PolymerDefinition } from './queryDocument';
+import type { NucleicAcidDefinition, QueryDocument } from './queryDocument';
 import { validateQueryDocument } from './queryDocument';
 import type { MoleculeDto } from '../store/types';
 
@@ -7,17 +7,6 @@ export type MarkushSelection = { definitionId: string; substituentSmarts: string
 function assertValid(document: QueryDocument): void {
   const errors = validateQueryDocument(document);
   if (errors.length) throw new Error(`Invalid query document: ${errors.map((error) => error.message).join('; ')}`);
-}
-
-/** Immutable editor operation for a Markush definition. */
-export function editMarkush(document: QueryDocument, id: string, patch: Partial<Omit<MarkushDefinition, 'id'>>): QueryDocument {
-  assertValid(document);
-  const definitions = document.markush ?? [];
-  if (!definitions.some((definition) => definition.id === id)) throw new Error(`Unknown Markush definition: ${id}`);
-  const next = definitions.map((definition) => definition.id === id ? { ...definition, ...patch, id } : definition);
-  const result = { ...document, markush: next };
-  assertValid(result);
-  return result;
 }
 
 /** Selects an allowed substituent without pretending to resolve SMARTS into a molecule. */
@@ -58,17 +47,6 @@ export function validateMarkushExpansion(
   if (substituentSmiles.trim().length < 4) {
     throw new Error(`Markush ${definitionId} requires a non-empty SMILES fragment with [*] and a substituent atom`);
   }
-}
-
-/** Immutable editor operation for polymer metadata. */
-export function editPolymer(document: QueryDocument, id: string, patch: Partial<Omit<PolymerDefinition, 'id'>>): QueryDocument {
-  assertValid(document);
-  const definitions = document.polymers ?? [];
-  if (!definitions.some((definition) => definition.id === id)) throw new Error(`Unknown polymer definition: ${id}`);
-  const next = definitions.map((definition) => definition.id === id ? { ...definition, ...patch, id } : definition);
-  const result = { ...document, polymers: next };
-  assertValid(result);
-  return result;
 }
 
 /** Immutable metadata edit; no base-pairing or chemical identity is inferred. */
