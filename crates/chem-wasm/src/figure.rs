@@ -28,6 +28,14 @@ const NATURE: JournalStyle = JournalStyle {
     label: 6.0,
 };
 
+/// Royal Society of Chemistry: 0.43 cm (12.2 pt) bonds, 0.5 pt lines and
+/// 7 pt labels.
+const RSC: JournalStyle = JournalStyle {
+    bond: 12.2,
+    line: 0.5,
+    label: 7.0,
+};
+
 fn median_bond_length(dto: &MoleculeDto) -> Option<f64> {
     let at = |id: u32| dto.atoms.iter().find(|a| a.id == id);
     let mut lengths: Vec<f64> = dto
@@ -610,6 +618,12 @@ pub fn to_svg_acs(mol_json: &JsValue) -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn to_svg_nature(mol_json: &JsValue) -> Result<String, JsValue> {
     journal_svg(mol_json, &NATURE)
+}
+
+/// The depiction with the Royal Society of Chemistry's drawing settings, in black.
+#[wasm_bindgen]
+pub fn to_svg_rsc(mol_json: &JsValue) -> Result<String, JsValue> {
+    journal_svg(mol_json, &RSC)
 }
 
 fn journal_svg(mol_json: &JsValue, style: &JournalStyle) -> Result<String, JsValue> {

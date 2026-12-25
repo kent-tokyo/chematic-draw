@@ -92,6 +92,7 @@ export function SettingsModal() {
           <option value="default">{language === 'ja' ? '標準（元素ごとの色）' : language === 'zh' ? '标准（元素颜色）' : 'Standard (element colours)'}</option>
           <option value="acs">ACS Document 1996</option>
           <option value="nature">Nature</option>
+          <option value="rsc">Royal Society of Chemistry</option>
         </select>
         <label style={{ fontSize: '13px' }}>
           <input type="checkbox" data-testid="show-stereo-labels" checked={stereoLabels} onChange={(event) => setStereoLabels(event.target.checked)} />{' '}

@@ -30,9 +30,10 @@ import { TemplateDrawer } from './renderer/components/TemplateDrawer';
 import { isMacPlatform } from './renderer/lib/shortcuts';
 import { AppStatusBar } from './renderer/components/AppStatusBar';
 import { EngineStatus } from './renderer/components/EngineStatus';
+import { installEmbedApi, isEmbedded } from './renderer/lib/embedApi';
 
 export function App() {
-  const [showBrowserViewer, setShowBrowserViewer] = useState(() => Boolean(window.__CHEMATIC_PLAYGROUND__) && !new URLSearchParams(window.location.search).has('editor'));
+  const [showBrowserViewer, setShowBrowserViewer] = useState(() => Boolean(window.__CHEMATIC_PLAYGROUND__) && !isEmbedded() && !new URLSearchParams(window.location.search).has('editor'));
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 680px)').matches);
   const [narrowSidebarOpen, setNarrowSidebarOpen] = useState(false);
   useEffect(() => {
@@ -106,6 +107,9 @@ export function App() {
   const { openDocument, handleToolbarOpen, handleToolbarSave, handleToolbarSaveAs, handleBrowserMoleculeLoaded } = useDocumentFileActions({
     molecule, filePath, richCdxmlSession, setMolecule, setFilePath, setRichCdxmlSession, setStatus, pushUndo, centerOnLoad,
   });
+  const embedded = isEmbedded();
+  const ready = wasmLoaded && initialDocumentLoaded;
+  useEffect(() => (embedded && ready ? installEmbedApi(handleBrowserMoleculeLoaded) : undefined), [embedded, ready, handleBrowserMoleculeLoaded]);
   const { handleBatchProcess, handleRetryBatch } = useBatchProcessing({
     molecule, setMolecule, pushUndo, setStatus, addBatchResult, hideBatchModal: () => hideModal('batch'),
   });
@@ -236,7 +240,7 @@ export function App() {
         bondCount={molecule.bonds.length}
         zoom={zoom}
         primaryModifier={primaryModifier}
-        documentActions={isBrowserHost && initialDocumentLoaded ? (
+        documentActions={isBrowserHost && !embedded && initialDocumentLoaded ? (
           <BrowserDocumentToolbar
             molecule={molecule}
             language={language}

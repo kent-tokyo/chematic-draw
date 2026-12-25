@@ -11,6 +11,24 @@ record remains available through the Git log and release tags.
 - **Batch SDF → SMILES / SDF** in the export menu converts every record of an SDF file at once, keeping names and data items, and reports the records it cannot read.
 - A SMILES double bond at a ring with branches (an oxime or imine beside stereocentres, a porphyrin meso carbon) no longer gets a configuration from the layout.
 
+## 2.28.0 — 2026-12-25
+
+### Added
+
+- The editor can be embedded in another page: `?embed` in an iframe, driven
+  with `@chematic/web/embed` (load a structure; read SMILES, molfile, SVG or the
+  document; hear changes).
+- A web app manifest and icon, so the site can be installed as an app.
+
+## 2.27.0 — 2026-12-25
+
+### Added
+
+- A Royal Society of Chemistry figure style (0.43 cm bonds, 0.5 pt lines, 7 pt
+  labels, as in the society's author guidelines).
+- 62 more templates, 117 in all: the 20 amino acids in their L forms, sugars and
+  nucleobases, solvents, ligands and lipids.
+
 ## 2.26.0 — 2026-12-25
 
 ### Added

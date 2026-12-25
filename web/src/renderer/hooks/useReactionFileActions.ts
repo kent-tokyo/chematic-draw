@@ -19,6 +19,12 @@ import type { ReactionSchemeContext } from '../store/types';
 type SchemeState = ReturnType<typeof useReactionSchemeStore.getState>;
 
 /** Export a reaction scheme (JSON, SVG, PDF, CSV, RXN) and import JSON or RXN. */
+/** Reaction figures are always set as a journal sets them. */
+const journalStyle = () => {
+  const { figureStyle } = useUIStore.getState();
+  return figureStyle === 'default' ? 'acs' : figureStyle;
+};
+
 export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSize, fontScale, isJapanese, setStatus, loadScheme, fileInputRef }: {
   scheme: ReactionSchemeContext;
   schemeLayout: SchemeState['schemeLayout'];
@@ -55,7 +61,7 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
         schemeLayout,
         useReactionSchemeStore.getState().atomMappings,
         useReactionSchemeStore.getState().greenMetrics,
-        { preset: svgPreset, pageSize, fontScale, renderMolecule: (molecule) => toSvg(withAtomNotes(molecule), useUIStore.getState().figureStyle === 'nature' ? 'nature' : 'acs') }
+        { preset: svgPreset, pageSize, fontScale, renderMolecule: (molecule) => toSvg(withAtomNotes(molecule), journalStyle()) }
       );
       downloadFile(`${scheme.title || 'scheme'}_diagram.svg`, svg, 'image/svg+xml');
       setStatus(isJapanese ? 'SVGとして出力しました' : 'Exported as SVG');
@@ -77,7 +83,7 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
         schemeLayout,
         useReactionSchemeStore.getState().atomMappings,
         useReactionSchemeStore.getState().greenMetrics,
-        { preset: svgPreset, pageSize, fontScale, renderMolecule: (molecule) => toSvg(withAtomNotes(molecule), useUIStore.getState().figureStyle === 'nature' ? 'nature' : 'acs') }
+        { preset: svgPreset, pageSize, fontScale, renderMolecule: (molecule) => toSvg(withAtomNotes(molecule), journalStyle()) }
       );
       if (!api || !result?.filePath) {
         // The browser has no print dialog for this; write the vector PDF here.

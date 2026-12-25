@@ -61,6 +61,6 @@ Node.js 24+、Rust、`wasm32-unknown-unknown` target、`wasm-pack`が必要で�
 [`packages/chematic-contract`](packages/chematic-contract/README.md)と
 [`packages/chematic-web`](packages/chematic-web/README.md)にあります。
 
-`v2.26.0`は`chematic` v1.3.14 以降の main（2cdc7366）を使用します。
+`v2.28.0`は`chematic` v1.3.14 以降の main（2cdc7366）を使用します。
 MITライセンスです。開発方針は[Contributing](CONTRIBUTING.md)、脆弱性報告は
 [Security](SECURITY.md)を参照してください。
