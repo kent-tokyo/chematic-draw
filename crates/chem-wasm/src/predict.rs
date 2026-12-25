@@ -120,28 +120,12 @@ pub fn nmr_estimate(mol_json: &JsValue) -> Result<JsValue, JsValue> {
     })
 }
 
-/// SMILES for an English systematic name, or an empty string when the engine
-/// does not read it. It never guesses.
-#[wasm_bindgen]
-pub fn english_name_to_smiles(name: &str) -> String {
-    chematic::chem::name_to_mol(name)
-        .map(|molecule| chematic::smiles::canonical_smiles(&molecule))
-        .unwrap_or_default()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn reads_a_systematic_name_and_estimates_benzene() {
-        assert_eq!(english_name_to_smiles("ethyl acetate"), "CC(=O)OCC");
-        let picoline = chematic::smiles::parse("Cc1ccccn1").unwrap();
-        assert_eq!(
-            english_name_to_smiles("2-methylpyridine"),
-            chematic::smiles::canonical_smiles(&picoline)
-        );
-        assert_eq!(english_name_to_smiles("not a compound"), "");
+    fn estimates_benzene() {
         let benzene = chematic::smiles::parse("c1ccccc1").unwrap();
         let carbon = spectrum(predict_nmr_shifts(&benzene, NmrNucleus::Carbon13).unwrap());
         assert_eq!(carbon.signals.len(), 1);

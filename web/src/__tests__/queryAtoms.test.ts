@@ -52,6 +52,9 @@ it('keeps a hydrogen bond apart from the covalent bonds', () => {
   expect(serializeCdxmlForPath(single, 'a.cdxml', session)).toContain('Order="1"');
 });
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- the generated nodejs build is CommonJS
+const names = require('../renderer/wasm/names-node');
+
 it('reads heterocycle names, and refuses one that fits several tautomers', () => {
   const canonical = (smiles: string) => wasm.to_canonical_smiles(wasm.parse_any(smiles));
   for (const [name, smiles] of [
@@ -62,7 +65,7 @@ it('reads heterocycle names, and refuses one that fits several tautomers', () =>
     ['pyridine-3-carboxylic acid', 'OC(=O)c1cccnc1'],
     ['2,4-dichloropyrimidine', 'Clc1ccnc(Cl)n1'],
   ]) {
-    const read = wasm.english_name_to_smiles(name);
+    const read = names.english_name_to_smiles(name);
     expect({ name, smiles: read && canonical(read) }).toEqual({ name, smiles: canonical(smiles) });
   }
 });

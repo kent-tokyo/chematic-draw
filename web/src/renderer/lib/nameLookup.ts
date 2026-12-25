@@ -5,7 +5,6 @@
  */
 // The glue code is small; the table inside the .wasm is only fetched on use.
 import initNames, * as names from '../../wasm/names/names_wasm';
-import { runAnalysisInWorker } from './analysisWorkerClient';
 
 let ready: Promise<unknown> | null = null;
 
@@ -18,18 +17,23 @@ export function preferSingleCompounds(smiles: string[]): string[] {
   return single.length > 0 ? single : smiles;
 }
 
-export async function offlineStructures(name: string): Promise<string[]> {
+async function loadNames(): Promise<void> {
   ready ??= initNames().catch((error: unknown) => {
     ready = null;
     throw error;
   });
   await ready;
+}
+
+export async function offlineStructures(name: string): Promise<string[]> {
+  await loadNames();
   return preferSingleCompounds(JSON.parse(names.lookup_name(name)) as string[]);
 }
 
-/** Systematic English names, read offline by the engine; it never guesses. */
+/** English names read offline by their naming rules; it never guesses. */
 export async function englishStructures(name: string): Promise<string[]> {
-  const smiles = await runAnalysisInWorker('english-name', undefined, undefined, undefined, name) as string;
+  await loadNames();
+  const smiles = names.english_name_to_smiles(name);
   return smiles ? [smiles] : [];
 }
 

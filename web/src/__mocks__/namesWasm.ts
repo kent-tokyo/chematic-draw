@@ -4,3 +4,9 @@ export default async function init(): Promise<void> {}
 export function lookup_name(): string {
   return '[]';
 }
+export function english_name_to_smiles(): string {
+  return '';
+}
+export function smiles_to_name(): string {
+  return '';
+}

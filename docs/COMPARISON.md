@@ -53,10 +53,15 @@ reference (v2.19.0).
 | Formula | 2 |
 | Molecular weight (by more than 0.5) | 1 |
 
-Offline structure-to-name covers 1,361 of the 4,000 (309 before 2.21.0); the
-rest get no name. Reading the 1,361 names back with OPSIN 2.10.0, none gives a
-different skeleton. 357 omit stereodescriptors the structure has, and the panel
-says so.
+Offline structure-to-name covers 1,434 of the 4,000; the rest get no name.
+Reading the 1,434 names back with OPSIN 2.10.0, none gives a different skeleton
+and 1,169 give the same stereochemistry too. The other 265 state none or not all
+of it, and the panel says so where the name has no descriptor.
+
+Name-to-structure reads 612 of 635 systematic names in the SAMPL set (552
+before 2.22.0), and 883 of 1,068 names in the Delaney solubility set (796
+before). Those figures count any answer from the offline tables or the naming
+rules.
 
 ## Evaluate a real workflow
 

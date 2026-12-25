@@ -100,6 +100,7 @@ pub(super) fn dto_to_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule,
         chematic::perception::apply_stereo_from_2d(&mut molecule, &coords);
         chematic::perception::apply_local_parity_from_wedges(&mut molecule, &coords);
         drop_wide_end_parity(&mut molecule);
+        drop_parity_with_twin_ligands(&mut molecule);
     }
     for (idx, order) in marked {
         molecule.set_bond_order(idx, order);
@@ -127,6 +128,39 @@ fn drop_wide_end_parity(molecule: &mut chematic::core::Molecule) {
         })
         .collect();
     for atom in invented {
+        molecule.set_chirality(atom, Chirality::None);
+    }
+}
+
+/// An atom carrying two identical end atoms (two methyls, say) is not a
+/// stereocentre, however a wedge on it is drawn.
+fn drop_parity_with_twin_ligands(molecule: &mut chematic::core::Molecule) {
+    use chematic::core::{BondOrder, Chirality};
+    let twins: Vec<_> = molecule
+        .atoms()
+        .filter(|(_, atom)| atom.chirality != Chirality::None)
+        .filter(|&(centre, _)| {
+            let mut ends = Vec::new();
+            for (neighbour, bond) in molecule.neighbors(centre) {
+                let atom = molecule.atom(neighbour);
+                if atom.wildcard || molecule.neighbors(neighbour).count() != 1 {
+                    continue;
+                }
+                let order = match molecule.bond(bond).order {
+                    BondOrder::Up | BondOrder::Down => BondOrder::Single,
+                    other => other,
+                };
+                let end = (atom.element, atom.isotope, atom.charge, atom.hydrogen_count, order);
+                if ends.contains(&end) {
+                    return true;
+                }
+                ends.push(end);
+            }
+            false
+        })
+        .map(|(centre, _)| centre)
+        .collect();
+    for atom in twins {
         molecule.set_chirality(atom, Chirality::None);
     }
 }
@@ -416,4 +450,24 @@ pub(crate) fn parse_wildcard_label(text: &str) -> Option<chematic::core::Wildcar
         .and_then(|digits| digits.parse::<u16>().ok())
         .and_then(RGroupLabel::numbered)
         .map(WildcardLabel::RGroup)
+}
+
+#[cfg(test)]
+mod twin_ligand_tests {
+    use super::drop_parity_with_twin_ligands;
+    use chematic::core::Chirality;
+
+    fn parities(smiles: &str) -> usize {
+        let mut molecule = chematic::smiles::parse(smiles).unwrap();
+        drop_parity_with_twin_ligands(&mut molecule);
+        molecule.atoms().filter(|(_, a)| a.chirality != Chirality::None).count()
+    }
+
+    #[test]
+    fn only_distinct_end_atoms_keep_a_centre() {
+        assert_eq!(parities("[Ti@@](C)(C)(OC(C)C)OC(C)C"), 0);
+        assert_eq!(parities("C[C@H](N)O"), 1);
+        // Isotopes tell the two methyls apart.
+        assert_eq!(parities("C[C@H]([13CH3])O"), 1);
+    }
 }
