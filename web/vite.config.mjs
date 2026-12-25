@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import wasm from 'vite-plugin-wasm';
 import topLevelAwait from 'vite-plugin-top-level-await';
-import { resolve } from 'node:path';
+import { dirname, relative, resolve, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -29,10 +29,28 @@ function offlinePlugin() {
   };
 }
 
+/** Let the browser fetch the chemistry WASM while the app's script is still loading. */
+function preloadWasmPlugin() {
+  return {
+    name: 'chematic-preload-wasm',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle, filename }) {
+        const file = Object.keys(bundle).find((name) => /(?:^|\/)chem_wasm_bg-[^/]*\.wasm$/.test(name));
+        if (!file) return [];
+        const prefix = relative(dirname(filename), resolve(webDir, '..')).split(sep).join('/');
+        const href = `${prefix || '.'}/${file}`;
+        return [{ tag: 'link', attrs: { rel: 'preload', as: 'fetch', type: 'application/wasm', crossorigin: true, href }, injectTo: 'head' }];
+      },
+    },
+  };
+}
+
 export default defineConfig({
   root: resolve(webDir, '..'),
   base: './',
-  plugins: [topLevelAwait(), wasm(), offlinePlugin()],
+  plugins: [topLevelAwait(), wasm(), preloadWasmPlugin(), offlinePlugin()],
   resolve: {
     alias: [
       { find: /^zustand$/, replacement: resolve(webDir, 'node_modules/zustand/esm/index.mjs') },
