@@ -58,6 +58,7 @@ function cdxmlMoleculeKey(molecule: MoleculeDto): string {
     atoms: molecule.atoms.map((atom) => [atom.id, atom.x, atom.y, atom.display_label, atom.wildcard_label]),
     drawing: molecule.drawing,
     sru: molecule.sru,
+    sgroups: molecule.sgroups,
   });
 }
 
@@ -228,7 +229,7 @@ function patchRichCdxml(molecule: MoleculeDto, session: RichCdxmlSession): strin
   if (bondElements.size !== original.bonds.length || original.bonds.some((bond) => !bondElements.has(sourceBondKey(bond)))) return null;
 
   // Brackets are not patched into the source document.
-  if (JSON.stringify(molecule.sru) !== JSON.stringify(original.sru)) return null;
+  if (JSON.stringify([molecule.sru, molecule.sgroups]) !== JSON.stringify([original.sru, original.sgroups])) return null;
 
   let nextId = elements.reduce((max, element) => Math.max(max, Number(xmlAttr(openTag(element), 'id')) || 0), 0) + 1;
   const originalAtoms = new Map(original.atoms.map((atom) => [atom.id, atom]));
