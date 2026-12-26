@@ -4,9 +4,15 @@ export * from './history';
 export { adjustEditedHydrogens, IMPLICIT_HYDROGEN_ELEMENTS } from './editedHydrogens';
 export interface MoleculeAtom { id: number; element: string; x: number; y: number; charge: number; atom_map: number; isotope?: number; hydrogen_count?: number; radical?: number; wildcard?: boolean; wildcard_label?: string | null; display_label?: string | null; selected?: boolean;
   /** KET data the editor does not interpret (stereo label, query properties), and the KET molecule the atom came from. */
-  ket?: Record<string, unknown>; ket_node?: number; }
+  ket?: Record<string, unknown>; ket_node?: number;
+  /** Highlight colour, `#rrggbb`. */
+  color?: string; }
 export const BOND_STEREO = { None: 0, WedgeUp: 1, WedgeDown: 2 } as const;
 export interface MoleculeBond { id: number; from: number; to: number; order: number; stereo: number; either?: boolean; selected?: boolean;
+  /** Highlight colour, `#rrggbb`. */
+  color?: string;
+  /** How a single bond is drawn; `dative` points from `from` to `to`. */
+  style?: 'bold' | 'dashed' | 'wavy' | 'dative';
   /** KET bond type or data the editor does not interpret. */
   ket?: Record<string, unknown>; }
 export interface DrawingText { id: string; x: number; y: number; text: string; selected?: boolean;

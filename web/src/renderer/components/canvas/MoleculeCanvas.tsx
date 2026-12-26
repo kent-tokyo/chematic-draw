@@ -1,6 +1,7 @@
 import { CanvasGuides } from './CanvasGuides';
 import { useFormulaSummary } from '../../hooks/useFormulaSummary';
 import { useAtomNotes } from '../../hooks/useAtomNotes';
+import { useStructureProblems } from '../../hooks/useStructureProblems';
 import { useCanvasResize } from '../../hooks/useCanvasResize';
 import { useTemplateDrop } from '../../hooks/useTemplateDrop';
 import { useEditPageObject } from '../../hooks/useEditPageObject';
@@ -83,6 +84,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
   const bondCount = displayMolecule.bonds.length;
   const visibleFormulaSummary = useFormulaSummary(displayMolecule);
   const notes = useAtomNotes(displayMolecule);
+  const problemAtoms = useStructureProblems(displayMolecule);
 
   const canvasLabel =
     scheme?.viewMode === 'scheme' && scheme.steps.length > 0
@@ -150,6 +152,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
         bondDragPos,
       });
       renderer.drawNotes(notes, canvasState, theme);
+      renderer.drawProblems(renderMol, problemAtoms, canvasState, theme);
 
       // Draw step indicator if in scheme
       if (scheme && scheme.steps.length > 0) {
@@ -171,7 +174,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
         hoverArrowId,
       });
     }
-  }, [notes, displayMolecule, molecule, theme, offset, zoom, hoverAtomId, hoverBondId, selectedAtomIds, selectedBondIds, bondDragPos, bondDragFrom, activeSidebarPanel, mechanismArrows, selectedArrowId, hoverArrowId, scheme, schemeLayout, selectedStepIndex, hoveredStepIndex, canvasSize]);
+  }, [notes, problemAtoms, displayMolecule, molecule, theme, offset, zoom, hoverAtomId, hoverBondId, selectedAtomIds, selectedBondIds, bondDragPos, bondDragFrom, activeSidebarPanel, mechanismArrows, selectedArrowId, hoverArrowId, scheme, schemeLayout, selectedStepIndex, hoveredStepIndex, canvasSize]);
 
   // Handle zoom
   const handleWheel = (e: React.WheelEvent) => {

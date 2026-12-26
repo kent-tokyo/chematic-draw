@@ -1,6 +1,7 @@
 import * as wasmModule from '../../../../web/src/wasm/pkg';
 import { addMolSru, withMolSru } from '../lib/sru';
 import { withCdxmlSru } from '../lib/cdxmlDrawing';
+import { withCdxmlAppearance } from '../lib/appearance';
 import { MoleculeDto, PropertiesDto } from '../store/types';
 import { withSdfFields } from '../lib/sdfData';
 import type { Structure3d } from '../lib/view3d';
@@ -80,7 +81,7 @@ export function ensureWasmReady(): Promise<void> {
 export function parseMolecule(text: string): MoleculeDto {
   const result = wasmModule.parse_any(text);
   if (!result) throw new Error('Failed to parse molecule');
-  return text.includes('<CDXML') ? withCdxmlSru(text, result as MoleculeDto) : withMolSru(text, result as MoleculeDto);
+  return text.includes('<CDXML') ? withCdxmlAppearance(text, withCdxmlSru(text, result as MoleculeDto)) : withMolSru(text, result as MoleculeDto);
 }
 
 export interface SemanticValidationResult {
@@ -194,12 +195,15 @@ export function keepDocumentFields(source: MoleculeDto, result: MoleculeDto): Mo
     ...result,
     ...(sameAtoms && {
       atoms: result.atoms.map((atom, i) => {
-        const { ket, ket_node } = source.atoms[i];
-        return { ...atom, ...(ket && { ket }), ...(ket_node !== undefined && { ket_node }) };
+        const { ket, ket_node, color } = source.atoms[i];
+        return { ...atom, ...(ket && { ket }), ...(ket_node !== undefined && { ket_node }), ...(color && { color }) };
       }),
     }),
     ...(sameBonds && {
-      bonds: result.bonds.map((bond, i) => (source.bonds[i].ket ? { ...bond, ket: source.bonds[i].ket } : bond)),
+      bonds: result.bonds.map((bond, i) => {
+        const { ket, color, style } = source.bonds[i];
+        return { ...bond, ...(ket && { ket }), ...(color && { color }), ...(style && { style }) };
+      }),
     }),
     ...(sameAtoms && source.ket && {
       ket: { ...source.ket, sgroups: source.ket.sgroups.map((sgroup) => ({ ...sgroup, atoms: sgroup.atoms.map((id) => ids.get(id) ?? -1) })) },

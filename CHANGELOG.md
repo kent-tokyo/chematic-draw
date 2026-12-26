@@ -3,6 +3,18 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 3.2.0 — 2026-12-26
+
+### Added
+
+- Mistakes are marked on the canvas while drawing: an impossible valence, atoms drawn on top of each other, and a wedge that says nothing. On 4,990 NCI molecules opened from SMILES, 30 (0.6%) are marked, all for overlapping atoms in the generated layout. Turn it off in Settings.
+- Atoms and bonds take a highlight colour, and single bonds a line style: bold, dashed, wavy or dative. Both show in figures and are read from and written to CDXML.
+
+### Fixed
+
+- A dashed bond in a ChemDraw file opens as a dashed line, not as a hashed wedge.
+- PDF figures keep hydrogen bonds dashed.
+
 ## 3.1.0 — 2026-12-26
 
 ### Added

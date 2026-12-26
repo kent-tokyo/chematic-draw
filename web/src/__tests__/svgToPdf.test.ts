@@ -36,6 +36,11 @@ describe('svgToPdf', () => {
     expect(pdf).toMatch(/ h\nf\nQ/); // polygon
   });
 
+  it('keeps dashed lines dashed', () => {
+    const pdf = String.fromCharCode(...svgToPdf('<svg width="10" height="10"><line x1="0" y1="0" x2="8" y2="8" stroke="black" stroke-dasharray="4 3"/></svg>'));
+    expect(pdf).toContain('[3 2.25] 0 d');
+  });
+
   it('has a cross-reference table whose offsets point at each object', () => {
     const xrefAt = Number(/startxref\n(\d+)/.exec(pdf)![1]);
     expect(pdf.slice(xrefAt, xrefAt + 4)).toBe('xref');

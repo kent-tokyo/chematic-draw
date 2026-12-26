@@ -40,6 +40,8 @@ interface UIStoreState extends UIState {
   pngTransparent: boolean;
   /** Saved PNG, SVG and PDF figures carry the drawing, so it can be edited again. */
   embedDrawing: boolean;
+  /** Mistakes (valence, overlapping atoms, wedges) are circled on the canvas. */
+  showProblems: boolean;
   /** Drawing settings of SVG, PNG and PDF exports. */
   figureStyle: FigureStyle;
   /** Atom numbers on the canvas and in exported figures. */
@@ -84,6 +86,7 @@ interface UIStoreState extends UIState {
   setPngDpi: (dpi: PngDpi) => void;
   setPngTransparent: (transparent: boolean) => void;
   setEmbedDrawing: (embed: boolean) => void;
+  setShowProblems: (show: boolean) => void;
   setFigureStyle: (style: FigureStyle) => void;
   setAtomNumbers: (shown: boolean) => void;
   setStereoLabels: (shown: boolean) => void;
@@ -170,6 +173,7 @@ export const useUIStore = create<UIStoreState>((set) => ({
   pngDpi: loadPngDpi(),
   pngTransparent: loadPngTransparent(),
   embedDrawing: loadFlag('chematic-draw/no-embed-drawing') === false,
+  showProblems: loadFlag('chematic-draw/hide-problems') === false,
   figureStyle: loadFigureStyle(),
   atomNumbers: loadFlag('chematic-draw/atom-numbers'),
   stereoLabels: loadFlag('chematic-draw/stereo-labels'),
@@ -185,6 +189,11 @@ export const useUIStore = create<UIStoreState>((set) => ({
   setEmbedDrawing: (embedDrawing) => {
     saveFlag('chematic-draw/no-embed-drawing', !embedDrawing);
     set({ embedDrawing });
+  },
+
+  setShowProblems: (showProblems) => {
+    saveFlag('chematic-draw/hide-problems', !showProblems);
+    set({ showProblems });
   },
 
   setFigureStyle: (figureStyle) => {

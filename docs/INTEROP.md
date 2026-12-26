@@ -27,6 +27,10 @@ The browser's CML writer keeps tetrahedral and double-bond stereo and atom map
 numbers. A molecule with wildcard atoms is written without them: CML turns
 wildcards into carbon, and the export is confirmed first.
 
+Highlight colours and bold, dashed, wavy and dative bonds are read from and
+written to CDXML, and kept in session bundles. Other formats drop them, and the
+export is confirmed first.
+
 Browser CDXML import flattens the molecular fragments into the editor. It
 keeps page text, arrows and square-bracket pairs, which CDXML export writes
 back. Text styling, other graphics and page settings are not kept, and the

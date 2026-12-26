@@ -127,7 +127,7 @@ export class CanvasRenderer {
 
       if (isSelected) this.ctx.strokeStyle = colors.selected;
       else if (isHover) this.ctx.strokeStyle = colors.accent;
-      else this.ctx.strokeStyle = colors.bond;
+      else this.ctx.strokeStyle = bond.color ?? colors.bond;
 
       this.drawBond(from, to, marks.has(bond.id) ? { ...bond, stereo: 0 } : bond, state);
     }
@@ -161,6 +161,22 @@ export class CanvasRenderer {
 
     this.drawRepeatUnits(molecule, state, options.theme);
     this.drawDocumentGraphics(molecule, state, options.theme);
+  }
+
+  /** A dashed red circle round each atom with a mistake. */
+  drawProblems(molecule: MoleculeDto, atomIds: ReadonlySet<number>, state: Pick<CanvasState, 'offset' | 'zoom'>, theme: 'dark' | 'light') {
+    if (atomIds.size === 0) return;
+    this.ctx.save();
+    this.ctx.strokeStyle = theme === 'dark' ? '#ff6b6b' : '#d32f2f';
+    this.ctx.lineWidth = 1.5;
+    this.ctx.setLineDash([4, 3]);
+    for (const atom of molecule.atoms) {
+      if (!atomIds.has(atom.id)) continue;
+      this.ctx.beginPath();
+      this.ctx.arc(atom.x * state.zoom + state.offset.x, atom.y * state.zoom + state.offset.y, Math.max(8, 13 * state.zoom), 0, Math.PI * 2);
+      this.ctx.stroke();
+    }
+    this.ctx.restore();
   }
 
   drawNotes(notes: AtomNote[], state: Pick<CanvasState, 'offset' | 'zoom'>, theme: 'dark' | 'light') {
@@ -265,6 +281,8 @@ export class CanvasRenderer {
         this.drawWedgeUp(x1, y1, x2, y2, zoom);
       } else if (stereo === 2) {
         this.drawWedgeDown(x1, y1, x2, y2, zoom);
+      } else if (bond.style) {
+        this.drawStyledBond(x1, y1, x2, y2, zoom, bond.style);
       } else {
         this.ctx.beginPath();
         this.ctx.moveTo(x1, y1);
@@ -290,6 +308,40 @@ export class CanvasRenderer {
       // Aromatic
       this.drawAromaticBond(x1, y1, x2, y2, zoom);
     }
+  }
+
+  private drawStyledBond(x1: number, y1: number, x2: number, y2: number, zoom: number, style: NonNullable<BondDto['style']>) {
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    const [ux, uy] = [(x2 - x1) / length, (y2 - y1) / length];
+    this.ctx.save();
+    this.ctx.beginPath();
+    if (style === 'bold') this.ctx.lineWidth *= 3;
+    if (style === 'dashed') this.ctx.setLineDash([5 * zoom, 4 * zoom]);
+    this.ctx.moveTo(x1, y1);
+    if (style === 'wavy') {
+      // Half waves of about a third of a bond's width each, to alternate sides.
+      const count = Math.max(4, Math.round(length / (6 * zoom)));
+      for (let i = 1; i <= count; i++) {
+        const middle = (i - 0.5) / count;
+        const side = (i % 2 ? 1 : -1) * 4 * zoom;
+        this.ctx.quadraticCurveTo(x1 + (x2 - x1) * middle - uy * side, y1 + (y2 - y1) * middle + ux * side, x1 + (x2 - x1) * (i / count), y1 + (y2 - y1) * (i / count));
+      }
+    } else {
+      this.ctx.lineTo(x2, y2);
+    }
+    this.ctx.stroke();
+    if (style === 'dative') {
+      // The head stops short of the atom the pair is given to, clear of its label.
+      const [tx, ty] = [x2 - ux * 8 * zoom, y2 - uy * 8 * zoom];
+      this.ctx.fillStyle = this.ctx.strokeStyle;
+      this.ctx.beginPath();
+      this.ctx.moveTo(tx, ty);
+      this.ctx.lineTo(tx - ux * 9 * zoom - uy * 4.5 * zoom, ty - uy * 9 * zoom + ux * 4.5 * zoom);
+      this.ctx.lineTo(tx - ux * 9 * zoom + uy * 4.5 * zoom, ty - uy * 9 * zoom - ux * 4.5 * zoom);
+      this.ctx.closePath();
+      this.ctx.fill();
+    }
+    this.ctx.restore();
   }
 
   private drawWedgeUp(x1: number, y1: number, x2: number, y2: number, zoom = 1) {
@@ -443,13 +495,13 @@ export class CanvasRenderer {
         this.ctx.fillStyle = colors.bg;
         this.ctx.fillRect(x - halfW, y - halfH, halfW * 2, halfH * 2);
       }
-      this.ctx.fillStyle = ELEMENT_LABEL_COLORS[options.theme][atom.element] ?? colors.atomLabel;
+      this.ctx.fillStyle = atom.color ?? ELEMENT_LABEL_COLORS[options.theme][atom.element] ?? colors.atomLabel;
       this.ctx.textAlign = 'center';
       this.ctx.textBaseline = 'middle';
       this.ctx.fillText(label, x, y);
     }
 
-    const markerColor = ELEMENT_LABEL_COLORS[options.theme][atom.element] ?? colors.atomLabel;
+    const markerColor = atom.color ?? ELEMENT_LABEL_COLORS[options.theme][atom.element] ?? colors.atomLabel;
     const corner = Math.max(halfW, ATOM_RADIUS * zoom * 0.6);
     // Draw charge if present
     if (atom.charge !== 0) {

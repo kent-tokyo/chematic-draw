@@ -3,6 +3,7 @@ import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_prope
 import initNames, { smiles_to_name } from '../../wasm/names/names_wasm';
 import { MoleculeDto } from '../store/types';
 import { parseCdxmlDrawing, withCdxmlSru } from '../lib/cdxmlDrawing';
+import { withCdxmlAppearance } from '../lib/appearance';
 import { parseSdfFields, withSdfFields } from '../lib/sdfData';
 import { createSdfBatch, type SdfTarget } from '../lib/sdfBatch';
 import { parseSessionBundle, serializeSessionBundle } from '../lib/sessionBundle';
@@ -69,7 +70,7 @@ self.onmessage = (event: MessageEvent<AnalysisTask>) => {
           if (value && text?.includes('<CDXML')) (value as MoleculeDto).drawing = parseCdxmlDrawing(text);
           const fields = parseSdfFields(text ?? '');
           if (value && fields.length > 0) (value as MoleculeDto).sdf_fields = fields;
-          if (value) value = text?.includes('<CDXML') ? withCdxmlSru(text, value as MoleculeDto) : withMolSru(text ?? '', value as MoleculeDto);
+          if (value) value = text?.includes('<CDXML') ? withCdxmlAppearance(text, withCdxmlSru(text, value as MoleculeDto)) : withMolSru(text ?? '', value as MoleculeDto);
         } else {
           if (!molecule) throw new Error('Molecule is required for this analysis operation');
           switch (operation) {

@@ -20,6 +20,8 @@ export function SettingsModal() {
   const pngDpi = useUIStore((s) => s.pngDpi);
   const setPngDpi = useUIStore((s) => s.setPngDpi);
   const pngTransparent = useUIStore((s) => s.pngTransparent);
+  const showProblems = useUIStore((s) => s.showProblems);
+  const setShowProblems = useUIStore((s) => s.setShowProblems);
   const embedDrawing = useUIStore((s) => s.embedDrawing);
   const setEmbedDrawing = useUIStore((s) => s.setEmbedDrawing);
   const setPngTransparent = useUIStore((s) => s.setPngTransparent);
@@ -99,6 +101,10 @@ export function SettingsModal() {
         <label style={{ fontSize: '13px' }}>
           <input type="checkbox" data-testid="show-stereo-labels" checked={stereoLabels} onChange={(event) => setStereoLabels(event.target.checked)} />{' '}
           {language === 'ja' ? 'R/S・E/Z を表示' : language === 'zh' ? '显示 R/S 和 E/Z' : 'Show R/S and E/Z labels'}
+        </label>
+        <label style={{ fontSize: '13px' }}>
+          <input type="checkbox" data-testid="show-problems" checked={showProblems} onChange={(event) => setShowProblems(event.target.checked)} />{' '}
+          {language === 'ja' ? '描画の誤り（原子価・重なり・くさび）を表示' : language === 'zh' ? '标出绘图错误（价态、重叠、楔形键）' : 'Mark drawing mistakes (valence, overlap, wedges)'}
         </label>
         <label style={{ fontSize: '13px' }}>
           <input type="checkbox" data-testid="show-atom-numbers" checked={atomNumbers} onChange={(event) => setAtomNumbers(event.target.checked)} />{' '}
