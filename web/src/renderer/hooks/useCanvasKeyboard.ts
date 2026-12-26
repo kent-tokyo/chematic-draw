@@ -1,5 +1,6 @@
-import { selectedPoints } from '../lib/pageObjects';
+import { mapSelected, selectedPoints } from '../lib/pageObjects';
 import { useCallback, useMemo, useState } from 'react';
+import { addAtom, addBond, nextAtomId } from '../../../../packages/chematic-contract/src/index';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useCanvasStore } from '../store/canvasStore';
 import { useUIStore } from '../store/uiStore';
@@ -17,12 +18,8 @@ const ELEMENT_NAMES: Record<string, string> = {
 export function useCanvasKeyboard() {
   const molecule = useMoleculeStore((s) => s.molecule);
   const setStatus = useUIStore((s) => s.setStatus);
-  const addAtom = useMoleculeStore((s) => s.addAtom);
-  const setMolecule = useMoleculeStore((s) => s.setMolecule);
-  const addBond = useMoleculeStore((s) => s.addBond);
   const selectAtom = useMoleculeStore((s) => s.selectAtom);
-  const translateSelectedAtoms = useMoleculeStore((s) => s.translateSelectedAtoms);
-  const pushUndo = useMoleculeStore((s) => s.pushUndo);
+  const edit = useMoleculeStore((s) => s.edit);
   const setSelectedAtomIdForInspector = useUIStore((s) => s.setSelectedAtomIdForInspector);
   const setSelectedBondIdForInspector = useUIStore((s) => s.setSelectedBondIdForInspector);
 
@@ -109,8 +106,7 @@ export function useCanvasKeyboard() {
             if (alreadyBonded) {
               setStatus('These atoms are already bonded.');
             } else {
-              pushUndo();
-              addBond(bondFromAtomId, candidateAtomId as number, Number(e.key), 0);
+              edit((current) => addBond(current, { from: bondFromAtomId, to: toAtom.id, order: Number(e.key) }));
               setStatus(`Bonded to ${ELEMENT_NAMES[toAtom.element] ?? toAtom.element}.`);
             }
           } else {
@@ -129,8 +125,7 @@ export function useCanvasKeyboard() {
         const distance = e.shiftKey ? 10 : 1;
         const dx = e.key === 'ArrowRight' ? distance : e.key === 'ArrowLeft' ? -distance : 0;
         const dy = e.key === 'ArrowDown' ? distance : e.key === 'ArrowUp' ? -distance : 0;
-        pushUndo();
-        translateSelectedAtoms(dx, dy);
+        edit((current) => mapSelected(current, (point) => ({ x: point.x + dx, y: point.y + dy })));
         setStatus(`Moved the selection ${distance} unit${distance === 1 ? '' : 's'}.`);
         return;
       }
@@ -175,16 +170,16 @@ export function useCanvasKeyboard() {
         if (element) {
           e.preventDefault();
           e.stopPropagation();
-          pushUndo();
           if (selectedId !== null) {
             const added = sproutBond(molecule, selectedId, { order: 1, stereo: 0 }, element);
-            setMolecule(added.molecule);
+            edit(() => added.molecule);
             selectAtom(added.atomId, false);
             setSelectedAtomIdForInspector(added.atomId);
             setSelectedBondIdForInspector(null);
             setStatus(`Added ${ELEMENT_NAMES[element]}, bonded to 1 atom.`);
           } else {
-            const newId = addAtom(element, 0, 0);
+            const newId = nextAtomId(molecule);
+            edit((current) => addAtom(current, { id: newId, element, x: 0, y: 0 }));
             selectAtom(newId, false);
             setSelectedAtomIdForInspector(newId);
             setSelectedBondIdForInspector(null);
@@ -193,7 +188,7 @@ export function useCanvasKeyboard() {
         }
       }
     },
-    [molecule, sortedAtomIds, bondFromAtomId, candidateAtomId, translateSelectedAtoms, selectAtom, setSelectedAtomIdForInspector, setSelectedBondIdForInspector, addAtom, addBond, setMolecule, pushUndo, setStatus, describeAtom]
+    [molecule, sortedAtomIds, bondFromAtomId, candidateAtomId, edit, selectAtom, setSelectedAtomIdForInspector, setSelectedBondIdForInspector, setStatus, describeAtom]
   );
 
   return { onKeyDown, onFocus };

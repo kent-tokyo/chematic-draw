@@ -70,13 +70,13 @@ export function App() {
   const fitView = useCanvasStore((s) => s.fitView);
   const zoom = useCanvasStore((s) => s.zoom);
   const molecule = useMoleculeStore((s) => s.molecule);
+  const edit = useMoleculeStore((s) => s.edit);
   const setMolecule = useMoleculeStore((s) => s.setMolecule);
   const clear = useMoleculeStore((s) => s.clear);
   const undo = useMoleculeStore((s) => s.undo);
   const redo = useMoleculeStore((s) => s.redo);
   const undoCount = useMoleculeStore((s) => s.undoStack.length);
   const redoCount = useMoleculeStore((s) => s.redoStack.length);
-  const pushUndo = useMoleculeStore((s) => s.pushUndo);
   const statusMessage = useUIStore((s) => s.statusMessage);
   const setStatus = useUIStore((s) => s.setStatus);
   const announce = useCallback((english: string, japanese: string) => {
@@ -95,23 +95,21 @@ export function App() {
       setStatus(language === 'ja' ? `${minimum}個以上の原子を選択してください` : `Select at least ${minimum} atoms.`);
       return;
     }
-    pushUndo();
-    const next = kind === 'rotate' ? rotateSelectedAtoms(current)
+    edit(() => (kind === 'rotate' ? rotateSelectedAtoms(current)
       : kind.startsWith('distribute-') ? distributeSelectedAtoms(current, kind.endsWith('horizontal') ? 'horizontal' : 'vertical')
       : kind.startsWith('flip-') ? flipSelectedAtoms(current, kind.endsWith('horizontal') ? 'horizontal' : 'vertical')
-      : alignSelectedAtoms(current, kind === 'horizontal' ? 'horizontal' : 'vertical');
-    setMolecule(next);
+      : alignSelectedAtoms(current, kind === 'horizontal' ? 'horizontal' : 'vertical')));
     setStatus(language === 'ja' ? '選択範囲を配置しました' : 'Arranged selection.');
-  }, [language, pushUndo, setMolecule, setStatus]);
+  }, [edit, language, setStatus]);
   const centerOnLoad = useCallback(() => useCanvasStore.getState().requestCenterOnLoad(), []);
   const { openDocument, handleToolbarOpen, handleToolbarSave, handleToolbarSaveAs, handleBrowserMoleculeLoaded } = useDocumentFileActions({
-    molecule, filePath, richCdxmlSession, setMolecule, setFilePath, setRichCdxmlSession, setStatus, pushUndo, centerOnLoad,
+    molecule, filePath, richCdxmlSession, setMolecule, setFilePath, setRichCdxmlSession, setStatus, edit, centerOnLoad,
   });
   const embedded = isEmbedded();
   const ready = wasmLoaded && initialDocumentLoaded;
   useEffect(() => (embedded && ready ? installEmbedApi(handleBrowserMoleculeLoaded) : undefined), [embedded, ready, handleBrowserMoleculeLoaded]);
   const { handleBatchProcess, handleRetryBatch } = useBatchProcessing({
-    molecule, setMolecule, pushUndo, setStatus, addBatchResult, hideBatchModal: () => hideModal('batch'),
+    molecule, edit, setStatus, addBatchResult, hideBatchModal: () => hideModal('batch'),
   });
   const { exportSvg, exportPng, exportPdf, exportMol, exportSmiles, exportSession } = useDocumentExportActions({
     molecule, filePath, setStatus, onExportCancelled: () => announce('Export cancelled', '書き出しをキャンセルしました'),
@@ -178,8 +176,7 @@ export function App() {
 
   const handleCleanStructure = () => {
     if (molecule.atoms.length === 0) return;
-    pushUndo();
-    setMolecule(wasmBridge.cleanLayout(molecule));
+    edit(wasmBridge.cleanLayout);
     announce('Cleaned structure layout.', '構造を整形しました');
   };
 

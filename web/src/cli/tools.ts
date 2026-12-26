@@ -4,7 +4,8 @@ import * as rules from '../wasm/names/names_wasm';
 import * as cjk from '../wasm/names-cjk/names_cjk';
 import * as english from '../wasm/names-en/names_en';
 import { preferSingleCompounds } from '../renderer/lib/preferSingle';
-import { splitRecords } from './convert';
+import { applyDocumentEdits } from '../renderer/lib/documentEdits';
+import { parseStructure, splitRecords, write, type Format } from './convert';
 
 export interface Report {
   output: string;
@@ -27,7 +28,7 @@ export function validate(text: string, inputName?: string): Report {
   const results = records(text, inputName).map((record, index) => {
     const at = { record: index + 1, name: record.name };
     try {
-      return { ...at, ...wasmBridge.validateMolecule(wasmBridge.parseMolecule(record.text)) };
+      return { ...at, ...wasmBridge.validateMolecule(parseStructure(record.text)) };
     } catch (error) {
       return { ...at, valid: false, errors: [message(error)], warnings: [] as string[] };
     }
@@ -42,7 +43,7 @@ export function nameStructures(text: string, inputName?: string): Report {
     let smiles = '';
     let name = '';
     try {
-      smiles = wasmBridge.toCanonicalSmiles(wasmBridge.parseMolecule(record.text));
+      smiles = wasmBridge.toCanonicalSmiles(parseStructure(record.text));
       name = rules.smiles_to_name(smiles);
     } catch {
       // An unreadable record stays in the list, without a name.
@@ -65,7 +66,7 @@ export function resolveName(name: string): Report {
 
 /** Whether two structures are the same compound, and how alike they are. */
 export function compare(first: string, second: string): Report {
-  const [a, b] = [first, second].map((text) => wasmBridge.parseMolecule(text));
+  const [a, b] = [first, second].map(parseStructure);
   const [inchiA, inchiB] = [a, b].map((molecule) => wasmBridge.toInchi(molecule));
   const same = inchiA === inchiB;
   const mcs = wasmBridge.findMcs(a, b);
@@ -83,7 +84,7 @@ export function search(text: string, pattern: string, inputName?: string): Repor
   const errors: string[] = [];
   records(text, inputName).forEach((record, index) => {
     try {
-      const molecule = wasmBridge.parseMolecule(record.text);
+      const molecule = parseStructure(record.text);
       const atoms = wasmBridge.smarts(molecule, pattern);
       if (atoms.length === 0) return;
       matches.push({ record: index + 1, name: record.name, smiles: wasmBridge.toCanonicalSmiles(molecule), atoms });
@@ -94,6 +95,20 @@ export function search(text: string, pattern: string, inputName?: string): Repor
   // A wrong pattern fails on every record: say so instead of "no match".
   if (matches.length === 0 && errors.length > 0) throw new Error(errors.join('\n'));
   return json({ matches, errors }, matches.length > 0);
+}
+
+/**
+ * Change one structure with the editor's operations. Atom and bond ids are
+ * those of the `json` format. A result with impossible valences is written
+ * and reported, as the editor does.
+ */
+export function editStructure(text: string, edits: unknown, format: Format, style = 'default'): { output: string; problems: string[] } {
+  if (format === 'tsv') throw new Error('Edits write a structure, not a table');
+  const found = records(text);
+  if (found.length > 1) throw new Error(`Edits apply to one structure; the input has ${found.length}`);
+  const molecule = applyDocumentEdits(parseStructure(found[0].text), typeof edits === 'string' ? JSON.parse(edits) : edits, wasmBridge);
+  const { errors, warnings } = wasmBridge.validateMolecule(molecule);
+  return { output: write(molecule, found[0].name, format, style), problems: [...errors, ...warnings] };
 }
 
 const ROUNDTRIP = {
@@ -113,15 +128,15 @@ export function checkRoundtrip(text: string, inputName?: string): Report {
     let molecule;
     let before: string;
     try {
-      molecule = wasmBridge.parseMolecule(record.text);
+      molecule = parseStructure(record.text);
       before = wasmBridge.toInchi(molecule);
     } catch (error) {
       fail('input', message(error));
       return;
     }
-    for (const [format, write] of Object.entries(ROUNDTRIP)) {
+    for (const [format, save] of Object.entries(ROUNDTRIP)) {
       try {
-        const after = wasmBridge.toInchi(wasmBridge.parseMolecule(write(molecule)));
+        const after = wasmBridge.toInchi(wasmBridge.parseMolecule(save(molecule)));
         if (after !== before) fail(format, `InChI changed: ${before} -> ${after}`);
       } catch (error) {
         fail(format, message(error));

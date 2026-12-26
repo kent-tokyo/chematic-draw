@@ -11,8 +11,7 @@ export function StereoisomerPanel() {
   const isJapanese = language === 'ja';
   const isChinese = language === 'zh';
   const molecule = useMoleculeStore((s) => s.molecule);
-  const setMolecule = useMoleculeStore((s) => s.setMolecule);
-  const pushUndo = useMoleculeStore((s) => s.pushUndo);
+  const edit = useMoleculeStore((s) => s.edit);
   const setStatus = useUIStore((s) => s.setStatus);
 
   const [results, setResults] = useState<StereoisomerResult | null>(null);
@@ -45,9 +44,8 @@ export function StereoisomerPanel() {
 
   const handleInvert = (atomId: number) => {
     try {
-      pushUndo();
       const updated = wasmBridge.invertStereocenter(molecule, atomId);
-      setMolecule(updated);
+      edit(() => updated);
       setAssignments(assignCipDescriptors(updated));
       setStatus(isJapanese ? `原子${atomId}の立体配置を反転しました` : isChinese ? `已反转原子 ${atomId} 的立体构型` : `Inverted stereochemistry at atom ${atomId}`);
     } catch (err) {
@@ -128,8 +126,7 @@ export function StereoisomerPanel() {
                 <div style={{ fontSize: '10px', color: textColor }}>{isJapanese ? `異性体${idx + 1}` : isChinese ? `异构体 ${idx + 1}` : `Isomer ${idx + 1}`}</div>
                 <button
                   onClick={() => {
-                    pushUndo();
-                    setMolecule(iso);
+                    edit(() => iso);
                   }}
                   style={{
                     padding: '3px 8px',

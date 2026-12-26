@@ -27,4 +27,4 @@ export const ATOMIC_NUMBERS_BY_ELEMENT: Readonly<Record<string, number>> = Objec
 );
 
 /** Elements whose missing hydrogens the engine and CDXML readers infer from the valence. */
-export const IMPLICIT_HYDROGEN_ELEMENTS: ReadonlySet<string> = new Set(['B', 'C', 'N', 'O', 'F', 'P', 'S', 'Cl', 'Br', 'I']);
+export { IMPLICIT_HYDROGEN_ELEMENTS } from '../../../../packages/chematic-contract/src/index';

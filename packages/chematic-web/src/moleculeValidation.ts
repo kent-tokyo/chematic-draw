@@ -1,7 +1,9 @@
 import { MAX_MOLECULE_ATOMS, MAX_MOLECULE_BONDS, validateMolecule, type Molecule } from '@chematic/contract';
 
 export function cloneMolecule(molecule: Molecule): Molecule {
-  return { atoms: molecule.atoms.map((atom) => ({ ...atom })), bonds: molecule.bonds.map((bond) => ({ ...bond })) };
+  // Text, arrows, repeating units and data items stay with the molecule.
+  const { atoms: _atoms, bonds: _bonds, ...rest } = molecule;
+  return { ...JSON.parse(JSON.stringify(rest)) as Partial<Molecule>, atoms: molecule.atoms.map((atom) => ({ ...atom })), bonds: molecule.bonds.map((bond) => ({ ...bond })) };
 }
 
 /** Validate and detach an embedding-boundary molecule. */

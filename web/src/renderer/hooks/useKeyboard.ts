@@ -2,6 +2,7 @@ import { selectedItems } from '../lib/pageObjects';
 import { useEffect } from 'react';
 import { copySelection, cutSelection, pasteStructure, redoEdit, undoEdit } from '../lib/editorCommands';
 import { useCanvasStore } from '../store/canvasStore';
+import { updateAtom, updateBond } from '../../../../packages/chematic-contract/src/index';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useUIStore } from '../store/uiStore';
 import { Tool } from '../store/types';
@@ -9,25 +10,20 @@ import * as clipboard from '../lib/clipboard';
 import * as wasmBridge from '../wasm/wasmBridge';
 import { isEditableTarget, matchesShortcut } from '../lib/shortcuts';
 import { promptLabel } from '../lib/groups';
-import { HOVER_ELEMENT_KEYS, placeRing, sproutBond } from '../lib/drawing';
+import { HOVER_ELEMENT_KEYS, placeRing, removeSelected, sproutBond } from '../lib/drawing';
 
 export function useKeyboard(openSidebar?: () => void) {
   const setTool = useCanvasStore((s) => s.setTool);
   const setZoom = useCanvasStore((s) => s.setZoom);
   const zoom = useCanvasStore((s) => s.zoom);
-  const pushUndo = useMoleculeStore((s) => s.pushUndo);
-  const removeAtom = useMoleculeStore((s) => s.removeAtom);
-  const removeBond = useMoleculeStore((s) => s.removeBond);
+  const edit = useMoleculeStore((s) => s.edit);
   const selectAll = useMoleculeStore((s) => s.selectAll);
   const deselectAll = useMoleculeStore((s) => s.deselectAll);
-  const getSelectedAtoms = useMoleculeStore((s) => s.getSelectedAtoms);
-  const getSelectedBonds = useMoleculeStore((s) => s.getSelectedBonds);
   const setFocusMode = useUIStore((s) => s.setFocusMode);
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
   const focusMode = useUIStore((s) => s.focusMode);
   const showModal = useUIStore((s) => s.showModal);
   const molecule = useMoleculeStore((s) => s.molecule);
-  const setMolecule = useMoleculeStore((s) => s.setMolecule);
   const setStatus = useUIStore((s) => s.setStatus);
   const shortcutBindings = useUIStore((s) => s.shortcutBindings);
 
@@ -41,25 +37,18 @@ export function useKeyboard(openSidebar?: () => void) {
       if (atom && key === 'Enter') {
         const applied = promptLabel(current, { atomId: atom.id }, wasmBridge.parseMolecule);
         if (!applied) return true;
-        if (applied.molecule) {
-          pushUndo();
-          setMolecule(applied.molecule);
-        }
+        if (applied.molecule) edit(() => applied.molecule!);
         setStatus(applied.message);
       } else if (atom && HOVER_ELEMENT_KEYS[key]) {
-        pushUndo();
-        useMoleculeStore.getState().updateAtom(atom.id, {
+        edit((document) => updateAtom(document, atom.id, {
           element: HOVER_ELEMENT_KEYS[key], wildcard: false, wildcard_label: null, display_label: undefined,
-        });
+        }));
       } else if (atom && order !== null) {
-        pushUndo();
-        setMolecule(sproutBond(current, atom.id, { order, stereo: 0 }).molecule);
+        edit(() => sproutBond(current, atom.id, { order, stereo: 0 }).molecule);
       } else if ((atom || bond) && key === '6') {
-        pushUndo();
-        setMolecule(placeRing(current, atom ? { atomId: atom.id } : { bondId: bond!.id }, { sides: 6, aromatic: false }));
+        edit(() => placeRing(current, atom ? { atomId: atom.id } : { bondId: bond!.id }, { sides: 6, aromatic: false }));
       } else if (bond && order !== null) {
-        pushUndo();
-        useMoleculeStore.getState().updateBond(bond.id, { order, stereo: 0, either: undefined, ket: undefined });
+        edit((document) => updateBond(document, bond.id, { order, stereo: 0, either: undefined, ket: undefined }));
       } else {
         return false;
       }
@@ -96,8 +85,7 @@ export function useKeyboard(openSidebar?: () => void) {
             setStatus('Nothing selected to duplicate');
             return;
           }
-          pushUndo();
-          setMolecule(duplicated);
+          edit(() => duplicated);
           setStatus('Duplicated selected structure');
         }
         return;
@@ -106,9 +94,7 @@ export function useKeyboard(openSidebar?: () => void) {
       // Clean Layout (Ctrl+L / Cmd+L)
       if (shortcut('cleanLayout')) {
         e.preventDefault();
-        pushUndo();
-        const cleaned = wasmBridge.cleanLayout(molecule);
-        setMolecule(cleaned);
+        edit(wasmBridge.cleanLayout);
         setStatus('Layout cleaned');
         return;
       }
@@ -206,16 +192,8 @@ export function useKeyboard(openSidebar?: () => void) {
       // Delete selected
       if (shortcut('delete') || e.key === 'Backspace') {
         e.preventDefault();
-        const selectedAtoms = getSelectedAtoms();
-        const selectedBonds = getSelectedBonds();
-
-        const items = selectedItems(useMoleculeStore.getState().molecule);
-        if (selectedAtoms.length > 0 || selectedBonds.length > 0 || items.length > 0) {
-          pushUndo();
-          useMoleculeStore.getState().removeSelectedDrawing();
-          selectedAtoms.forEach((a) => removeAtom(a.id));
-          selectedBonds.forEach((b) => removeBond(b.id));
-        }
+        const current = useMoleculeStore.getState().molecule;
+        if (clipboard.hasMoleculeSelection(current) || selectedItems(current).length > 0) edit(removeSelected);
         return;
       }
 
@@ -242,19 +220,14 @@ export function useKeyboard(openSidebar?: () => void) {
     setTool,
     setZoom,
     zoom,
-    pushUndo,
-    removeAtom,
-    removeBond,
+    edit,
     selectAll,
     deselectAll,
-    getSelectedAtoms,
-    getSelectedBonds,
     setFocusMode,
     setSidebarOpen, openSidebar,
     focusMode,
     showModal,
     molecule,
-    setMolecule,
     setStatus,
     shortcutBindings,
   ]);

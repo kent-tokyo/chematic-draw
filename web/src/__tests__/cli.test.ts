@@ -46,7 +46,7 @@ describe('command line conversion', () => {
   it('serves the converter over MCP', () => {
     expect(call('initialize', { protocolVersion: '2025-06-18' }).result.serverInfo.name).toBe('chematic-draw');
     expect(call('ping').result).toEqual({});
-    expect(call('tools/list').result.tools).toHaveLength(9);
+    expect(call('tools/list').result.tools).toHaveLength(10);
     expect(call('tools/call', { name: 'convert_structure', arguments: { input: 'OCC', format: 'smi' } }).result.content[0].text).toContain('C(C)O');
     expect(call('tools/call', { name: 'describe_structure', arguments: { input: 'OCC' } }).result.content[0].text).toContain('C2H6O');
     for (const params of [{ name: 'convert_structure', arguments: { input: 'C', format: 'pdf' } }, { name: 'nope', arguments: { input: 'C' } }, { name: 'describe_structure', arguments: {} }, { name: 'describe_structure', arguments: { input: 'C(' } }]) {
@@ -55,6 +55,21 @@ describe('command line conversion', () => {
     expect(call('resources/list').error.code).toBe(-32601);
     expect(handleLine('{"jsonrpc":"2.0","method":"notifications/initialized"}', '1')).toBeNull();
     expect(JSON.parse(handleLine('nonsense', '1')!).error.code).toBe(-32700);
+  });
+
+  it('edits a structure over MCP, keeping the ids in json', () => {
+    const run = (args: object) => call('tools/call', { name: 'edit_structure', arguments: args }).result as { isError?: boolean; content: [{ text: string }] };
+    const benzene = call('tools/call', { name: 'convert_structure', arguments: { input: 'c1ccccc1', format: 'json' } }).result.content[0].text as string;
+    const atomId = JSON.parse(benzene).atoms[0].id as number;
+    const anisole = run({ input: benzene, edits: [{ type: 'grow', atomId, element: 'O' }, { type: 'set-label', atomId: 6, text: 'OMe' }] });
+    expect(JSON.parse(anisole.content[0].text).atoms).toHaveLength(8);
+    const bromo = run({ input: anisole.content[0].text, edits: [{ type: 'grow', atomId: 3, element: 'Br' }], format: 'smi' });
+    expect(JSON.parse(call('tools/call', { name: 'compare_structures', arguments: { first: bromo.content[0].text.trim(), second: 'COc1ccc(Br)cc1' } }).result.content[0].text).same_inchi).toBe(true);
+    // An impossible valence is written, and said.
+    expect(run({ input: 'C', edits: [1, 2, 3, 4, 5].map(() => ({ type: 'grow', atomId: 0 })) }).content[0].text).toMatch(/valence/i);
+    for (const args of [{ input: 'C' }, { input: 'C', edits: [{ type: 'melt' }] }, { input: 'C', edits: [], format: 'tsv' }, { input: 'C\nN', edits: [] }, { input: '{"atoms":[{}],"bonds":[]}', edits: [] }]) {
+      expect(run(args).isError).toBe(true);
+    }
   });
 
   it('answers questions about structures over MCP', () => {

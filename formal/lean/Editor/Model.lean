@@ -1,7 +1,7 @@
 /-!
 # The editing operations
 
-A model of the structural edits in `web/src/renderer/store/moleculeStore.ts`,
+A model of the structural edits in `packages/chematic-contract/src/edits.ts` and `history.ts`,
 and of rotating and flipping a selection in
 `web/src/renderer/lib/selectionTransforms.ts`. Element, charge and labels are
 left out: these operations do not read them. Coordinates are integers.

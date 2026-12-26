@@ -52,10 +52,9 @@ export function useAppMenuCommands({
   const zoom = useCanvasStore((s) => s.zoom);
   const setZoom = useCanvasStore((s) => s.setZoom);
   const fitView = useCanvasStore((s) => s.fitView);
-  const setMolecule = useMoleculeStore((s) => s.setMolecule);
   const clear = useMoleculeStore((s) => s.clear);
   const selectAll = useMoleculeStore((s) => s.selectAll);
-  const pushUndo = useMoleculeStore((s) => s.pushUndo);
+  const edit = useMoleculeStore((s) => s.edit);
 
   useElectronMenuCommands(useCallback((api) => {
 
@@ -140,9 +139,7 @@ export function useAppMenuCommands({
       api.onMenuObjectFlipHorizontal?.(() => applySelectionTransform('flip-horizontal'));
       api.onMenuObjectFlipVertical?.(() => applySelectionTransform('flip-vertical'));
       api.onMenuStructureClean?.(() => {
-        const current = useMoleculeStore.getState().molecule;
-        pushUndo();
-        setMolecule(wasmBridge.cleanLayout(current));
+        edit(wasmBridge.cleanLayout);
         setStatus(language === 'ja' ? '構造を整形しました' : 'Cleaned structure layout.');
       });
 
@@ -183,5 +180,5 @@ export function useAppMenuCommands({
       });
 
     return undefined;
-  }, [theme, zoom, sidebarOpen, narrow, narrowSidebarOpen, setNarrowSidebarOpen, openSidebar, mainToolsOpen, generalToolbarOpen, statusBarOpen, language, selectAll, pushUndo, clear, setMolecule, setSidebarOpen, setMainToolsOpen, setGeneralToolbarOpen, setStatusBarOpen, setTemplatePanelOpen, setWorkspaceProfile, resetWorkspace, setStatus, setTheme, setZoom, fitView, showModal, announce, applySelectionTransform, setFilePath, setRichCdxmlSession, openDocument, handleToolbarSave, handleToolbarSaveAs, exportSvg, exportPng, exportPdf, exportMol, exportSmiles, exportSession]));
+  }, [theme, zoom, sidebarOpen, narrow, narrowSidebarOpen, setNarrowSidebarOpen, openSidebar, mainToolsOpen, generalToolbarOpen, statusBarOpen, language, selectAll, edit, clear, setSidebarOpen, setMainToolsOpen, setGeneralToolbarOpen, setStatusBarOpen, setTemplatePanelOpen, setWorkspaceProfile, resetWorkspace, setStatus, setTheme, setZoom, fitView, showModal, announce, applySelectionTransform, setFilePath, setRichCdxmlSession, openDocument, handleToolbarSave, handleToolbarSaveAs, exportSvg, exportPng, exportPdf, exportMol, exportSmiles, exportSession]));
 }

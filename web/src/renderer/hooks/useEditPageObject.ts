@@ -2,6 +2,7 @@ import type React from 'react';
 import { hitTestDrawing } from '../lib/hitTestDrawing';
 import { ARROW_KINDS, ARROW_SWEEPS, canBend } from '../lib/pageObjects';
 import { useCanvasStore } from '../store/canvasStore';
+import { updateDrawingItem } from '../../../../packages/chematic-contract/src/index';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useUIStore } from '../store/uiStore';
 import { Tool } from '../store/types';
@@ -24,20 +25,18 @@ export function useEditPageObject() {
     if (text) {
       const next = window.prompt('Text', text.text)?.trim();
       if (!next || next === text.text) return;
-      store.pushUndo();
-      store.updateDrawingItem(text.id, { text: next });
+      store.edit((current) => updateDrawingItem(current, text.id, { text: next }));
     } else if (arrow && event.altKey) {
       const { language, setStatus } = useUIStore.getState();
       if (!canBend(arrow.kind)) {
         setStatus(language === 'ja' ? 'この種類の矢印は曲げられません' : 'This kind of arrow stays straight');
         return;
       }
-      store.pushUndo();
-      store.updateDrawingItem(arrow.id, { sweep: ARROW_SWEEPS[(ARROW_SWEEPS.indexOf(arrow.sweep ?? 0) + 1) % ARROW_SWEEPS.length] });
+      const sweep = ARROW_SWEEPS[(ARROW_SWEEPS.indexOf(arrow.sweep ?? 0) + 1) % ARROW_SWEEPS.length];
+      store.edit((current) => updateDrawingItem(current, arrow.id, { sweep }));
     } else if (arrow) {
       const kind = ARROW_KINDS[(ARROW_KINDS.indexOf(arrow.kind) + 1) % ARROW_KINDS.length];
-      store.pushUndo();
-      store.updateDrawingItem(arrow.id, { kind });
+      store.edit((current) => updateDrawingItem(current, arrow.id, { kind }));
       const { language, setStatus } = useUIStore.getState();
       setStatus(language === 'ja' ? `${KIND_NAMES[kind][1]}の矢印にしました` : `Changed to a ${KIND_NAMES[kind][0]} arrow`);
     }

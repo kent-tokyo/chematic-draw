@@ -837,9 +837,13 @@ test('an embedding page loads and reads the structure', async ({ page }) => {
       frame.contentWindow!.postMessage({ chematic: 1, id, method, params }, location.origin);
     });
     await call(1, 'setMolecule', { text: 'OCC' });
-    return call(2, 'getSmiles');
+    const loaded = await call(2, 'getSmiles');
+    await call(3, 'applyEdits', { edits: [{ type: 'remove-atom', atomId: 0 }, { type: 'grow', atomId: 1, element: 'N' }] });
+    const edited = await call(4, 'getSmiles');
+    await call(5, 'undo');
+    return [loaded, edited, await call(6, 'getSmiles')];
   });
-  expect(smiles).toBe('C(C)O');
+  expect(smiles).toEqual(['C(C)O', 'C(C)N', 'C(C)O']);
   await expect(page.frameLocator('#embedded').getByTestId('browser-export-mol')).toHaveCount(0);
 });
 

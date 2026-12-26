@@ -6,7 +6,7 @@ import { useCanvasStore } from '../store/canvasStore';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useUIStore } from '../store/uiStore';
 import { parsePastedContent, pasteFromClipboard } from './clipboard';
-import { pasteInto } from './drawing';
+import { pasteInto, removeSelected } from './drawing';
 import { copyStructure, recallCopy } from './structureClipboard';
 import { selectedItems } from './pageObjects';
 
@@ -59,11 +59,7 @@ export async function cutSelection(): Promise<void> {
     report('Cut failed: clipboard unavailable', '切り取りに失敗しました');
     return;
   }
-  const store = useMoleculeStore.getState();
-  store.pushUndo();
-  store.removeSelectedDrawing();
-  atoms.forEach((atom) => store.removeAtom(atom.id));
-  bonds.forEach((bond) => store.removeBond(bond.id));
+  useMoleculeStore.getState().edit(removeSelected);
   report('Cut selected structure', '選択した構造を切り取りました');
 }
 
@@ -71,11 +67,8 @@ export async function pasteStructure(): Promise<void> {
   try {
     const content = await pasteFromClipboard();
     const pasted = recallCopy(content) ?? await parsePastedContent(content);
-    const store = useMoleculeStore.getState();
-    store.pushUndo();
-    const next = pasteInto(useMoleculeStore.getState().molecule, pasted);
-    store.setMolecule(next);
-    useCanvasStore.getState().fitView(next);
+    useMoleculeStore.getState().edit((molecule) => pasteInto(molecule, pasted));
+    useCanvasStore.getState().fitView(useMoleculeStore.getState().molecule);
     report('Pasted structure', '構造を貼り付けました');
   } catch {
     report('Paste failed: invalid format', '貼り付けに失敗しました：形式が不正です');

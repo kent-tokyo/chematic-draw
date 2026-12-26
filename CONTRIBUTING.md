@@ -35,8 +35,8 @@ WASM after changes under `crates/chem-wasm`.
 ## Project rules
 
 - Use the `chematic::` umbrella re-export in Rust.
-- Call `pushUndo()` immediately before the mutation it snapshots; avoid a
-  second snapshot for the same interaction.
+- Change the document with `useMoleculeStore`'s `edit(...)`, which makes one
+  undo step. Only a drag calls `pushUndo()`, once, before its first change.
 - Treat imported files and `settings.json` as untrusted input.
 - Keep `window.electronAPI` narrow and typed in `renderer/electronApi.ts`.
 - Preserve serialized DTO and public WASM names unless the change is explicitly

@@ -3,7 +3,7 @@
  * atoms, so every export and property sees the whole structure.
  */
 import type { MoleculeDto } from '../store/types';
-import { adjustEditedHydrogens } from './editedHydrogens';
+import { adjustEditedHydrogens } from '../../../../packages/chematic-contract/src/index';
 import { ATOMIC_NUMBERS_BY_ELEMENT } from './chemicalElements';
 import { bondLengthOf, sproutAngle } from './drawing';
 

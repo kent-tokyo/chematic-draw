@@ -1,4 +1,4 @@
-import { installEmbedApi, isEmbedded } from '../renderer/lib/embedApi';
+import { installEmbedApi, isEmbedded, runEmbedMethod } from '../renderer/lib/embedApi';
 import { useMoleculeStore } from '../renderer/store/moleculeStore';
 import { connectChematic } from '../../../packages/chematic-web/src/embed';
 
@@ -50,6 +50,23 @@ describe('embed API', () => {
     stop();
   });
 
+  it('edits as one undo step, all or none, and goes back and forth', async () => {
+    const run = (method: string, params?: object) => runEmbedMethod(method, params, jest.fn());
+    useMoleculeStore.getState().clear();
+    const document = await run('applyEdits', { edits: [
+      { type: 'add-atom', atom: { element: 'C', x: 0, y: 0 } },
+      { type: 'grow', atomId: 1, element: 'O' },
+    ] });
+    expect(document).toMatchObject({ atoms: [{ id: 1 }, { id: 2, element: 'O' }], bonds: [{ from: 1, to: 2 }] });
+    expect(useMoleculeStore.getState().undoStack).toHaveLength(1);
+    await expect(run('applyEdits', { edits: [{ type: 'remove-atom', atomId: 1 }, { type: 'remove-atom', atomId: 9 }] })).rejects.toThrow('Edit 2');
+    expect(await run('getDocument')).toBe(document);
+    expect(await run('undo')).toBe(true);
+    expect(await run('undo')).toBe(false);
+    expect(await run('redo')).toBe(true);
+    expect(await run('getDocument')).toBe(document);
+  });
+
   it('with ?origin= hears that origin only', async () => {
     const { win, parent, send } = frame('?embed&origin=https://host.example');
     installEmbedApi(jest.fn(), win);
@@ -80,6 +97,10 @@ describe('embed API', () => {
     await editor.clear();
     await editor.getSvg();
     await editor.getDocument();
+    await editor.applyEdits([{ type: 'clean-layout' }]);
+    await editor.undo();
+    await editor.redo();
+    expect(child.postMessage).toHaveBeenCalledWith(expect.objectContaining({ method: 'applyEdits', params: { edits: [{ type: 'clean-layout' }] } }), 'https://editor.example');
     editor.dispose();
   });
 });

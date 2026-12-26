@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useUIStore } from '../../store/uiStore';
+import { updateAtom, updateBond } from '../../../../../packages/chematic-contract/src/index';
 import { useMoleculeStore } from '../../store/moleculeStore';
 import { AtomProperties } from '../inspector/AtomProperties';
 import { BondProperties } from '../inspector/BondProperties';
@@ -22,7 +23,6 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
   const selectedBondIdForInspector = useUIStore((s) => s.selectedBondIdForInspector);
   const setActiveSidebarPanel = useUIStore((s) => s.setActiveSidebarPanel);
   const molecule = useMoleculeStore((s) => s.molecule);
-  const setMolecule = useMoleculeStore((s) => s.setMolecule);
   // Derived live, every render, from molecule.atoms + the tracked id — never
   // a stale snapshot. Deliberately NOT gated on the atom's `selected` flag:
   // right-click sets this id without ever touching `selected` (and bonds
@@ -35,9 +35,7 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
   // selected" for the ordinary case without needing a separate fallback.
   const selectedAtom: AtomDto | null = molecule.atoms.find((a) => a.id === selectedAtomIdForInspector) ?? null;
   const selectedBond: BondDto | null = molecule.bonds.find((b) => b.id === selectedBondIdForInspector) ?? null;
-  const updateAtom = useMoleculeStore((s) => s.updateAtom);
-  const updateBond = useMoleculeStore((s) => s.updateBond);
-  const pushUndo = useMoleculeStore((s) => s.pushUndo);
+  const edit = useMoleculeStore((s) => s.edit);
   const [smartsPattern, setSmartsPattern] = useState('');
   const [smartsMatches, setSmartsMatches] = useState<number[]>([]);
   const [smartsStatus, setSmartsStatus] = useState('');
@@ -141,15 +139,13 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
 
   const handleAtomUpdate = <K extends keyof AtomDto>(key: K, value: AtomDto[K]) => {
     if (selectedAtom) {
-      pushUndo();
-      updateAtom(selectedAtom.id, { [key]: value });
+      edit((current) => updateAtom(current, selectedAtom.id, { [key]: value }));
     }
   };
 
   const handleBondUpdate = <K extends keyof BondDto>(key: K, value: BondDto[K]) => {
     if (selectedBond) {
-      pushUndo();
-      updateBond(selectedBond.id, { [key]: value });
+      edit((current) => updateBond(current, selectedBond.id, { [key]: value }));
     }
   };
 
@@ -158,7 +154,7 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <div style={{ color: textColor, fontSize: '12px', fontWeight: 600 }}>{language === 'ja' ? '高度なクエリ機能' : 'Advanced query tools'}</div>
         <SmartsSection bgColor={bgColor} labelColor={labelColor} textColor={textColor} theme={theme} language={language} smartsPattern={smartsPattern} setSmartsPattern={setSmartsPattern} smartsMatches={smartsMatches} smartsStatus={smartsStatus} handleSmartsSearch={handleSmartsSearch} selectSmartsMatches={selectSmartsMatches} />
-        <QueryEditorSection molecule={molecule} theme={theme} language={language} textColor={textColor} bgColor={bgColor} labelColor={labelColor} pushUndo={pushUndo} setMolecule={setMolecule} />
+        <QueryEditorSection molecule={molecule} theme={theme} language={language} textColor={textColor} bgColor={bgColor} labelColor={labelColor} edit={edit} />
       </div>
     );
   }

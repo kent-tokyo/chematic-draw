@@ -21,8 +21,7 @@ export function DatabaseSearchPanel() {
   const theme = useUIStore((s) => s.theme);
   const language = useUIStore((s) => s.language);
   const molecule = useMoleculeStore((s) => s.molecule);
-  const setMolecule = useMoleculeStore((s) => s.setMolecule);
-  const pushUndo = useMoleculeStore((s) => s.pushUndo);
+  const edit = useMoleculeStore((s) => s.edit);
   const setStatus = useUIStore((s) => s.setStatus);
 
   const [results, setResults] = useState<DatabaseResult[]>([]);
@@ -106,8 +105,7 @@ export function DatabaseSearchPanel() {
     if (!result.smiles) return;
     try {
       const imported = await runAnalysisInWorker('parse', undefined, undefined, undefined, result.smiles) as MoleculeDto;
-      pushUndo();
-      setMolecule(imported);
+      edit(() => imported);
       setStatus(language === 'ja' ? `${result.name}の構造を読み込みました` : `Loaded the structure for ${result.name}`);
     } catch (error) {
       setStatus(language === 'ja' ? `構造の読み込みに失敗しました: ${error instanceof Error ? error.message : String(error)}` : `Could not load the provider structure: ${error instanceof Error ? error.message : String(error)}`);

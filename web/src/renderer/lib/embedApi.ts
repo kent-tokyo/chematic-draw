@@ -2,12 +2,13 @@ import type { MoleculeDto } from '../store/types';
 import { useMoleculeStore } from '../store/moleculeStore';
 import * as wasmBridge from '../wasm/wasmBridge';
 import { parsePastedContent } from './clipboard';
+import { applyDocumentEdits } from './documentEdits';
 
 /**
  * The messages a page that embeds the editor in an iframe (`?embed`) can send.
  * The client is `@chematic/web/embed`.
  */
-interface Request { chematic: 1; id: number; method: string; params?: { text?: unknown; version?: unknown; style?: unknown } }
+interface Request { chematic: 1; id: number; method: string; params?: { text?: unknown; version?: unknown; style?: unknown; edits?: unknown } }
 
 /** Whether this page runs inside another page's iframe as an embedded editor. */
 export function isEmbedded(win: Window = window): boolean {
@@ -20,7 +21,7 @@ function isRequest(data: unknown): data is Request {
 }
 
 export async function runEmbedMethod(method: string, params: Request['params'], onLoad: (molecule: MoleculeDto) => void): Promise<unknown> {
-  const { molecule } = useMoleculeStore.getState();
+  const { molecule, edit, undo, redo } = useMoleculeStore.getState();
   switch (method) {
     case 'ping': return true;
     case 'setMolecule': {
@@ -29,6 +30,11 @@ export async function runEmbedMethod(method: string, params: Request['params'], 
       return true;
     }
     case 'clear': onLoad({ atoms: [], bonds: [] }); return true;
+    case 'applyEdits':
+      edit((current) => applyDocumentEdits(current, params?.edits, wasmBridge));
+      return useMoleculeStore.getState().molecule;
+    case 'undo': return undo();
+    case 'redo': return redo();
     case 'getDocument': return molecule;
     case 'getSmiles': return molecule.atoms.length === 0 ? '' : wasmBridge.toCanonicalSmiles(molecule);
     case 'getMolfile': return params?.version === 'v3000' ? wasmBridge.toMolV3000(molecule) : wasmBridge.toMolV2000(molecule);

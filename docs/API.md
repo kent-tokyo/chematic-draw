@@ -63,6 +63,7 @@ adapter, bounded input, and a focused contract test.
 cd web && npm ci && npm run build:cli      # needs Rust and wasm-pack
 node dist-cli/chematic-draw.cjs convert library.sdf --to smi -o library.smi
 node dist-cli/chematic-draw.cjs convert list.smi --to tsv   # formula, MW, logP, …
+node dist-cli/chematic-draw.cjs edit a.mol edits.json --to mol   # see Edits below
 node dist-cli/chematic-draw.cjs validate library.sdf       # unreadable records, valences
 node dist-cli/chematic-draw.cjs name list.smi               # systematic English names
 node dist-cli/chematic-draw.cjs resolve アスピリン          # name to SMILES, offline
@@ -73,13 +74,45 @@ node dist-cli/chematic-draw.cjs mcp        # Model Context Protocol server (stdi
 ```
 
 `convert` reads SMILES lists (`.smi`), SDF, MOL, CML, CDXML, CDX and InChI and
-writes `smi`, `mol`, `mol3000`, `sdf`, `cml`, `svg`, `tsv` or `helm`. Records that fail
+writes `smi`, `mol`, `mol3000`, `sdf`, `cml`, `svg`, `tsv`, `helm` or
+`json` (the editor's document, with its atom and bond ids; every command reads it back). Records that fail
 are reported on stderr and the exit status is 1. For an MCP client, the command
 is `node` with the arguments `/path/to/dist-cli/chematic-draw.cjs mcp`; its
-tools are `convert_structure`, `convert_sdf`, `describe_structure`,
+tools are `edit_structure`, `convert_structure`, `convert_sdf`, `describe_structure`,
 `validate_structure`, `name_structure`, `resolve_name`, `compare_structures`,
 `search_substructure` and `check_roundtrip`. The commands other than `convert`
 exit with 1 when the answer is no (invalid, unnamed, not found, different).
+
+## Edits
+
+The command line (`edit`), the MCP tool `edit_structure` and the embedding
+API's `applyEdits` take the same list of edits. They run the canvas tools' own
+functions, in order, all or none, at most 256 at a time:
+
+```json
+[
+  { "type": "grow", "atomId": 3, "element": "O" },
+  { "type": "set-label", "atomId": 0, "text": "OMe" },
+  { "type": "add-ring", "bondId": 2, "aromatic": true }
+]
+```
+
+| Type | Fields |
+|---|---|
+| `add-atom`, `update-atom`, `remove-atom` | `atom` (`element`, `x`, `y`, …) / `atomId`, `updates` / `atomId` |
+| `add-bond`, `update-bond`, `remove-bond` | `bond` (`from`, `to`, `order`, `stereo`) / `bondId`, `updates` / `bondId` |
+| `grow` | `atomId`, `element`, `order`, `stereo`: a new atom, placed as the bond tool does |
+| `set-label` | `atomId`, `text`: an element or a group (`Cl`, `OMe`, `Ph`, `Boc`) |
+| `add-ring` | `atomId`, `bondId` or `x` and `y`; `sides` (6), `aromatic` |
+| `insert` | `text`: another structure, placed beside the drawing |
+| `invert-stereocenter`, `clean-layout` | `atomId` / none |
+| `add-repeat-unit`, `remove-repeat-unit` | `atoms`, `label` / `id` |
+| `add-sgroup`, `remove-sgroup` | `atoms`, `label`: an abbreviation (SUP); with `field`, a data item (DAT) / `id` |
+| `add-text`, `add-arrow`, `remove-drawing` | `x`, `y`, `text` / `x1`, `y1`, `x2`, `y2`, `kind` / `id` |
+
+Ids are those of the `json` format and of `getDocument`. A new atom or bond
+gets the highest id plus 1 unless the edit names one. Other formats do not keep
+ids. `null` clears a field. The types are `DocumentEdit` in `@chematic/contract`.
 
 ## Host APIs
 

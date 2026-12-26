@@ -8,6 +8,7 @@ jest.unmock('../renderer/store/moleculeStore');
 
 import { flipSelectedAtoms, rotateSelectedAtoms } from '../renderer/lib/selectionTransforms';
 import { useMoleculeStore } from '../renderer/store/moleculeStore';
+import { addAtom, addBond, removeAtom, removeBond } from '../../../packages/chematic-contract/src/index';
 import cases from './fixtures/editorModel.json';
 
 type Op = (string | number)[];
@@ -19,12 +20,13 @@ function apply([name, ...args]: Op): void {
   if (name === 'undo') { store.undo(); return; }
   if (name === 'redo') { store.redo(); return; }
   if (name === 'select') { store.selectAtom(a, true); return; }
+  // The model counts every operation as a step, also one that changes nothing.
   store.pushUndo();
-  const molecule = useMoleculeStore.getState().molecule;
-  if (name === 'addAtom') store.addAtom('C', a, b);
-  else if (name === 'addBond') store.addBond(a, b, 1, c);
-  else if (name === 'removeAtom') store.removeAtom(a);
-  else if (name === 'removeBond') store.removeBond(a);
+  const { molecule } = store;
+  if (name === 'addAtom') store.setMolecule(addAtom(molecule, { element: 'C', x: a, y: b }));
+  else if (name === 'addBond') store.setMolecule(addBond(molecule, { from: a, to: b, stereo: c }));
+  else if (name === 'removeAtom') store.setMolecule(removeAtom(molecule, a));
+  else if (name === 'removeBond') store.setMolecule(removeBond(molecule, a));
   else if (name === 'rotate') store.setMolecule(rotateSelectedAtoms(molecule));
   else if (name === 'flip') store.setMolecule(flipSelectedAtoms(molecule, a === 1 ? 'horizontal' : 'vertical'));
   else throw new Error(`unknown operation ${name}`);

@@ -22,10 +22,31 @@ Rust/WASM (crates/chem-wasm)
 | `src/main.js` | OS windows, menu, file and privileged IPC | Validate every renderer input; expose narrow handlers only. |
 | `src/preload.js` | `window.electronAPI` | Keep it synchronized with `renderer/electronApi.ts`; never expose a generic IPC or filesystem API. |
 | `src/renderer.tsx` | application composition | Feature behavior belongs in hooks and panels, not long menu closures. |
-| Zustand stores | molecule, canvas, UI, mechanisms, reactions | Call `pushUndo()` immediately before a mutation. |
+| `packages/chematic-contract` | the document types, the plain edits (`edits.ts`) and undo history (`history.ts`) | Pure functions without dependencies; every surface uses them. |
+| Zustand stores | molecule, canvas, UI, mechanisms, reactions | Change the document with `edit(...)`; see below. |
 | `renderer/lib` | pure document, export, layout, interop helpers | Preserve typed DTO and serialized-document compatibility. |
 | `renderer/workers` | cancellable expensive analysis | Reject unknown operations and discard stale results. |
 | `crates/chem-wasm` | public WASM bridge | Use `chematic::` umbrella re-exports, then retain stable bridge names. |
+
+## One editing model
+
+```text
+canvas and panels    embedding API    command line, MCP    web component
+        \                  |                 /                  |
+     store.edit()     applyDocumentEdits (documentEdits.ts)     |
+                \          |                                    |
+          drawing.ts, groups.ts          applyMoleculeEdit (6 plain edits)
+                         \                    /
+                 edits.ts and history.ts (@chematic/contract)
+```
+
+An edit is a function from one document to the next. It keeps hydrogen counts,
+labels and groups right and returns the same object when nothing changes.
+`store.edit(change)` makes it one undo step; an edit that changes nothing or
+throws leaves none. Only a gesture that moves things continuously (dragging,
+rotating) uses `pushUndo()` once and then `setMolecule()` or `moveAtoms()`.
+`applyDocumentEdits` takes the same edits as JSON, all or none, and checks the
+result. Add a new operation as a pure function first, then to `DocumentEdit`.
 
 ## Documents and formats
 

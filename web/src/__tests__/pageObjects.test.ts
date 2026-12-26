@@ -2,7 +2,7 @@ jest.unmock('../renderer/store/moleculeStore');
 import { formulaText, mapSelected, pagePrimitives, selectDrawing, selectedPoints } from '../renderer/lib/pageObjects';
 import { parseCdxmlDrawing, renderCdxmlDrawing } from '../renderer/lib/cdxmlDrawing';
 import { moleculeForClipboard, duplicateMoleculeSelection } from '../renderer/lib/clipboard';
-import { pasteInto } from '../renderer/lib/drawing';
+import { pasteInto, removeSelected } from '../renderer/lib/drawing';
 import { useMoleculeStore } from '../renderer/store/moleculeStore';
 
 const atom = (id: number, x: number) => ({ id, element: 'C', x, y: 0, charge: 0, atom_map: 0 });
@@ -53,11 +53,11 @@ describe('page objects', () => {
     const store = useMoleculeStore.getState();
     store.setMolecule(page());
     store.selectAll();
-    store.translateSelectedAtoms(5, 0);
+    store.edit((molecule) => mapSelected(molecule, (point) => ({ x: point.x + 5, y: point.y })));
     expect(useMoleculeStore.getState().molecule.drawing!.texts[0].x).toBe(105);
     store.selectDrawingItem('a', false);
     expect(useMoleculeStore.getState().molecule.atoms.some((a) => a.selected)).toBe(false);
-    store.removeSelectedDrawing();
+    store.edit(removeSelected);
     expect(useMoleculeStore.getState().molecule.drawing!.arrows).toHaveLength(0);
     expect(useMoleculeStore.getState().molecule.drawing!.texts).toHaveLength(1);
   });

@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { BatchConfig } from '../components/modals/BatchProcessDialog';
 import { BatchResultSummary, useUIStore } from '../store/uiStore';
 import { MoleculeDto } from '../store/types';
+import type { EditDocument } from '../store/moleculeStore';
 import * as batchLib from '../lib/batch';
 import { ENGINE_ID } from '../../engineMetadata';
 
@@ -9,8 +10,7 @@ type AddBatchResult = ReturnType<typeof useUIStore.getState>['addBatchResult'];
 
 interface UseBatchProcessingOptions {
   molecule: MoleculeDto;
-  setMolecule: (molecule: MoleculeDto) => void;
-  pushUndo: () => void;
+  edit: EditDocument;
   setStatus: (message: string) => void;
   addBatchResult: AddBatchResult;
   hideBatchModal: () => void;
@@ -36,7 +36,7 @@ function batchItems(result: Awaited<ReturnType<typeof batchLib.processBatch>>) {
 }
 
 /** Batch execution and result recording; document state remains owned by App. */
-export function useBatchProcessing({ molecule, setMolecule, pushUndo, setStatus, addBatchResult, hideBatchModal }: UseBatchProcessingOptions) {
+export function useBatchProcessing({ molecule, edit, setStatus, addBatchResult, hideBatchModal }: UseBatchProcessingOptions) {
   const handleBatchProcess = useCallback(async (
     config: BatchConfig,
     options: { signal: AbortSignal; onProgress: (completed: number, total: number) => void },
@@ -67,8 +67,7 @@ export function useBatchProcessing({ molecule, setMolecule, pushUndo, setStatus,
         setStatus(`Batch processing cancelled: ${result.processed} processed, ${result.failed} failed, ${result.skipped} skipped`);
         return;
       } else if (result.molecules.length > 0) {
-        pushUndo();
-        setMolecule(result.molecules[0]);
+        edit(() => result.molecules[0]);
         setStatus(`Batch processing complete: ${result.processed} processed, ${result.failed} failed, ${result.skipped} skipped`);
       } else {
         setStatus('No molecules matched the filter criteria');
@@ -84,7 +83,7 @@ export function useBatchProcessing({ molecule, setMolecule, pushUndo, setStatus,
       });
     }
     hideBatchModal();
-  }, [addBatchResult, hideBatchModal, molecule, pushUndo, setMolecule, setStatus]);
+  }, [addBatchResult, edit, hideBatchModal, molecule, setStatus]);
 
   const handleRetryBatch = useCallback(async (previous: BatchResultSummary) => {
     if (!previous.retry) return;
@@ -103,14 +102,13 @@ export function useBatchProcessing({ molecule, setMolecule, pushUndo, setStatus,
         items: batchItems(result),
       });
       if (result.molecules.length > 0) {
-        pushUndo();
-        setMolecule(result.molecules[0]);
+        edit(() => result.molecules[0]);
       }
       setStatus(`Batch retry complete: ${result.processed} processed, ${result.failed} failed`);
     } catch (error) {
       setStatus(`Batch retry failed: ${error instanceof Error ? error.message : String(error)}`);
     }
-  }, [addBatchResult, pushUndo, setMolecule, setStatus]);
+  }, [addBatchResult, edit, setStatus]);
 
   return { handleBatchProcess, handleRetryBatch };
 }
