@@ -14,12 +14,18 @@ import { useBrowserRecovery } from './useBrowserRecovery';
 import { confirmBrowserExport } from '../lib/confirmExport';
 import { confirmStructureImport } from '../lib/confirmImport';
 import { readStructureFile } from '../lib/readStructureFile';
+import { assertFileSize } from '../lib/fileSize';
 import { canPreserveCdxml, captureRichCdxmlSession, cdxmlLossSummary, serializeCdxmlForPath, type RichCdxmlSession } from '../renderer/lib/cdxmlWorkflow';
 import { exportCdxml } from '../renderer/lib/cdxmlExport';
 import { svgToPngBytes } from '../renderer/lib/svgToPng';
 import { figurePdf } from '../renderer/lib/figurePdf';
+import { FIGURE_FILE, embedInPdf, embedInPng, embedInSvg, figurePayload, readFigureDrawings } from '../renderer/lib/figureData';
 import { useUIStore } from '../renderer/store/uiStore';
 import { useReactionSchemeStore } from '../renderer/store/reactionSchemeStore';
+
+function fromBase64(base64: string): Uint8Array<ArrayBuffer> {
+  return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+}
 
 interface BrowserDocumentToolbarProps {
   molecule: MoleculeDto;
@@ -104,8 +110,32 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     if (!file || !guardUnsaved()) return;
     const startedWith = currentFingerprint.current;
     try {
-      let content = await readStructureFile(file);
+      const isFigure = FIGURE_FILE.test(file.name);
+      let content = '';
       let recordDescription = '';
+      if (isFigure) {
+        assertFileSize(file);
+        const drawings = await readFigureDrawings(file.name, new Uint8Array(await file.arrayBuffer()));
+        if (drawings.length === 0) {
+          throw new Error(ja ? 'このファイルには chematic-draw の編集データがありません' : 'This file holds no chematic-draw drawing data');
+        }
+        let index = 0;
+        if (drawings.length > 1) {
+          const answer = window.prompt(
+            ja ? `${drawings.length}個の図があります。開く番号を入力してください。` : `This file holds ${drawings.length} drawings. Enter the number to open.`,
+            '1',
+          );
+          if (answer === null) return;
+          index = Number(answer) - 1;
+          if (!/^\d+$/.test(answer.trim()) || index < 0 || index >= drawings.length) {
+            throw new Error(ja ? '図の番号が範囲外です' : 'Invalid drawing number');
+          }
+          recordDescription = ja ? `（${drawings.length}個中${index + 1}個目の図）` : ` (drawing ${index + 1} of ${drawings.length})`;
+        }
+        content = drawings[index];
+      } else {
+        content = await readStructureFile(file);
+      }
       if (file.name.toLowerCase().endsWith('.sdf')) {
         const records = content.split(/^[ \t]*\$\$\$\$[ \t]*\r?(?:\n|$)/m).filter((record) => record.trim());
         if (records.length > 1) {
@@ -122,7 +152,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
           recordDescription = ja ? `（${records.length}件中${index}件目）` : ` (record ${index} of ${records.length})`;
         }
       }
-      const session = file.name.toLowerCase().endsWith('.json') ? parseBrowserSession(content) : null;
+      const session = isFigure || file.name.toLowerCase().endsWith('.json') ? parseBrowserSession(content) : null;
       if (!session && !confirmStructureImport(content, language, true)) return;
       const loaded = session ? session.molecule : await parsePastedContent(content);
       if (!guardChangesDuringLoad(startedWith)) return;
@@ -205,11 +235,15 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       ja ? '続けますか？' : 'Continue?',
     ].join('\n'))) return;
     try {
+      const drawing = () => useUIStore.getState().embedDrawing ? figurePayload(molecule) : null;
       if (format === 'svg') {
-        browserDocumentHost.download('chematic-structure.svg', wasmBridge.toSvg(withAtomNotes(molecule), useUIStore.getState().figureStyle), 'image/svg+xml;charset=utf-8');
+        const svg = wasmBridge.toSvg(withAtomNotes(molecule), useUIStore.getState().figureStyle);
+        const payload = drawing();
+        browserDocumentHost.download('chematic-structure.svg', payload ? embedInSvg(svg, payload) : svg, 'image/svg+xml;charset=utf-8');
       } else if (format === 'pdf') {
         const pdf = await figurePdf(wasmBridge.toSvg(withAtomNotes(molecule), useUIStore.getState().figureStyle));
-        browserDocumentHost.downloadBase64('chematic-structure.pdf', pdf.base64, 'application/pdf');
+        const payload = drawing();
+        browserDocumentHost.download('chematic-structure.pdf', payload ? embedInPdf(fromBase64(pdf.base64), payload) : fromBase64(pdf.base64), 'application/pdf');
         if (!pdf.embedded) {
           onStatus(ja ? '書き出しました（フォントは埋め込まれていません）' : 'Exported (fonts are not embedded)');
           return;
@@ -221,7 +255,8 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       } else if (format === 'png') {
         const { pngDpi, pngTransparent, figureStyle } = useUIStore.getState();
         const png = await svgToPngBytes(wasmBridge.toSvg(withAtomNotes(molecule), figureStyle), pngDpi, pngTransparent);
-        browserDocumentHost.download('chematic-structure.png', png, 'image/png');
+        const payload = drawing();
+        browserDocumentHost.download('chematic-structure.png', payload ? embedInPng(png, payload) : png, 'image/png');
       } else {
         const operation = format === 'mol' ? 'mol-v2000' : format === 'smiles' ? 'canonical-smiles' : format;
         const content = await runAnalysisInWorker(operation, molecule) as string;

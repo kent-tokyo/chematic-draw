@@ -38,6 +38,8 @@ interface UIStoreState extends UIState {
   pngDpi: PngDpi;
   /** PNG exports without the white background. */
   pngTransparent: boolean;
+  /** Saved PNG, SVG and PDF figures carry the drawing, so it can be edited again. */
+  embedDrawing: boolean;
   /** Drawing settings of SVG, PNG and PDF exports. */
   figureStyle: FigureStyle;
   /** Atom numbers on the canvas and in exported figures. */
@@ -81,6 +83,7 @@ interface UIStoreState extends UIState {
   resetShortcutBindings: () => void;
   setPngDpi: (dpi: PngDpi) => void;
   setPngTransparent: (transparent: boolean) => void;
+  setEmbedDrawing: (embed: boolean) => void;
   setFigureStyle: (style: FigureStyle) => void;
   setAtomNumbers: (shown: boolean) => void;
   setStereoLabels: (shown: boolean) => void;
@@ -166,6 +169,7 @@ export const useUIStore = create<UIStoreState>((set) => ({
   shortcutBindings: { ...DEFAULT_SHORTCUT_BINDINGS },
   pngDpi: loadPngDpi(),
   pngTransparent: loadPngTransparent(),
+  embedDrawing: loadFlag('chematic-draw/no-embed-drawing') === false,
   figureStyle: loadFigureStyle(),
   atomNumbers: loadFlag('chematic-draw/atom-numbers'),
   stereoLabels: loadFlag('chematic-draw/stereo-labels'),
@@ -176,6 +180,11 @@ export const useUIStore = create<UIStoreState>((set) => ({
   setStereoLabels: (stereoLabels) => {
     saveFlag('chematic-draw/stereo-labels', stereoLabels);
     set({ stereoLabels });
+  },
+
+  setEmbedDrawing: (embedDrawing) => {
+    saveFlag('chematic-draw/no-embed-drawing', !embedDrawing);
+    set({ embedDrawing });
   },
 
   setFigureStyle: (figureStyle) => {

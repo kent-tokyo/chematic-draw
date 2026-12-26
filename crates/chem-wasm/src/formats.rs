@@ -5,7 +5,9 @@ use crate::double_bond::mark_unstated;
 use crate::dto::MoleculeDto;
 use crate::figure::median_bond_length;
 use crate::js::{from_js, to_js};
-use crate::molecule_conversion::{chem_to_dto, chem_to_file_dto, dto_to_chem, dto_to_coords};
+use crate::molecule_conversion::{
+    chem_to_dto, chem_to_file_dto, dto_to_chem, dto_to_coords, parse_wildcard_label,
+};
 
 /// Parse any supported format: CDXML, CML, SDF, MOL V3000/V2000, SMILES.
 /// Returns molecule with atoms and bonds as JSON. Returns error string on failure.
@@ -88,6 +90,31 @@ fn parse_with(text: &str, to_dto: ToDto) -> Result<MoleculeDto, JsValue> {
         return Ok(to_dto(&mol, None));
     }
 
+    // InChI: the first line only; AuxInfo and InChIKey lines may follow it.
+    if sniff.starts_with("InChI=") {
+        let line = sniff.lines().next().unwrap_or_default().trim();
+        let mol = chematic_inchi::rdkit_mol_from_inchi(line)
+            .map_err(|e| JsValue::from_str(&format!("InChI parse failed: {e}")))?;
+        let mut dto = to_dto(&mol, None);
+        mark_unstated(&mut dto);
+        return Ok(dto);
+    }
+
+    // RDF: the first molecule record. Reactions are opened from the reaction panel.
+    if sniff.starts_with("$RDFILE") {
+        let document = mol::parse_rdfile(sniff)
+            .map_err(|e| JsValue::from_str(&format!("RDF parse failed: {e}")))?;
+        let block = document
+            .records
+            .iter()
+            .find(|record| record.kind == mol::RdfileKind::Molecule)
+            .and_then(|record| record.structure.as_deref())
+            .ok_or_else(|| {
+                JsValue::from_str("RDF: no molecule record (open reactions from the reaction panel)")
+            })?;
+        return parse_with(block, to_dto);
+    }
+
     // Try CDXML
     if sniff.contains("<CDXML") {
         let fragments = mol::parse_cdxml_all(sniff)
@@ -137,10 +164,43 @@ fn parse_with(text: &str, to_dto: ToDto) -> Result<MoleculeDto, JsValue> {
         return Ok(to_canvas(to_dto(&mol, Some(&coords))));
     }
 
+    if is_cxsmiles(sniff) {
+        return parse_cx(sniff, to_dto);
+    }
+
     // Fallback to SMILES
     let mol = smiles::parse(sniff)
         .map_err(|e| JsValue::from_str(&format!("SMILES parse failed: {e}")))?;
     let mut dto = to_dto(&mol, None);
+    mark_unstated(&mut dto);
+    Ok(dto)
+}
+
+/// A SMILES followed by an extension block between `|` signs.
+fn is_cxsmiles(text: &str) -> bool {
+    text.split_once(" |").is_some_and(|(_, block)| block.contains('|'))
+}
+
+/// CXSMILES: the SMILES with atom labels and, when stated, coordinates.
+fn parse_cx(text: &str, to_dto: ToDto) -> Result<MoleculeDto, JsValue> {
+    use chematic::smiles;
+
+    let cx = smiles::parse_cxsmiles(text)
+        .map_err(|e| JsValue::from_str(&format!("CXSMILES parse failed: {e}")))?;
+    let coords: Option<Vec<(f64, f64)>> = smiles::cx::cx_coordinates(text, cx.mol.atom_count())
+        .map_err(|e| JsValue::from_str(&format!("CXSMILES parse failed: {e}")))?
+        .map(|points| points.iter().map(|point| (point.x, point.y)).collect());
+    let mut dto = to_dto(&cx.mol, coords.as_deref());
+    for (atom, label) in dto.atoms.iter_mut().zip(&cx.atom_labels) {
+        let Some(label) = label else { continue };
+        if atom.wildcard && parse_wildcard_label(label).is_some() {
+            atom.wildcard_label = Some(label.clone());
+            atom.display_label = Some(label.clone());
+        }
+    }
+    if coords.is_some() {
+        return Ok(to_canvas(dto));
+    }
     mark_unstated(&mut dto);
     Ok(dto)
 }
@@ -536,5 +596,23 @@ mod bondless_tests {
             let read = to_canvas(read);
             assert!((read.atoms[1].x - apart).abs() < 0.01, "{apart} came back as {}", read.atoms[1].x);
         }
+    }
+}
+
+#[cfg(test)]
+mod input_tests {
+    use super::*;
+
+    #[test]
+    fn reads_inchi_cxsmiles_and_rdf() {
+        let ethanol = parse_any_impl("InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3").unwrap();
+        assert_eq!(ethanol.atoms.len(), 3);
+        let labelled = parse_any_impl("*C(=O)O |$R1;;;$|").unwrap();
+        assert_eq!(labelled.atoms[0].wildcard_label.as_deref(), Some("R1"));
+        let placed = parse_any_impl("CCO |(0,0,;1.5,0,;3,0,)|").unwrap();
+        assert!((placed.atoms[1].x - placed.atoms[0].x - CANVAS_BOND).abs() < 1e-6);
+        let block = "\n\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0\n    1.5000    0.0000    0.0000 O   0  0\n  1  2  1  0\nM  END\n";
+        let rdf = format!("$RDFILE 1\n$DATM    01/01/26 00:00\n$MFMT\n{block}");
+        assert_eq!(parse_any_impl(&rdf).unwrap().atoms.len(), 2, "{rdf}");
     }
 }

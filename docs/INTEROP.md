@@ -15,7 +15,9 @@ change.
 | CDXML | ✅ supported subset | ✅ supported subset | ✅ single-fragment corpus; 67 of 75 ChemDraw-saved files round-trip ([corpus](COMPARISON.md#measured-opening-chemdraw-files)) | Pages, text, arrows, basic graphics, documented transforms, and molecule data are covered. Advanced presentation semantics are not. |
 | KET | ✅ molecules, arrows, text | ✅ same | ✅ checked against Indigo 1.49 | Atom lists, R-groups and query bonds are rejected; SRU, SUP and DAT S-groups are read and written; other S-groups are kept for saving as KET again. |
 | RXN | ✅ V2000, one step | ✅ V2000, one step | ✅ | Use reaction JSON v2 for agents, coefficients, or multiple steps. |
-| InChI | ❌ | ✅ one-way | N/A | Standard InChI and InChIKey (IUPAC library). A double bond with no stated geometry is read as drawn. There is no `inchiToMol`. |
+| InChI | ✅ | ✅ | ✅ 4,985 of 4,990 NCI InChIs | Standard InChI and InChIKey (IUPAC library). A double bond with no stated geometry is read as drawn. A read structure is laid out anew. |
+| CXSMILES | ✅ labels and coordinates | ❌ | N/A | Stereo groups are not kept. |
+| RDF | ✅ first molecule or reaction | ❌ | N/A | Reactions open from the reaction panel. |
 | XYZ / PDB | ✅ coordinates only | ❌ | N/A | Import for the 3D viewer; neither supplies molecular connectivity here. |
 | JSON session bundle | ✅ | ✅ | ✅ | Local review bundle, not general chemical interchange. |
 | JSON reaction document | ✅ v2; v1 migration | ✅ v2 | ✅ | Unknown future schemas are rejected. |
@@ -35,6 +37,14 @@ that contains the molecule session and the current reaction document. The browse
 also reads the earlier molecule-only session bundles. Desktop 1.x does not read
 the browser envelope; export the molecule and reaction document separately when
 moving work back to 1.x.
+
+## Figures that open again
+
+A PNG (iTXt chunk), SVG (`<metadata>`) or PDF (comment) saved or copied by the
+editor holds the structure, text, arrows and groups as a session bundle. SDF
+data fields and KET extras are left out. Opening the figure, or a Word,
+PowerPoint or Excel file that contains it, brings the drawing back. A program
+that redraws or compresses the picture removes the data.
 
 ## Sequences (FASTA and HELM)
 

@@ -46,6 +46,15 @@ export function exportRxn(document: RxnDocument, writeMol: MolWriter): string {
 }
 
 /** Parse an MDL RXN V2000 document without guessing missing molecule blocks. */
+/** The first reaction of an RDF file, as RXN text. */
+export function rxnFromRdf(text: string): string {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  const start = lines.findIndex((line) => line.trim() === '$RXN');
+  if (start < 0) throw new Error('This RDF file holds no reaction');
+  const length = lines.slice(start + 1).findIndex((line) => /^\$(?:DTYPE|RFMT|MFMT|RIREG|REREG)/.test(line));
+  return `${lines.slice(start, length < 0 ? undefined : start + 1 + length).join('\n')}\n`;
+}
+
 export function importRxn(text: string, parseMol: MolParser): RxnDocument {
   if (text.length > MAX_RXN_TEXT_LENGTH) {
     throw new Error(`RXN file exceeds the ${MAX_RXN_TEXT_LENGTH.toLocaleString()} character limit`);

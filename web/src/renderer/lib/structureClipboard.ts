@@ -4,6 +4,7 @@
  * itself is remembered here: pasting that same SMILES back restores the exact
  * coordinates, labels and arrows instead of laying the structure out again.
  */
+import { embedInPng, figurePayload } from './figureData';
 import { withAtomNotes } from './figureNotes';
 import type { MoleculeDto } from '../store/types';
 import { useUIStore } from '../store/uiStore';
@@ -93,10 +94,11 @@ export async function copyStructure(molecule: MoleculeDto): Promise<{ image: boo
   });
   if (copied.atoms.length > 0 && typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
     try {
-      const { figureStyle, pngTransparent } = useUIStore.getState();
+      const { figureStyle, pngTransparent, embedDrawing } = useUIStore.getState();
       const image = (async () => {
         const svg = wasmBridge.toSvg(withAtomNotes(copied), figureStyle);
-        return { svg, png: await svgToPngBytes(svg, IMAGE_DPI, pngTransparent) };
+        const png = await svgToPngBytes(svg, IMAGE_DPI, pngTransparent);
+        return { svg, png: embedDrawing ? embedInPng(png, figurePayload(copied)) : png };
       })();
       // The item is built before anything is awaited, as Safari requires.
       await navigator.clipboard.write([new ClipboardItem({

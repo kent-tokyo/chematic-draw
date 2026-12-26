@@ -6,7 +6,7 @@ import { useUIStore } from '../store/uiStore';
 import { figurePdf } from '../lib/figurePdf';
 import { browserDocumentHost } from '../../lib/documentHost';
 import { exportSchemeAsJSON, importSchemeFromJSON, exportSchemeAsSVG, exportSchemeAsCSV, SchemeFontScale, SchemePageSize, SchemeSvgPreset } from '../lib/schemeExport';
-import { exportRxn, importRxn, lacksCoordinates, rxnSchemeV2000Losses, rxnV2000Losses } from '../lib/rxnExport';
+import { exportRxn, importRxn, rxnFromRdf, lacksCoordinates, rxnSchemeV2000Losses, rxnV2000Losses } from '../lib/rxnExport';
 import { assertPublicationLayout } from '../lib/layoutMetrics';
 import * as wasmBridge from '../wasm/wasmBridge';
 import { exportLossMessage, exportLosses } from '../lib/exportLoss';
@@ -152,15 +152,16 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
     try {
       assertFileSize(file);
       const text = await file.text();
-      const importedScheme = file.name.toLowerCase().endsWith('.rxn')
+      const rdf = file.name.toLowerCase().endsWith('.rdf');
+      const importedScheme = rdf || file.name.toLowerCase().endsWith('.rxn')
         ? (() => {
-          const rxn = importRxn(text, (block) => {
+          const rxn = importRxn(rdf ? rxnFromRdf(text) : text, (block) => {
             const molecule = wasmBridge.parseMolecule(block);
             return lacksCoordinates(molecule) ? wasmBridge.cleanLayout(molecule) : molecule;
           });
           return {
             id: `scheme-${Date.now()}`,
-            title: file.name.replace(/\.rxn$/i, ''),
+            title: file.name.replace(/\.(?:rxn|rdf)$/i, ''),
             description: 'Imported from RXN V2000',
             steps: [{ id: `step-${Date.now()}`, reactants: rxn.reactants, products: rxn.products, arrows: [], mechanismType: 'sn2' as const, conditions: {}, arrowType: 'single' as const }],
             currentStepIndex: 0,

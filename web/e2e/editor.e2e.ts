@@ -899,3 +899,19 @@ test('a KET peptide of monomers opens as atoms, is copied as HELM and takes a da
   await expect(page.getByTestId('sidebar-panel-inspector')).toContainText('lot: 42');
   await page.screenshot({ path: '/tmp/sgroups.png' });
 });
+
+test('a saved PNG, SVG or PDF figure opens as the drawing', async ({ page }) => {
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 6b');
+  for (const format of ['png', 'svg', 'pdf']) {
+    const download = page.waitForEvent('download');
+    await page.getByTestId(`browser-export-${format}`).click();
+    const buffer = await readFile((await (await download).path())!);
+    await page.getByTestId('browser-new').click();
+    await expect(page.getByTestId('toolbar-summary')).toContainText('0a • 0b');
+    await page.getByTestId('browser-open-input').setInputFiles({ name: `figure.${format}`, mimeType: 'application/octet-stream', buffer });
+    await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 6b');
+  }
+});

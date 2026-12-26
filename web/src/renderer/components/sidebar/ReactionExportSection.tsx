@@ -102,7 +102,7 @@ export function ReactionExportSection({
             <button onClick={onExportCSV} style={{ padding: '4px 6px', fontSize: '9px', ...buttonStyle }}>{isJapanese ? 'CSVレポート' : 'CSV Report'}</button>
           </div>
         )}
-        <input data-testid="reaction-import-file" type="file" accept=".json,.rxn" onChange={onImport} ref={fileInputRef} style={{ display: 'none' }} />
+        <input data-testid="reaction-import-file" type="file" accept=".json,.rxn,.rdf" onChange={onImport} ref={fileInputRef} style={{ display: 'none' }} />
         <button onClick={() => fileInputRef.current?.click()} style={{ padding: '6px 8px', backgroundColor: borderColor, color: textColor, border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '10px', fontWeight: 'bold' }}>
           {isJapanese ? 'JSONまたはRXNを読み込む' : 'Import JSON or RXN'}
         </button>
