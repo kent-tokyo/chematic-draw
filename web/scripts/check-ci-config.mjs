@@ -23,6 +23,7 @@ const paths = [
   '.github/workflows/nightly.yml',
   '.github/workflows/playground-pages.yml',
   '.github/workflows/web-release.yml',
+  '.github/workflows/formal.yml',
 ];
 for (const path of paths) {
   const workflow = read(path);

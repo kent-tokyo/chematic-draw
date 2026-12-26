@@ -43,7 +43,7 @@ test('reports blocked recovery storage and retries after it becomes available', 
     };
     const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
-      if (key === 'chematic-draw/browser-recovery-v1' && (window as unknown as { blockRecovery: boolean }).blockRecovery) throw new Error('Storage blocked');
+      if (key.startsWith('chematic-draw/browser-recovery-v1') && (window as unknown as { blockRecovery: boolean }).blockRecovery) throw new Error('Storage blocked');
       return setItem.call(this, key, value);
     };
   });
@@ -201,6 +201,34 @@ test('recovery ignores an untouched document and restores a deliberately emptied
   await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   await expect(page.getByTestId('toolbar-summary')).toContainText('0a • 0b');
   expect(dialogs.some((message) => message.includes('Restore the previous browser session'))).toBe(true);
+});
+
+test('another tab leaves unsaved work of an open tab recoverable', async ({ context, page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
+  await page.getByLabel('Enter SMILES').fill('CCO');
+  await page.getByRole('button', { name: 'Show structure' }).click();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('3a • 2b');
+  await page.waitForTimeout(2500);
+
+  // The first tab is still open, so its copy is not offered to the second,
+  // and starting a new document there leaves it in place.
+  const other = await context.newPage();
+  const otherDialogs: string[] = [];
+  other.on('dialog', (dialog) => { otherDialogs.push(dialog.message()); void dialog.accept(); });
+  await other.goto('./?editor=1');
+  await expect(other.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await other.getByTestId('browser-new').click();
+  await other.waitForTimeout(2500);
+  expect(otherDialogs).toEqual([]);
+
+  // Closed without saving: the work is offered to the next page.
+  await page.close();
+  await other.reload();
+  await expect(other.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await expect(other.getByTestId('toolbar-summary')).toContainText('3a • 2b');
+  expect(otherDialogs.filter((message) => message.includes('Restore the previous browser session'))).toHaveLength(1);
 });
 
 // Fixtures were written by the v1.0.16 tagged session and reaction exporters.

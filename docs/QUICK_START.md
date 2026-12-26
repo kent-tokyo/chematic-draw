@@ -41,7 +41,8 @@ and open `http://127.0.0.1:4174/chematic-draw/` to use it locally. See
 
 The browser keeps a recovery copy of unsaved edits when local storage is
 available. Use **Save** for a session file you can keep and reopen; browser
-storage may be cleared or unavailable.
+storage may be cleared or unavailable. Each tab keeps its own copy; after a
+tab closes with unsaved changes, the next tab you open or reload offers it.
 
 ## Common tasks
 

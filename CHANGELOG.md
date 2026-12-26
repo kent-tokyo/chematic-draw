@@ -3,6 +3,12 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## Unreleased
+
+### Fixed
+
+- With the editor open in two tabs, saving, starting a new document or just selecting something in one tab could remove the recovery copy of unsaved work in the other. Each tab now keeps its own copy, and a copy is offered only after its tab is closed or reloaded.
+
 ## 2.31.0 — 2026-12-26
 
 ### Changed

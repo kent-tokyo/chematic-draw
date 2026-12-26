@@ -28,10 +28,16 @@ export function useBrowserRecovery({ molecule, scheme, isDirty, ja, currentFinge
   useEffect(() => {
     let cancelled = false;
     void (async () => {
+      // The copy being offered, so that only it is removed.
+      let offered: string | null = null;
+      const discardOffered = async () => {
+        if (offered !== null) await browserDocumentHost.discardRecovery(offered);
+      };
       try {
-        const raw = await browserDocumentHost.readRecovery();
-        if (raw) {
-          const recovered = parseBrowserSession(raw);
+        const copy = await browserDocumentHost.readRecovery();
+        if (copy) {
+          offered = copy.slot;
+          const recovered = parseBrowserSession(copy.text);
           if (!cancelled) {
             const shouldRestore = window.confirm(ja ? '前回の編集を復元しますか？' : 'Restore the previous browser session?');
             if (shouldRestore) {
@@ -45,8 +51,13 @@ export function useBrowserRecovery({ molecule, scheme, isDirty, ja, currentFinge
               onMoleculeLoaded(recovered.molecule, 'browser-recovery.schematic.json');
               if (recovered.scheme) loadScheme(recovered.scheme); else clearScheme();
               onStatus(ja ? '前回のセッションを復元しました' : 'Previous session restored');
+              try {
+                // Keep it as this page's copy before removing the old one.
+                await browserDocumentHost.writeRecovery(copy.text);
+                await discardOffered();
+              } catch { reportRecoveryFailure(); }
             } else {
-              try { await browserDocumentHost.clearRecovery(); }
+              try { await discardOffered(); }
               catch { reportRecoveryFailure(); return; }
               onStatus(ja ? '復旧データを破棄しました' : 'Recovery discarded');
             }
@@ -59,7 +70,7 @@ export function useBrowserRecovery({ molecule, scheme, isDirty, ja, currentFinge
             ? '復旧データを読み込めません。破棄して自動復旧を再開しますか？ キャンセルするとデータは保持されますが、自動復旧は停止します。'
             : 'Recovery data could not be read. Discard it and enable automatic recovery? Cancel keeps the data but disables automatic recovery.');
           if (discard) {
-            try { await browserDocumentHost.clearRecovery(); }
+            try { await discardOffered(); }
             catch { reportRecoveryFailure(); return; }
             if (!cancelled) {
               setRecoveryReady(true);
