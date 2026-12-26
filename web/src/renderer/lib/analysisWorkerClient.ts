@@ -12,9 +12,9 @@ const pool = createWorkerPool(() => new Worker(new URL(analysisWorkerUrl, docume
 
 export const disposeAnalysisWorkers = () => pool.dispose();
 
-interface AnalysisWorkerResponse { id: string; operation?: AnalysisOperation; value?: unknown; error?: string; }
+interface AnalysisWorkerResponse { id: string; operation?: AnalysisOperation; value?: unknown; error?: string; progress?: number; }
 
-export function runAnalysisInWorker(operation: AnalysisOperation, molecule: MoleculeDto | undefined, signal?: AbortSignal, comparison?: MoleculeDto, text?: string, options: { coords?: unknown; format?: string; timeoutMs?: number } = {}): Promise<unknown> {
+export function runAnalysisInWorker(operation: AnalysisOperation, molecule: MoleculeDto | undefined, signal?: AbortSignal, comparison?: MoleculeDto, text?: string, options: { coords?: unknown; format?: string; file?: Blob; timeoutMs?: number; onProgress?: (percent: number) => void } = {}): Promise<unknown> {
   const worker = pool.acquire();
   const id = `analysis-${++nextId}`;
   return new Promise((resolve, reject) => {
@@ -23,9 +23,18 @@ export function runAnalysisInWorker(operation: AnalysisOperation, molecule: Mole
     const fail = (error: Error) => { if (settled) return; settled = true; cleanup(); pool.discard(worker); reject(error); };
     const succeed = (value: unknown) => { if (settled) return; settled = true; cleanup(); pool.release(worker); resolve(value); };
     const onAbort = () => fail(new Error('Analysis worker aborted'));
-    const timeoutId = window.setTimeout(() => fail(new Error('Analysis worker timed out')), options.timeoutMs ?? ANALYSIS_WORKER_TIMEOUT_MS);
+    const expire = () => window.setTimeout(() => fail(new Error('Analysis worker timed out')), options.timeoutMs ?? ANALYSIS_WORKER_TIMEOUT_MS);
+    let timeoutId = expire();
     worker.onmessage = ({ data }: MessageEvent<AnalysisWorkerResponse>) => {
       if (data.id !== id) return;
+      if (data.progress !== undefined) {
+        // A task that reports progress is timed from its latest report.
+        if (settled) return;
+        window.clearTimeout(timeoutId);
+        timeoutId = expire();
+        options.onProgress?.(data.progress);
+        return;
+      }
       if (data.error) fail(new Error(data.error));
       else succeed(data.value);
     };
@@ -39,7 +48,7 @@ export function runAnalysisInWorker(operation: AnalysisOperation, molecule: Mole
     }
     signal?.addEventListener('abort', onAbort, { once: true });
     try {
-      worker.postMessage({ id, operation, ...(molecule ? { molecule } : {}), ...(comparison ? { comparison } : {}), ...(text !== undefined ? { text } : {}), ...(options.coords !== undefined ? { coords: options.coords } : {}), ...(options.format !== undefined ? { format: options.format } : {}) });
+      worker.postMessage({ id, operation, ...(molecule ? { molecule } : {}), ...(comparison ? { comparison } : {}), ...(text !== undefined ? { text } : {}), ...(options.coords !== undefined ? { coords: options.coords } : {}), ...(options.format !== undefined ? { format: options.format } : {}), ...(options.file ? { file: options.file } : {}) });
     } catch (error) {
       fail(error instanceof Error ? error : new Error(String(error)));
     }

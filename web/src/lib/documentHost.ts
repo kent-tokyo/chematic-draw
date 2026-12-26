@@ -2,7 +2,7 @@ import { downloadFile } from '../renderer/lib/download';
 /** Narrow host contract for browser-only document controls. */
 export interface DocumentHost {
   readonly kind: 'browser';
-  download(fileName: string, content: string | Uint8Array<ArrayBuffer>, contentType: string): void;
+  download(fileName: string, content: string | Uint8Array<ArrayBuffer> | Blob, contentType: string): void;
   downloadBase64(fileName: string, content: string, contentType: string): void;
   writeClipboard(text: string): Promise<void>;
   /** The newest copy left by a page that is no longer open. */

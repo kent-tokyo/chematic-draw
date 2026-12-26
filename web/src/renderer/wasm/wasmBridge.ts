@@ -120,6 +120,11 @@ export function toMolV3000(mol: MoleculeDto): string {
   return addMolSru(wasmModule.to_mol_v3000(mol), mol);
 }
 
+/** Converts one structure without the molecule crossing to JavaScript and back. */
+export function convertText(text: string, to: 'mol' | 'mol-v3000' | 'sdf' | 'smiles'): string {
+  return wasmModule.convert_text(text, to);
+}
+
 export interface SdfConversion {
   text: string;
   converted: number;

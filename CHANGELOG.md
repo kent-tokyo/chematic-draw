@@ -3,6 +3,21 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 2.32.0 — 2026-12-26
+
+### Fixed
+
+- MOL, SDF and CML files with the usual bond length (about 1.5) opened with every atom on one spot. They are now drawn at the canvas bond length.
+- MOL, SDF and CML files are written with a bond length of 1.5 instead of the canvas units (40) that other programs did not expect.
+
+### Added
+
+- Batch SDF conversion reads the file in pieces, shows progress, can be cancelled and keeps repeating units (SRU). 100,000 records convert in about 5 s in Node.
+
+### Changed
+
+- The command line and the MCP server convert MOL, SDF and SMILES with the direct converter.
+
 ## 2.31.1 — 2026-12-26
 
 ### Fixed
