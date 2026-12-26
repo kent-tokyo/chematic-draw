@@ -3,6 +3,15 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 3.5.0 — 2026-12-26
+
+### Added
+
+- "Compounds" opens a table of an SDF, CSV, TSV or SMILES file: structure pictures, the file's data items, formula, molecular weight, LogP, TPSA and hydrogen bond donors and acceptors.
+- Sort by any column, filter by substructure (SMARTS or SMILES), put a compound on the page, and export the shown rows as SDF, CSV or SMILES. SDF records are written back exactly as they were read.
+
+Measured with 10,000 records in Chromium: rows and pictures appear in 0.4 s, all properties are computed in 3.3 s while the table stays usable, and the longest frame while scrolling is 23 ms.
+
 ## 3.4.0 — 2026-12-26
 
 ### Added

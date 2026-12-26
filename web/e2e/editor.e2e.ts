@@ -958,3 +958,23 @@ test('a chair is inserted, numbered, and kept as a template of your own', async 
   expect(saved).toContain('<s face="1">1</s>');
   await page.screenshot({ path: '/tmp/templates.png' });
 });
+test('a compound table is filtered, sorted and a row is placed on the page', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByTestId('browser-compound-table').click();
+  await page.getByTestId('compound-table-input').setInputFiles({ name: 'set.csv', mimeType: 'text/csv', buffer: Buffer.from('name,SMILES,pIC50\nethanol,CCO,5.2\nphenol,Oc1ccccc1,7\nhexane,CCCCCC,3\n') });
+  const rows = page.getByTestId('compound-row');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first()).toContainText('C2H6O');
+  await expect(rows.first().locator('img')).toBeVisible();
+  await page.getByRole('button', { name: 'MW', exact: true }).click();
+  await expect(rows.first()).toContainText('ethanol');
+  await expect(rows.last()).toContainText('phenol');
+  await page.getByLabel('Substructure (SMARTS / SMILES)').fill('[OX2H]');
+  await page.getByRole('button', { name: 'Filter' }).click();
+  await expect(rows).toHaveCount(2);
+  await rows.filter({ hasText: 'phenol' }).getByRole('button', { name: 'Place' }).click();
+  await expect(page.getByRole('dialog', { name: 'Compound table' })).toBeHidden();
+  await page.getByTestId('browser-compound-table').click();
+  await expect(rows).toHaveCount(2);
+});

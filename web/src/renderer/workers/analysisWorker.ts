@@ -1,14 +1,15 @@
 import { addMolSru, withMolSru } from '../lib/sru';
-import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_helm, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, assign_cip, to_svg, generate_3d_coords, minimize_3d_uff, standardize_molecule, mass_analysis, nmr_estimate, convert_sdf, map_reaction } from '../../../../web/src/wasm/pkg/chem_wasm';
+import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_helm, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, assign_cip, to_svg, generate_3d_coords, minimize_3d_uff, standardize_molecule, mass_analysis, nmr_estimate, convert_sdf, map_reaction, smarts_search } from '../../../../web/src/wasm/pkg/chem_wasm';
 import initNames, { smiles_to_name } from '../../wasm/names/names_wasm';
 import { MoleculeDto } from '../store/types';
 import { parseCdxmlDrawing, withCdxmlSru } from '../lib/cdxmlDrawing';
 import { withCdxmlAppearance } from '../lib/appearance';
 import { parseSdfFields, withSdfFields } from '../lib/sdfData';
 import { createSdfBatch, type SdfTarget } from '../lib/sdfBatch';
+import { describeCompounds, matchCompounds, renderCompounds, type CompoundEngine, type CompoundInput } from '../lib/compoundAnalysis';
 import { parseSessionBundle, serializeSessionBundle } from '../lib/sessionBundle';
 
-export type AnalysisOperation = 'properties' | 'extended-properties' | 'mass' | 'nmr-estimate' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'helm' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg' | 'cip' | 'coords-3d' | 'minimize-3d' | 'standardize' | 'convert-sdf' | 'map-reaction';
+export type AnalysisOperation = 'properties' | 'extended-properties' | 'mass' | 'nmr-estimate' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'helm' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg' | 'cip' | 'coords-3d' | 'minimize-3d' | 'standardize' | 'convert-sdf' | 'map-reaction' | 'compound-facts' | 'compound-match' | 'compound-svg' | 'compound-molfile';
 export interface SdfFileResult { text: Blob; converted: number; errors: { record: number; message: string }[]; warnings: { record: number; message: string }[]; }
 export interface AnalysisTask { id: string; operation: AnalysisOperation; molecule?: MoleculeDto; comparison?: MoleculeDto; text?: string; coords?: unknown; format?: string; file?: Blob; }
 
@@ -26,6 +27,15 @@ function ensureReady(): Promise<unknown> {
   ready ??= initWasm(new URL('../../../../web/src/wasm/pkg/chem_wasm_bg.wasm', import.meta.url));
   return ready;
 }
+
+const compoundEngine: CompoundEngine = {
+  parse: (text) => parse_any(text) as MoleculeDto,
+  properties: (molecule) => get_properties(molecule),
+  smiles: (molecule) => to_canonical_smiles(molecule),
+  match: (molecule, smarts) => smarts_search(molecule, smarts),
+  svg: (molecule) => to_svg(molecule),
+  molfile: (molecule) => to_sdf(molecule),
+};
 
 /** Reads the file in pieces, so its size is not limited by one string. */
 async function convertSdfFile(id: string, file: Blob, to: SdfTarget): Promise<SdfFileResult> {
@@ -62,6 +72,11 @@ self.onmessage = (event: MessageEvent<AnalysisTask>) => {
         if (operation === 'convert-sdf') {
           if (!file) throw new Error('A file is required for SDF conversion');
           value = await convertSdfFile(id, file, (format ?? 'sdf') as SdfTarget);
+        } else if (operation.startsWith('compound-')) {
+          const inputs = JSON.parse(text ?? '[]') as CompoundInput[];
+          value = operation === 'compound-facts' ? describeCompounds(inputs, compoundEngine)
+            : operation === 'compound-match' ? matchCompounds(inputs, format ?? '', compoundEngine)
+              : renderCompounds(inputs, operation === 'compound-svg' ? 'svg' : 'molfile', compoundEngine);
         } else if (operation === 'map-reaction') {
           const sides = JSON.parse(text ?? '{}') as { reactants: MoleculeDto[]; products: MoleculeDto[] };
           value = map_reaction(sides.reactants, sides.products);
