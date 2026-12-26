@@ -120,6 +120,11 @@ export function toMolV3000(mol: MoleculeDto): string {
   return addMolSru(wasmModule.to_mol_v3000(mol), mol);
 }
 
+/** Numbers the atoms of reactants and products that correspond. */
+export function mapReaction(reactants: MoleculeDto[], products: MoleculeDto[]): { reactants: MoleculeDto[]; products: MoleculeDto[] } {
+  return wasmModule.map_reaction(reactants, products) as { reactants: MoleculeDto[]; products: MoleculeDto[] };
+}
+
 /** Converts one structure without the molecule crossing to JavaScript and back. */
 export function convertText(text: string, to: 'mol' | 'mol-v3000' | 'sdf' | 'smiles'): string {
   return wasmModule.convert_text(text, to);

@@ -26,6 +26,7 @@ interface ReactionStepEditorProps {
   onArrowTypeChange: (stepId: string, arrowType: 'single' | 'double' | 'equilibrium' | 'retro') => void;
   onSuggestCoefficients: (step: MechanismStep) => void;
   onCommitCoefficients: (stepId: string, role: 'reactant' | 'product', value: string) => void;
+  onMapAtoms: (step: MechanismStep) => void;
   onAddAgent: (stepId: string) => Promise<void> | void;
   onCommitComponentIds: (stepId: string, role: ComponentRole, value: string) => void;
   onUpdateConditions: (stepId: string, conditions: Partial<ReactionCondition>) => void;
@@ -55,7 +56,7 @@ function ConditionField({ label, placeholder, value, type = 'text', min, max, on
 
 /** Controlled step-editing form. Scheme mutations are provided by the parent. */
 export function ReactionStepEditor(props: ReactionStepEditorProps) {
-  const { steps, expandedStepId, onExpandedStepIdChange, isJapanese, theme, borderColor, inputBg, textColor, labelColor, accentColor, agentDrafts, coefficientDrafts, componentIdDrafts, setAgentDrafts, setCoefficientDrafts, setComponentIdDrafts, onMoveStep, onArrowTypeChange, onSuggestCoefficients, onCommitCoefficients, onAddAgent, onCommitComponentIds, onUpdateConditions, onRemoveStep } = props;
+  const { steps, expandedStepId, onExpandedStepIdChange, isJapanese, theme, borderColor, inputBg, textColor, labelColor, accentColor, agentDrafts, coefficientDrafts, componentIdDrafts, setAgentDrafts, setCoefficientDrafts, setComponentIdDrafts, onMoveStep, onArrowTypeChange, onSuggestCoefficients, onMapAtoms, onCommitCoefficients, onAddAgent, onCommitComponentIds, onUpdateConditions, onRemoveStep } = props;
   const isDark = theme === 'dark';
   const fieldStyle = { width: '100%', padding: '4px', marginTop: '2px', border: `1px solid ${borderColor}`, borderRadius: '3px', backgroundColor: isDark ? '#0e1530' : '#ffffff', color: textColor, fontSize: '10px', boxSizing: 'border-box' } as const;
 
@@ -82,6 +83,7 @@ export function ReactionStepEditor(props: ReactionStepEditorProps) {
           <ConditionField label={isJapanese ? '触媒' : 'Catalyst'} placeholder={isJapanese ? '例：Pd/C、Et3N' : 'e.g., Pd/C, Et3N'} value={step.conditions?.catalyst} onChange={(value) => onUpdateConditions(step.id, { catalyst: value })} isDark={isDark} borderColor={borderColor} textColor={textColor} labelColor={labelColor} />
           <ConditionField label={isJapanese ? '時間' : 'Time'} placeholder={isJapanese ? '例：2時間、一晩' : 'e.g., 2h, overnight'} value={step.conditions?.time} onChange={(value) => onUpdateConditions(step.id, { time: value })} isDark={isDark} borderColor={borderColor} textColor={textColor} labelColor={labelColor} />
           <ConditionField label={isJapanese ? '収率（%）' : 'Yield (%)'} placeholder={isJapanese ? '0〜100' : '0-100'} type="number" min={0} max={100} value={step.conditions?.yield} onChange={(value) => onUpdateConditions(step.id, { yield: value ? parseInt(value, 10) : undefined })} isDark={isDark} borderColor={borderColor} textColor={textColor} labelColor={labelColor} />
+          <button type="button" data-testid={`reaction-step-${index + 1}-map-atoms`} disabled={step.reactants.length === 0 || step.products.length === 0} onClick={() => onMapAtoms(step)} style={{ width: '100%', padding: '4px', marginBottom: '8px', border: `1px solid ${accentColor}`, borderRadius: '3px', background: 'transparent', color: accentColor, fontSize: '9px', cursor: 'pointer' }}>{isJapanese ? '原子を自動対応付け' : 'Map atoms'}</button>
           {bondChanges(step).length > 0 && <div data-testid={`reaction-step-${index + 1}-bond-changes`} style={{ marginBottom: '8px', fontSize: '10px', color: labelColor }}>{isJapanese ? '結合の変化（原子マップ）' : 'Bond changes (by atom map)'}<ul style={{ margin: '2px 0 0', paddingLeft: '16px', color: textColor }}>{bondChanges(step).map((change) => <li key={`${change.kind}:${change.atoms.join()}`}>{describeBondChange(change, isJapanese ? 'ja' : 'en')}</li>)}</ul></div>}
           <button onClick={() => onRemoveStep(step.id)} style={{ width: '100%', padding: '4px', backgroundColor: '#d94545', color: 'white', border: 'none', borderRadius: '3px', cursor: 'pointer', fontSize: '10px', marginTop: '4px' }}>{isJapanese ? 'ステップを削除' : 'Remove Step'}</button>
         </div>}
