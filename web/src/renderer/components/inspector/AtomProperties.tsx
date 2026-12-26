@@ -1,3 +1,4 @@
+import { HighlightPicker } from './HighlightPicker';
 import React from 'react';
 import { ElementPicker } from './ElementPicker';
 import { useUIStore } from '../../store/uiStore';
@@ -113,6 +114,8 @@ export function AtomProperties({ atom, onUpdate }: AtomPropertiesProps) {
           {language === 'ja' ? '反応の対応原子を同じ番号で指定します。0は未指定です。' : 'Use the same number to identify an atom across a reaction; 0 means unspecified.'}
         </div>
       </div>
+
+      <HighlightPicker color={atom.color} onPick={(color) => onUpdate('color', color)} />
 
       <div style={{ fontSize: '10px', color: labelColor, padding: '8px', backgroundColor: theme === 'dark' ? '#2f3a47' : '#f3f5f8', borderRadius: '3px' }}>
         <strong>{language === 'ja' ? '原子ID:' : 'Atom ID:'}</strong> {atom.id}

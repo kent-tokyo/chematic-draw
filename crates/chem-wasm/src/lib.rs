@@ -5,6 +5,7 @@
 //! chemistry convention (Y-up). The TS side never sees chemistry Y-up coordinates.
 
 mod analysis;
+mod appearance;
 mod atom_map;
 mod document_adapters;
 mod double_bond;

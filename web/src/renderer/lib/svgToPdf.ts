@@ -197,11 +197,13 @@ export function svgToPdf(svgText: string): Uint8Array {
     const fill = parseColor(tag === 'line' || tag === 'polyline' ? 'none' : (paint(el, 'fill') ?? 'black'));
     const stroke = parseColor(paint(el, 'stroke'));
     const strokeWidth = parseFloat(paint(el, 'stroke-width') ?? '1') || 1;
+    const dashes = (paint(el, 'stroke-dasharray') ?? '').split(/[\s,]+/).map(parseFloat).filter((v) => v > 0);
     const draw = (path: string) => {
       ops.push('q');
       if (Number.isFinite(opacity) && opacity < 1) ops.push(`/${gsFor(opacity)} gs`);
       if (fill) ops.push(rgbOp(fill, 'rg'));
       if (stroke) ops.push(rgbOp(stroke, 'RG'), `${num(strokeWidth * scale)} w`, '1 J 1 j');
+      if (stroke && dashes.length > 0) ops.push(`[${dashes.map((v) => num(v * scale)).join(' ')}] 0 d`);
       ops.push(path, fill && stroke ? 'B' : fill ? 'f' : stroke ? 'S' : 'n', 'Q');
     };
 

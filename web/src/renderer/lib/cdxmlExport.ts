@@ -1,5 +1,6 @@
 import { MoleculeDto } from '../store/types';
 import type { CdxmlDocument as ContractCdxmlDocument, CdxmlLoss as ContractCdxmlLoss } from '../../../../packages/chematic-contract/src/index';
+import { BOLD_MARK, colorTable } from './appearance';
 import { renderCdxmlDrawing, renderCdxmlSru } from './cdxmlDrawing';
 import { derivableMarks } from './wedges';
 import { ATOMIC_NUMBERS_BY_ELEMENT, IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
@@ -95,6 +96,7 @@ function writeFragment(
   usedIds = new Set(molecule.atoms.map((atom) => atom.id)),
   // Filled with the ids written, for elements that refer to atoms and bonds.
   written: { nodes?: Map<number, number>; bonds?: Map<number, number> } = {},
+  table = colorTable(molecule),
 ): string {
   const fragmentId = reserveId(usedIds);
   const idByAtomId = new Map(molecule.atoms.map((atom) => [atom.id, atom.id > 0 ? atom.id : reserveId(usedIds)]));
@@ -112,6 +114,8 @@ function writeFragment(
     if (atom.isotope !== undefined) attrs.push(`Isotope="${atom.isotope}"`);
     for (const [key, value] of Object.entries(cdxmlHydrogenAttributes(atom, aromaticIds.has(atom.id)))) attrs.push(`${key}="${value}"`);
     if (atom.atom_map > 0) attrs.push(`Map="${atom.atom_map}"`);
+    const color = table.numberOf(atom.color);
+    if (color !== null) attrs.push(`color="${color}"`);
     if (atom.display_label && atom.wildcard !== true) attrs.push(`Label="${escapeXml(atom.display_label)}"`);
     return `<n ${attrs.join(' ')}/>`;
   });
@@ -124,7 +128,13 @@ function writeFragment(
     if (begin === undefined || end === undefined) throw new Error(`CDXML bond ${bond.id} references a missing atom`);
     // CDXML writes aromatic bonds as Order="1.5" and hashed wedges as
     // WedgedHashBegin; "4" and "DashBegin" are read back as other bonds.
-    const attrs = [`B="${begin}"`, `E="${end}"`, `Order="${cdxmlOrder(bond.order)}"`];
+    const style = bond.order === 1 && bond.stereo === 0 ? bond.style : undefined;
+    const attrs = [`B="${begin}"`, `E="${end}"`, `Order="${style === 'dative' ? 'dative' : cdxmlOrder(bond.order)}"`];
+    if (style === 'bold') attrs.push('Display="Bold"', BOLD_MARK);
+    if (style === 'dashed') attrs.push('Display="Dash"');
+    if (style === 'wavy') attrs.push('Display="Wavy"');
+    const color = table.numberOf(bond.color);
+    if (color !== null) attrs.push(`color="${color}"`);
     if (molecule.sru?.length) {
       const id = reserveId(usedIds);
       written.bonds?.set(bond.id, id);
@@ -232,5 +242,5 @@ export function exportCdxml(molecule: MoleculeDto): string {
     ...renderCdxmlSru(molecule, written.nodes, written.bonds, () => reserveId(usedIds)),
     ...renderCdxmlDrawing(molecule.drawing, () => reserveId(usedIds)),
   ].join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<CDXML>\n<page id="${pageId}">\n${content}\n</page>\n</CDXML>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<CDXML>\n${colorTable(molecule).xml}<page id="${pageId}">\n${content}\n</page>\n</CDXML>`;
 }

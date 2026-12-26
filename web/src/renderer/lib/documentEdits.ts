@@ -27,8 +27,8 @@ export interface EditEngine {
   invertStereocenter(molecule: MoleculeDto, atomId: number): MoleculeDto;
 }
 
-const ATOM_FIELDS = ['id', 'element', 'x', 'y', 'charge', 'atom_map', 'isotope', 'hydrogen_count', 'radical', 'wildcard', 'wildcard_label', 'display_label', 'selected'];
-const BOND_FIELDS = ['id', 'from', 'to', 'order', 'stereo', 'either', 'selected'];
+const ATOM_FIELDS = ['id', 'element', 'x', 'y', 'charge', 'atom_map', 'isotope', 'hydrogen_count', 'radical', 'wildcard', 'wildcard_label', 'display_label', 'selected', 'color'];
+const BOND_FIELDS = ['id', 'from', 'to', 'order', 'stereo', 'either', 'selected', 'color', 'style'];
 
 /** Refuse a misspelled field instead of ignoring it. JSON has no undefined: null clears a field. */
 function known<T extends object>(value: T, allowed: readonly string[]): T {

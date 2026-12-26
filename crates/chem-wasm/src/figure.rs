@@ -1,5 +1,6 @@
 //! Depiction SVG for figures: the default look and the ACS journal settings.
 
+use super::appearance::{Looks, looks_of, with_bond_looks};
 use super::{MoleculeDto, dto_to_chem};
 use chematic::depict::{LabelColors, Layout, Point, RenderOptions, render_svg_with_label_colors};
 use serde::Deserialize;
@@ -327,15 +328,32 @@ fn include_in_view(lines: &mut [String], points: &[(f64, f64)]) {
 
 /// Aromatic rings are drawn with alternating double bonds, and element colours
 /// go on the letters only.
+/// What a figure draws beside the molecule itself, read next to it.
+#[derive(Default)]
+struct Extras {
+    units: Vec<UnitDto>,
+    notes: Vec<NoteDto>,
+    page: PageDto,
+    looks: Looks,
+}
+
+fn extras_of(mol_json: &JsValue) -> Extras {
+    Extras {
+        units: units_of(mol_json),
+        notes: notes_of(mol_json),
+        page: page_of(mol_json),
+        looks: looks_of(mol_json),
+    }
+}
+
 fn render(
     dto: &MoleculeDto,
-    units: &[UnitDto],
-    notes: &[NoteDto],
-    page: &PageDto,
+    extras: &Extras,
     scale: f64,
     padding: f64,
     black: bool,
 ) -> Result<String, JsValue> {
+    let Extras { units, notes, page, looks } = extras;
     let molecule = dto_to_chem(dto)?;
     let layout = Layout {
         coords: page_coords(dto)
@@ -357,9 +375,20 @@ fn render(
             labels = labels.with_atom(idx, "#000000");
         }
     }
+    // A chosen colour shows also where the style is otherwise black.
+    for (look, atom) in looks
+        .atoms
+        .iter()
+        .filter_map(|look| Some((look, dto.atoms.iter().position(|a| a.id == look.id)?)))
+    {
+        if let (Some(color), Some((idx, _))) = (&look.color, molecule.atoms().nth(atom)) {
+            labels = labels.with_atom(idx, color);
+        }
+    }
     let svg = render_svg_with_label_colors(&molecule, &layout, &options, &labels);
     let svg = hydrogens_outward(&svg, &left_end_atoms(dto, scale));
-    let svg = with_wildcard_labels(dashed_hydrogen_bonds(svg, dto, scale), dto, scale);
+    let svg = with_bond_looks(dashed_hydrogen_bonds(svg, dto, scale), dto, looks, scale);
+    let svg = with_wildcard_labels(svg, dto, scale);
     Ok(with_page(with_notes(with_units(svg, dto, units, scale), notes, scale), page, scale))
 }
 
@@ -529,12 +558,12 @@ fn widen_to(lines: &mut [String], left: f64) {
 }
 
 /// The value of `name="…"` in an SVG tag.
-fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+pub(crate) fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     let start = tag.find(&format!(" {name}=\""))? + name.len() + 3;
     tag[start..].split('"').next()
 }
 
-fn with_attribute(tag: &str, name: &str, value: &str) -> String {
+pub(crate) fn with_attribute(tag: &str, name: &str, value: &str) -> String {
     match attribute(tag, name) {
         Some(old) => tag.replacen(
             &format!(" {name}=\"{old}\""),
@@ -591,7 +620,8 @@ fn journal_finish(svg: &str, style: &JournalStyle, units_per_bond: f64) -> Strin
             }
         }
         out.push(
-            tag.replace("stroke-width=\"1.5\"", &format!("stroke-width=\"{line:.2}\""))
+            tag.replace("stroke-width=\"6\"", &format!("stroke-width=\"{:.2}\"", line * 4.0))
+                .replace("stroke-width=\"1.5\"", &format!("stroke-width=\"{line:.2}\""))
                 .replace(
                     "font-family=\"sans-serif\"",
                     "font-family=\"Arial, Helvetica, sans-serif\"",
@@ -605,7 +635,7 @@ fn journal_finish(svg: &str, style: &JournalStyle, units_per_bond: f64) -> Strin
 pub fn to_svg(mol_json: &JsValue) -> Result<String, JsValue> {
     let dto: MoleculeDto = serde_wasm_bindgen::from_value(mol_json.clone())
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
-    render(&dto, &units_of(mol_json), &notes_of(mol_json), &page_of(mol_json), 1.0, 20.0, false)
+    render(&dto, &extras_of(mol_json), 1.0, 20.0, false)
 }
 
 /// The depiction with the ACS Document 1996 drawing settings, in black.
@@ -631,7 +661,7 @@ fn journal_svg(mol_json: &JsValue, style: &JournalStyle) -> Result<String, JsVal
         .map_err(|e| JsValue::from_str(&format!("JSON decode failed: {e}")))?;
     let units = LABEL_UNITS * style.bond / style.label;
     let scale = median_bond_length(&dto).map_or(1.0, |length| units / length);
-    let svg = render(&dto, &units_of(mol_json), &notes_of(mol_json), &page_of(mol_json), scale, 10.0, true)?;
+    let svg = render(&dto, &extras_of(mol_json), scale, 10.0, true)?;
     Ok(journal_finish(&svg, style, units))
 }
 
@@ -692,7 +722,7 @@ mod tests {
                          {"id":2,"from":1,"to":3,"order":0,"stereo":0}]}"#,
         )
         .expect("molecule");
-        let svg = render(&dto, &[], &[], &PageDto::default(), 1.0, 20.0, true).expect("figure");
+        let svg = render(&dto, &Extras::default(), 1.0, 20.0, true).expect("figure");
         assert!(svg.contains(">R1</text>"), "{svg}");
         assert_eq!(svg.matches("stroke-dasharray").count(), 1, "{svg}");
     }

@@ -1,3 +1,4 @@
+import { BOND_STYLES, isColor } from './appearance';
 import { MoleculeDto } from '../store/types';
 import {
   EXTENSION_API_VERSION,
@@ -46,6 +47,7 @@ export function validateMoleculeDocument(molecule: MoleculeDto): string[] {
     if (atom.wildcard_label !== undefined && atom.wildcard_label !== null && (typeof atom.wildcard_label !== 'string' || atom.wildcard_label.length > MAX_DISPLAY_LABEL_LENGTH)) errors.push(`Atom ${atom.id} has an invalid wildcard label`);
     if (atom.isotope !== undefined && (!Number.isInteger(atom.isotope) || atom.isotope < 1)) errors.push(`Atom ${atom.id} has an invalid isotope`);
     if (atom.hydrogen_count !== undefined && (!Number.isInteger(atom.hydrogen_count) || atom.hydrogen_count < 0)) errors.push(`Atom ${atom.id} has an invalid hydrogen count`);
+    if (atom.color !== undefined && atom.color !== null && !isColor(atom.color)) errors.push(`Atom ${atom.id} has an invalid colour`);
     if (atom.radical !== undefined && (!Number.isInteger(atom.radical) || atom.radical < 0)) errors.push(`Atom ${atom.id} has an invalid radical count`);
   }
   const bondIds = new Set<number>();
@@ -64,6 +66,8 @@ export function validateMoleculeDocument(molecule: MoleculeDto): string[] {
       if (bondEndpoints.has(endpoints)) errors.push(`Bond ${bond.id} duplicates an existing atom pair`);
       bondEndpoints.add(endpoints);
     }
+    if (bond.color !== undefined && bond.color !== null && !isColor(bond.color)) errors.push(`Bond ${bond.id} has an invalid colour`);
+    if (bond.style !== undefined && bond.style !== null && !BOND_STYLES.includes(bond.style)) errors.push(`Bond ${bond.id} has an unknown style`);
     if (![0, 1, 2, 3, 4].includes(bond.order) || !VALID_BOND_STEREO.has(bond.stereo)) errors.push(`Bond ${bond.id} has unsupported order or stereo`);
   }
   if (molecule.sdf_fields !== undefined && !(Array.isArray(molecule.sdf_fields)
