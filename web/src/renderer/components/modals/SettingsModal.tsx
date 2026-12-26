@@ -20,6 +20,8 @@ export function SettingsModal() {
   const pngDpi = useUIStore((s) => s.pngDpi);
   const setPngDpi = useUIStore((s) => s.setPngDpi);
   const pngTransparent = useUIStore((s) => s.pngTransparent);
+  const embedDrawing = useUIStore((s) => s.embedDrawing);
+  const setEmbedDrawing = useUIStore((s) => s.setEmbedDrawing);
   const setPngTransparent = useUIStore((s) => s.setPngTransparent);
   const figureStyle = useUIStore((s) => s.figureStyle);
   const setFigureStyle = useUIStore((s) => s.setFigureStyle);
@@ -122,6 +124,10 @@ export function SettingsModal() {
             onChange={(event) => setPngTransparent(event.target.checked)}
           />
           {language === 'ja' ? 'PNG の背景を透明にする' : language === 'zh' ? 'PNG 背景透明' : 'Transparent PNG background'}
+        </label>
+        <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}>
+          <input type="checkbox" data-testid="embed-drawing" checked={embedDrawing} onChange={(event) => setEmbedDrawing(event.target.checked)} />
+          {language === 'ja' ? '図（PNG・SVG・PDF）に編集データを含める' : language === 'zh' ? '在图片（PNG、SVG、PDF）中保存可编辑数据' : 'Keep editable drawing data in PNG, SVG and PDF figures'}
         </label>
       </div>
     </Modal>

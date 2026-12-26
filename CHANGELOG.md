@@ -3,6 +3,14 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 3.1.0 — 2026-12-26
+
+### Added
+
+- Saved PNG, SVG and PDF figures carry the drawing. Open one, or a Word, PowerPoint or Excel file that holds one, to edit it again. In a test on 69 ChemDraw files, atoms, bonds and coordinates came back unchanged from all three formats. Turn it off in Settings if a figure should hold the picture only.
+- InChI, CXSMILES (atom labels and coordinates) and RDF files open. An InChI of 4,985 of 4,990 NCI molecules is written back unchanged, and 128 of 128 configurations of a caged diacetate.
+- The reaction panel imports the first reaction of an RDF file.
+
 ## 3.0.0 — 2026-12-26
 
 ### Added
