@@ -1,7 +1,8 @@
 name: Formal checks
 
-# TLC model-checks the models in formal/tla. Runs only when a model or the code
-# it describes changes. See formal/README.md.
+# TLC model-checks the models in formal/tla and Lean builds the proofs in
+# formal/lean. Runs only when they or the code they describe change. See
+# formal/README.md.
 on:
   workflow_dispatch:
   pull_request:
@@ -12,6 +13,9 @@ on:
       - web/src/renderer/lib/workerPool.ts
       - web/src/renderer/lib/analysisWorkerClient.ts
       - web/src/renderer/lib/queryWorkerClient.ts
+      - web/src/renderer/store/moleculeStore.ts
+      - web/src/renderer/lib/selectionTransforms.ts
+      - web/src/__tests__/fixtures/editorModel.json
       - .github/workflows/formal.yml
 
 concurrency:
@@ -35,3 +39,25 @@ jobs:
           persist-credentials: false
       - name: Model-check (pinned TLC, checksum verified)
         run: formal/tla/run.sh
+
+  lean:
+    name: Lean proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LEAN_VERSION: '4.29.1'
+      LEAN_SHA256: bf062d29556d655685fb287563c249ad6a8fde34352c18b5e32568a595c1aec1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install Lean (pinned release, checksum verified)
+        run: |
+          archive="lean-${LEAN_VERSION}-linux.tar.zst"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/leanprover/lean4/releases/download/v${LEAN_VERSION}/${archive}"
+          echo "${LEAN_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar --zstd -xf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-${LEAN_VERSION}-linux/bin" >> "$GITHUB_PATH"
+      - name: Build, audit axioms and compare the model's cases
+        run: formal/lean/run.sh

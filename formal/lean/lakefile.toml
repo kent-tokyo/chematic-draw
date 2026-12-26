@@ -1,0 +1,10 @@
+name = "editor"
+version = "0.1.0"
+defaultTargets = ["Editor", "vectors"]
+
+[[lean_lib]]
+name = "Editor"
+
+[[lean_exe]]
+name = "vectors"
+root = "Vectors"
