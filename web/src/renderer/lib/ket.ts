@@ -2,6 +2,7 @@
  * Ketcher's KET format: molecules, reaction arrows and plain text. KET has a
  * bond length of 1 and y pointing up; the editor uses 40 units and y down.
  */
+import { expandKetMonomers } from './ketMonomers';
 import type { DrawingArrow } from '../../../../packages/chematic-contract/src/index';
 import type { KetExtras, Molecule, MoleculeAtom, MoleculeBond, MoleculeDrawing } from '../../../../packages/chematic-contract/src/index';
 import { ATOMIC_NUMBERS_BY_ELEMENT, IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
@@ -72,7 +73,7 @@ export function isKet(text: string): boolean {
 }
 
 export function parseKet(text: string): Molecule {
-  const document = JSON.parse(text) as { root?: { nodes?: KetNode[] } } & Record<string, unknown>;
+  const document = expandKetMonomers(JSON.parse(text) as { root?: { nodes?: KetNode[] } } & Record<string, unknown>);
   const nodes = document.root?.nodes;
   if (!Array.isArray(nodes)) throw new Error('KET file has no root node list');
   const atoms: MoleculeAtom[] = [];
