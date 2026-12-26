@@ -33,7 +33,7 @@ Desktop releases from the 1.x series remain available on [GitHub Releases](https
 - Author reaction schemes, mechanism arrows, coefficients, and conditions;
   review structural-consistency diagnostics and run bounded multi-reactant
   SMIRKS transformations.
-- Exchange SMILES, MOL V2000/V3000, SDF, CML, supported-subset CDXML, RXN,
+- Exchange SMILES, CXSMILES, InChI, MOL V2000/V3000, SDF, CML, MRV, MOL2, CDX, supported-subset CDXML, RXN, RDF, reaction SMILES,
   reaction JSON, SVG, PNG, PDF, and session bundles with explicit loss warnings.
 - Use English, Japanese, or Simplified Chinese UI with dark mode. PubChem is
   an explicit network lookup.
@@ -76,5 +76,5 @@ Electron-free embedding package are documented in
 [`packages/chematic-contract`](packages/chematic-contract/README.md) and
 [`packages/chematic-web`](packages/chematic-web/README.md).
 
-Version `v3.6.0` uses `chematic` v1.3.14 plus later main (2cdc7366). The app is MIT-licensed. See
+Version `v3.7.0` uses `chematic` v1.3.14 plus later main (2cdc7366). The app is MIT-licensed. See
 [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) for project policy.

@@ -88,7 +88,7 @@ export function ReactionPanel() {
     selectedTemplate, setSelectedTemplate, reactionError,
     handleRunReaction, handleRunMultiReactantReaction,
   } = useReactionExecution({ isJapanese, addStepToScheme, setStatus });
-  const { handleExportJSON, handleExportSVG, handleExportPDF, handleExportCSV, handleExportRXN, handleImportJSON } = useReactionFileActions({
+  const { handleExportJSON, handleExportSVG, handleExportPDF, handleExportCSV, handleExportRXN, handleExportOther, handleImportJSON } = useReactionFileActions({
     scheme, schemeLayout, svgPreset, pageSize, fontScale, isJapanese, setStatus, loadScheme, fileInputRef,
   });
 
@@ -166,6 +166,7 @@ export function ReactionPanel() {
           onExportSVG={handleExportSVG}
           onExportPDF={() => void handleExportPDF()}
           onExportRXN={handleExportRXN}
+          onExportOther={handleExportOther}
           onExportCSV={handleExportCSV}
           onImport={handleImportJSON}
           fileInputRef={fileInputRef}

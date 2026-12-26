@@ -989,3 +989,31 @@ test('conformers are searched, and a JCAMP spectrum is opened', async ({ page })
   await page.getByTestId('jcamp-input').setInputFiles({ name: 'a.jdx', mimeType: 'text/plain', buffer: Buffer.from('##TITLE= sample\n##XUNITS= 1/CM\n##FIRSTX= 400\n##LASTX= 409\n##NPOINTS= 10\n##XYDATA= (X++(Y..Y))\n400AJT%TjW\n##END=\n') });
   await expect(page.getByTestId('jcamp-spectrum')).toContainText('10 points');
 });
+
+test('saves CDX, MRV, MOL2, CXSMILES and InChI, and opens what it saved', async ({ page }) => {
+  await page.goto('./?editor');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.locator('.browser-smiles-menu summary', { hasText: 'SMILES' }).click();
+  await page.locator('#browser-smiles-input').fill('C[C@H](N)C(=O)O');
+  await page.locator('#browser-smiles-input').press('Enter');
+  await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 5b');
+  page.on('dialog', (dialog) => void dialog.accept());
+  const saved: Record<string, string> = {};
+  for (const format of ['cdx', 'mrv', 'mol2', 'cxsmiles', 'inchi']) {
+    const download = page.waitForEvent('download');
+    await page.getByTestId(`browser-export-${format}`).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe(`chematic-structure.${format}`);
+    saved[format] = (await file.path())!;
+    expect((await readFile(saved[format])).length).toBeGreaterThan(10);
+  }
+  // Each opens again as the same molecule, atoms and bonds.
+  for (const [format, path] of Object.entries(saved).filter(([name]) => name !== 'inchi')) {
+    await page.getByTestId('browser-open-input').setInputFiles({ name: `again.${format}`, mimeType: 'application/octet-stream', buffer: await readFile(path) });
+    await expect(page.getByRole('status')).toContainText(`again.${format}`);
+    await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 5b');
+  }
+  await page.getByTestId('browser-open-input').setInputFiles({ name: 'water.xyz', mimeType: 'text/plain', buffer: Buffer.from('3\nwater\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\n') });
+  await expect(page.getByRole('status')).toContainText('water.xyz');
+  await expect(page.getByTestId('toolbar-summary')).toContainText('1a • 0b');
+});

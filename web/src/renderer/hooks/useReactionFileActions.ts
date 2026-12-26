@@ -6,7 +6,7 @@ import { useUIStore } from '../store/uiStore';
 import { figurePdf } from '../lib/figurePdf';
 import { browserDocumentHost } from '../../lib/documentHost';
 import { exportSchemeAsJSON, importSchemeFromJSON, exportSchemeAsSVG, exportSchemeAsCSV, SchemeFontScale, SchemePageSize, SchemeSvgPreset } from '../lib/schemeExport';
-import { exportRxn, importRxn, rxnFromRdf, lacksCoordinates, rxnSchemeV2000Losses, rxnV2000Losses } from '../lib/rxnExport';
+import { exportRxn, exportRxnV3000, exportReactionSmiles, exportRdf, importRxn, importReactionSmiles, rdfReactions, lacksCoordinates, rxnSchemeV2000Losses, rxnV2000Losses } from '../lib/rxnExport';
 import { assertPublicationLayout } from '../lib/layoutMetrics';
 import * as wasmBridge from '../wasm/wasmBridge';
 import { exportLossMessage, exportLosses } from '../lib/exportLoss';
@@ -18,7 +18,7 @@ import type { ReactionSchemeContext } from '../store/types';
 
 type SchemeState = ReturnType<typeof useReactionSchemeStore.getState>;
 
-/** Export a reaction scheme (JSON, SVG, PDF, CSV, RXN) and import JSON or RXN. */
+/** Export a reaction scheme (JSON, SVG, PDF, CSV, RXN, reaction SMILES, RDF) and import them. */
 /** Reaction figures are always set as a journal sets them. */
 const journalStyle = () => {
   const { figureStyle } = useUIStore.getState();
@@ -145,6 +145,30 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
     setStatus(isJapanese ? 'RXN V2000として出力しました' : 'Exported as RXN V2000');
   };
 
+  /** V3000, reaction SMILES and RDF: agents are kept, coefficients are not. */
+  const handleExportOther = (format: 'rxn-v3000' | 'smiles' | 'rdf') => {
+    const steps = scheme.steps;
+    const multiStep = format !== 'rdf' ? rxnSchemeV2000Losses(steps.length) : [];
+    const coefficients = steps.some((step) => [...(step.reactantCoefficients ?? []), ...(step.productCoefficients ?? [])].some((value) => value !== 1));
+    if (multiStep.length > 0 || coefficients) {
+      setStatus(multiStep[0]?.message ?? (isJapanese ? 'この形式は化学量論係数を保持できません。JSON で出力してください。' : 'This format cannot hold stoichiometric coefficients; export JSON instead.'));
+      return;
+    }
+    const reactions = steps.map(({ reactants, products, agents }) => ({ reactants, products, agents }));
+    try {
+      const name = scheme.title || 'reaction';
+      const molecules = reactions.flatMap((reaction) => [...reaction.reactants, ...(reaction.agents ?? []), ...reaction.products]);
+      const losses = format === 'smiles' ? [] : molecules.flatMap((molecule) => exportLosses(molecule, 'rxn-v2000')).filter((loss) => loss.code !== 'isotope');
+      if (losses.length > 0 && !window.confirm(exportLossMessage(`${name}_export.${format === 'rdf' ? 'rdf' : 'rxn'}`, losses))) return;
+      if (format === 'rxn-v3000') downloadFile(`${name}_export.rxn`, exportRxnV3000(reactions[0], wasmBridge.toMolV3000), 'chemical/x-mdl-rxn');
+      else if (format === 'rdf') downloadFile(`${name}_export.rdf`, exportRdf(reactions, wasmBridge.toMolV3000), 'chemical/x-mdl-rdf');
+      else downloadFile(`${name}_export.smi`, exportReactionSmiles(reactions[0], wasmBridge.toCanonicalSmiles), 'chemical/x-daylight-smiles');
+      setStatus(isJapanese ? '出力しました' : 'Exported');
+    } catch (error) {
+      setStatus(`${isJapanese ? '出力に失敗しました' : 'Export failed'}: ${(error as Error).message}`);
+    }
+  };
+
   const handleImportJSON = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -152,18 +176,36 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
     try {
       assertFileSize(file);
       const text = await file.text();
-      const rdf = file.name.toLowerCase().endsWith('.rdf');
-      const importedScheme = rdf || file.name.toLowerCase().endsWith('.rxn')
+      const lower = file.name.toLowerCase();
+      const rdf = lower.endsWith('.rdf');
+      const reactionSmiles = /\.(?:smi|smiles|rsmi|txt)$/.test(lower);
+      let rxnText = text;
+      if (rdf) {
+        const reactions = rdfReactions(text);
+        let index = 0;
+        if (reactions.length > 1) {
+          const answer = window.prompt(
+            isJapanese ? `${reactions.length}件の反応があります。開く番号を入力してください。` : `This file holds ${reactions.length} reactions. Enter the number to open.`,
+            '1',
+          );
+          if (answer === null) return;
+          index = Number(answer) - 1;
+          if (!/^\d+$/.test(answer.trim()) || index < 0 || index >= reactions.length) throw new Error(isJapanese ? '反応の番号が範囲外です' : 'Invalid reaction number');
+        }
+        rxnText = reactions[index];
+      }
+      const parse = (block: string) => {
+        const molecule = wasmBridge.parseMolecule(block);
+        return lacksCoordinates(molecule) ? wasmBridge.cleanLayout(molecule) : molecule;
+      };
+      const importedScheme = rdf || reactionSmiles || lower.endsWith('.rxn')
         ? (() => {
-          const rxn = importRxn(rdf ? rxnFromRdf(text) : text, (block) => {
-            const molecule = wasmBridge.parseMolecule(block);
-            return lacksCoordinates(molecule) ? wasmBridge.cleanLayout(molecule) : molecule;
-          });
+          const rxn = reactionSmiles ? importReactionSmiles(text, parse) : importRxn(rxnText, parse);
           return {
             id: `scheme-${Date.now()}`,
-            title: file.name.replace(/\.(?:rxn|rdf)$/i, ''),
-            description: 'Imported from RXN V2000',
-            steps: [{ id: `step-${Date.now()}`, reactants: rxn.reactants, products: rxn.products, arrows: [], mechanismType: 'sn2' as const, conditions: {}, arrowType: 'single' as const }],
+            title: file.name.replace(/\.[^.]*$/, ''),
+            description: reactionSmiles ? 'Imported from reaction SMILES' : 'Imported from RXN',
+            steps: [{ id: `step-${Date.now()}`, reactants: rxn.reactants, products: rxn.products, ...(rxn.agents && { agents: rxn.agents }), arrows: [], mechanismType: 'sn2' as const, conditions: {}, arrowType: 'single' as const }],
             currentStepIndex: 0,
             viewMode: 'step' as const,
           };
@@ -175,11 +217,11 @@ export function useReactionFileActions({ scheme, schemeLayout, svgPreset, pageSi
       } else {
         setStatus(isJapanese ? 'JSONの読み込みに失敗しました' : 'Failed to import JSON');
       }
-    } catch {
-      setStatus(isJapanese ? 'ファイルの読み込み中にエラーが発生しました' : 'Error reading file');
+    } catch (error) {
+      setStatus(`${isJapanese ? 'ファイルの読み込み中にエラーが発生しました' : 'Error reading file'}: ${(error as Error).message}`);
     }
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  return { handleExportJSON, handleExportSVG, handleExportPDF, handleExportCSV, handleExportRXN, handleImportJSON };
+  return { handleExportJSON, handleExportSVG, handleExportPDF, handleExportCSV, handleExportRXN, handleExportOther, handleImportJSON };
 }

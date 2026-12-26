@@ -14,11 +14,17 @@ change.
 | CML | ✅ | ✅ | ✅ | |
 | CDXML | ✅ supported subset | ✅ supported subset | ✅ single-fragment corpus; 67 of 75 ChemDraw-saved files round-trip ([corpus](COMPARISON.md#measured-opening-chemdraw-files)) | Pages, text, arrows, basic graphics, documented transforms, and molecule data are covered. Advanced presentation semantics are not. |
 | KET | ✅ molecules, arrows, text | ✅ same | ✅ checked against Indigo 1.49 | Atom lists, R-groups and query bonds are rejected; SRU, SUP and DAT S-groups are read and written; other S-groups are kept for saving as KET again. |
-| RXN | ✅ V2000, one step | ✅ V2000, one step | ✅ | Use reaction JSON v2 for agents, coefficients, or multiple steps. |
-| InChI | ✅ | ✅ | ✅ 4,985 of 4,990 NCI InChIs | Standard InChI and InChIKey (IUPAC library). A double bond with no stated geometry is read as drawn. A read structure is laid out anew. |
-| CXSMILES | ✅ labels and coordinates | ❌ | N/A | Stereo groups are not kept. |
-| RDF | ✅ first molecule or reaction | ❌ | N/A | Reactions open from the reaction panel. |
-| XYZ / PDB | ✅ coordinates only | ❌ | N/A | Import for the 3D viewer; neither supplies molecular connectivity here. |
+| RXN V2000 | ✅ one step | ✅ one step | ✅ | Use RXN V3000 for agents, and reaction JSON v2 for coefficients or multiple steps. |
+| InChI | ✅ | ✅ (also saved as a file) | ✅ 4,985 of 4,990 NCI InChIs | Standard InChI and InChIKey (IUPAC library). A double bond with no stated geometry is read as drawn. A read structure is laid out anew. |
+| CXSMILES | ✅ labels and coordinates | ✅ labels and coordinates | ✅ 5,118 molecules | Stereo groups are not kept. |
+| CDX (ChemDraw binary) | ✅ | ✅ structures and text | ✅ 5,118 molecules | Arrows, shapes, brackets, colours and line styles are not written, and the export is confirmed first. Not tried in ChemDraw itself. |
+| MRV (Marvin) | ✅ | ✅ | ✅ 5,118 molecules | RDKit reads all 5,118 written files. |
+| MOL2 | ✅ first record | ✅ | ✅ 5,103 of 5,118, ignoring charges and open double bonds | MOL2 has no formal charges, mass numbers or "either" double bonds. Molecules with stereocentres are written with 3D positions. |
+| ChemDoodle JSON, PubChem JSON | ✅ first molecule | ❌ | N/A | |
+| RXN V3000 | ✅ | ✅ one step, with agents | ✅ | Coefficients are not kept. |
+| Reaction SMILES | ✅ | ✅ one step, with agents | ✅ | A dot separates molecules, so salts are read as separate ions. |
+| RDF | ✅ first molecule, or one chosen reaction | ✅ one record per reaction step | ✅ | |
+| XYZ / PDB / mmCIF / CIF | ✅ coordinates | ❌ | N/A | **Open** draws them as a structure (up to 300 atoms); the files state no bonds or charges, so these are judged from distances. |
 | JSON session bundle | ✅ | ✅ | ✅ | Local review bundle, not general chemical interchange. |
 | JSON reaction document | ✅ v2; v1 migration | ✅ v2 | ✅ | Unknown future schemas are rejected. |
 | SVG | ❌ | ✅ (`to_svg`) | N/A | Rendering target, not chemical interchange. |

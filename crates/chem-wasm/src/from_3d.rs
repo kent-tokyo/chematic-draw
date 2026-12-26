@@ -189,7 +189,7 @@ fn alternating_path(
     None
 }
 
-fn set_configurations(mol: &mut Molecule, points: &[(f64, f64, f64)]) {
+pub(crate) fn set_configurations(mol: &mut Molecule, points: &[(f64, f64, f64)]) {
     let coords = chematic::threed::Coords3D {
         points: points.iter().map(|&(x, y, z)| chematic::threed::Point3 { x, y, z }).collect(),
     };
