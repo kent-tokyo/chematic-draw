@@ -63,6 +63,12 @@ adapter, bounded input, and a focused contract test.
 cd web && npm ci && npm run build:cli      # needs Rust and wasm-pack
 node dist-cli/chematic-draw.cjs convert library.sdf --to smi -o library.smi
 node dist-cli/chematic-draw.cjs convert list.smi --to tsv   # formula, MW, logP, …
+node dist-cli/chematic-draw.cjs validate library.sdf       # unreadable records, valences
+node dist-cli/chematic-draw.cjs name list.smi               # systematic English names
+node dist-cli/chematic-draw.cjs resolve アスピリン          # name to SMILES, offline
+node dist-cli/chematic-draw.cjs compare a.mol b.cdxml       # InChI, similarity, common part
+node dist-cli/chematic-draw.cjs search '[OH]' library.sdf   # SMARTS
+node dist-cli/chematic-draw.cjs roundtrip library.sdf       # save, read back, compare InChI
 node dist-cli/chematic-draw.cjs mcp        # Model Context Protocol server (stdio)
 ```
 
@@ -70,7 +76,10 @@ node dist-cli/chematic-draw.cjs mcp        # Model Context Protocol server (stdi
 writes `smi`, `mol`, `mol3000`, `sdf`, `cml`, `svg` or `tsv`. Records that fail
 are reported on stderr and the exit status is 1. For an MCP client, the command
 is `node` with the arguments `/path/to/dist-cli/chematic-draw.cjs mcp`; its
-tools are `convert_structure` and `describe_structure`.
+tools are `convert_structure`, `convert_sdf`, `describe_structure`,
+`validate_structure`, `name_structure`, `resolve_name`, `compare_structures`,
+`search_substructure` and `check_roundtrip`. The commands other than `convert`
+exit with 1 when the answer is no (invalid, unnamed, not found, different).
 
 ## Host APIs
 

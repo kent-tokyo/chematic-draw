@@ -8,7 +8,9 @@ export default defineConfig({
     name: 'chematic-cli-wasm',
     enforce: 'pre',
     resolveId(id) {
-      return id.endsWith('/wasm/pkg') ? { id: './wasm/chem_wasm.js', external: true } : null;
+      if (id.endsWith('/wasm/pkg')) return { id: './wasm/chem_wasm.js', external: true };
+      const names = /\/wasm\/(names(?:-cjk|-en)?)\/(names\w*)$/.exec(id);
+      return names ? { id: `./${names[1]}/${names[2]}.js`, external: true } : null;
     },
   }],
   publicDir: false,

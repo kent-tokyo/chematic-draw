@@ -1,6 +1,6 @@
 {
   "name": "chematic-draw-web",
-  "version": "2.34.0",
+  "version": "2.35.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "build:wasm:dev": "cd .. && wasm-pack build crates/chem-wasm --target web --no-opt --release --out-dir ../../web/src/wasm/pkg --out-name chem_wasm && wasm-pack build crates/pdf-wasm --target web --no-opt --release --out-dir ../../web/src/wasm/pdf --out-name pdf_wasm && wasm-pack build crates/names-wasm --target web --no-opt --release --out-dir ../../web/src/wasm/names --out-name names_wasm && wasm-pack build crates/dict-wasm --target web --no-opt --release --out-dir ../../web/src/wasm/names-cjk --out-name names_cjk -- --features cjk && wasm-pack build crates/dict-wasm --target web --no-opt --release --out-dir ../../web/src/wasm/names-en --out-name names_en -- --features en",
     "build:wasm:test": "cd .. && wasm-pack build crates/chem-wasm --target nodejs --no-opt --out-dir ../../web/src/renderer/wasm/pkg-node --out-name chem_wasm && cd web && npm pkg set name=chem-wasm-node-test --prefix src/renderer/wasm/pkg-node && cd .. && wasm-pack build crates/pdf-wasm --target nodejs --no-opt --out-dir ../../web/src/renderer/wasm/pdf-node --out-name pdf_wasm && cd web && npm pkg set name=pdf-wasm-node-test --prefix src/renderer/wasm/pdf-node && cd .. && wasm-pack build crates/names-wasm --target nodejs --no-opt --release --out-dir ../../web/src/renderer/wasm/names-node --out-name names_wasm && cd web && npm pkg set name=names-wasm-node-test --prefix src/renderer/wasm/names-node && cd .. && wasm-pack build crates/dict-wasm --target nodejs --no-opt --release --out-dir ../../web/src/renderer/wasm/names-cjk-node --out-name names_cjk -- --features cjk && cd web && npm pkg set name=names-cjk-wasm-node-test --prefix src/renderer/wasm/names-cjk-node && cd .. && wasm-pack build crates/dict-wasm --target nodejs --no-opt --release --out-dir ../../web/src/renderer/wasm/names-en-node --out-name names_en -- --features en && cd web && npm pkg set name=names-en-wasm-node-test --prefix src/renderer/wasm/names-en-node",
     "build": "vite build",
-    "build:cli": "wasm-pack build ../crates/chem-wasm --target nodejs --release --out-dir ../../web/dist-cli/wasm --out-name chem_wasm && vite build --config vite.cli.config.mjs",
+    "build:cli": "wasm-pack build ../crates/chem-wasm --target nodejs --release --out-dir ../../web/dist-cli/wasm --out-name chem_wasm && wasm-pack build ../crates/names-wasm --target nodejs --release --out-dir ../../web/dist-cli/names --out-name names_wasm && wasm-pack build ../crates/dict-wasm --target nodejs --release --out-dir ../../web/dist-cli/names-cjk --out-name names_cjk -- --features cjk && wasm-pack build ../crates/dict-wasm --target nodejs --release --out-dir ../../web/dist-cli/names-en --out-name names_en -- --features en && vite build --config vite.cli.config.mjs",
     "preview": "node scripts/serve-playground.mjs",
     "test:e2e": "playwright test",
     "test": "jest --testPathIgnorePatterns='\\.bench\\.ts$'",

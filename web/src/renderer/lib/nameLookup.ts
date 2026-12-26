@@ -4,6 +4,7 @@
  * so, because the name leaves the machine.
  */
 // The glue code is small; each .wasm is only fetched on use.
+import { preferSingleCompounds } from './preferSingle';
 import initRules, * as rules from '../../wasm/names/names_wasm';
 import initCjk, * as cjk from '../../wasm/names-cjk/names_cjk';
 import initEnglish, * as english from '../../wasm/names-en/names_en';
@@ -23,14 +24,7 @@ const loadEnglish = once(() => initEnglish());
 /** Only plain Latin text can be in the English table or be an English name. */
 const isLatin = (name: string): boolean => /^[\x20-\x7e]*$/.test(name);
 
-/**
- * Keeps single compounds when a name also records mixtures or salts, so that
- * "アセトアミノフェン" does not offer its combination with codeine.
- */
-export function preferSingleCompounds(smiles: string[]): string[] {
-  const single = smiles.filter((item) => !item.includes('.'));
-  return single.length > 0 ? single : smiles;
-}
+export { preferSingleCompounds };
 
 /**
  * Starts the download of the table most likely to be asked, before the name has
