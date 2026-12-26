@@ -3,6 +3,17 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 3.7.0 — 2026-12-27
+
+### Added
+
+- Export CDX (ChemDraw), MRV (Marvin), MOL2, CXSMILES and InChI files. CDX holds structures and text; arrows, shapes and colours are confirmed as lost first.
+- Open MRV, MOL2, ChemDoodle JSON and PubChem JSON files, and draw XYZ, PDB and CIF files from **Open**.
+- Reactions: read and write RXN V3000 (with agents), reaction SMILES and RDF (one record per step, and a choice of record when opening).
+- The command line and MCP tools convert to MRV, MOL2, CXSMILES and InChI.
+
+Measured over 4,990 NCI molecules and 128 cage compounds: CDX, MRV and CXSMILES each read back as the same InChI for all 5,118, and RDKit reads the MRV and CXSMILES files as the same molecules. MOL2 keeps the skeleton and stereocentres of 5,103; it has no formal charges or open double bonds.
+
 ## 3.6.0 — 2026-12-26
 
 ### Added

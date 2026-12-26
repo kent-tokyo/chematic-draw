@@ -117,6 +117,9 @@ const ROUNDTRIP = {
   mol3000: wasmBridge.toMolV3000,
   sdf: wasmBridge.toSdf,
   cml: wasmBridge.toCml,
+  mrv: wasmBridge.toMrv,
+  mol2: wasmBridge.toMol2,
+  cxsmiles: wasmBridge.toCxsmiles,
 };
 
 /** Saves each structure in every format, reads it back and compares InChI. */

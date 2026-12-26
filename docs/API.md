@@ -73,8 +73,8 @@ node dist-cli/chematic-draw.cjs roundtrip library.sdf       # save, read back, c
 node dist-cli/chematic-draw.cjs mcp        # Model Context Protocol server (stdio)
 ```
 
-`convert` reads SMILES lists (`.smi`), SDF, MOL, CML, CDXML, CDX and InChI and
-writes `smi`, `mol`, `mol3000`, `sdf`, `cml`, `svg`, `tsv`, `helm` or
+`convert` reads SMILES lists (`.smi`), SDF, MOL, CML, CDXML, CDX, InChI, CXSMILES, MRV, MOL2,
+ChemDoodle JSON and PubChem JSON, and writes `smi`, `mol`, `mol3000`, `sdf`, `cml`, `mrv`, `mol2`, `cxsmiles`, `inchi`, `svg`, `tsv`, `helm` or
 `json` (the editor's document, with its atom and bond ids; every command reads it back). Records that fail
 are reported on stderr and the exit status is 1. For an MCP client, the command
 is `node` with the arguments `/path/to/dist-cli/chematic-draw.cjs mcp`; its

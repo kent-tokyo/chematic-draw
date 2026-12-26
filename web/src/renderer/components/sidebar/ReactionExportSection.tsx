@@ -20,6 +20,7 @@ interface ReactionExportSectionProps {
   onExportSVG: () => void;
   onExportPDF: () => void;
   onExportRXN: () => void;
+  onExportOther: (format: 'rxn-v3000' | 'smiles' | 'rdf') => void;
   onExportCSV: () => void;
   onImport: (event: ChangeEvent<HTMLInputElement>) => void;
   fileInputRef: RefObject<HTMLInputElement | null>;
@@ -45,6 +46,7 @@ export function ReactionExportSection({
   onExportSVG,
   onExportPDF,
   onExportRXN,
+  onExportOther,
   onExportCSV,
   onImport,
   fileInputRef,
@@ -99,12 +101,15 @@ export function ReactionExportSection({
               </select>
             </label>
             <button onClick={onExportRXN} style={{ padding: '4px 6px', fontSize: '9px', ...buttonStyle }}>{isJapanese ? 'RXN V2000（単一ステップ）' : 'RXN V2000 (single step)'}</button>
+            <button data-testid="reaction-export-rxn3000" onClick={() => onExportOther('rxn-v3000')} style={{ padding: '4px 6px', fontSize: '9px', ...buttonStyle }}>{isJapanese ? 'RXN V3000（単一ステップ）' : 'RXN V3000 (single step)'}</button>
+            <button data-testid="reaction-export-smiles" onClick={() => onExportOther('smiles')} style={{ padding: '4px 6px', fontSize: '9px', ...buttonStyle }}>{isJapanese ? '反応SMILES' : 'Reaction SMILES'}</button>
+            <button data-testid="reaction-export-rdf" onClick={() => onExportOther('rdf')} style={{ padding: '4px 6px', fontSize: '9px', ...buttonStyle }}>{isJapanese ? 'RDF（全ステップ）' : 'RDF (all steps)'}</button>
             <button onClick={onExportCSV} style={{ padding: '4px 6px', fontSize: '9px', ...buttonStyle }}>{isJapanese ? 'CSVレポート' : 'CSV Report'}</button>
           </div>
         )}
-        <input data-testid="reaction-import-file" type="file" accept=".json,.rxn,.rdf" onChange={onImport} ref={fileInputRef} style={{ display: 'none' }} />
+        <input data-testid="reaction-import-file" type="file" accept=".json,.rxn,.rdf,.smi,.smiles,.rsmi,.txt" onChange={onImport} ref={fileInputRef} style={{ display: 'none' }} />
         <button onClick={() => fileInputRef.current?.click()} style={{ padding: '6px 8px', backgroundColor: borderColor, color: textColor, border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '10px', fontWeight: 'bold' }}>
-          {isJapanese ? 'JSONまたはRXNを読み込む' : 'Import JSON or RXN'}
+          {isJapanese ? '反応を読み込む（JSON、RXN、RDF、SMILES）' : 'Import reaction (JSON, RXN, RDF, SMILES)'}
         </button>
       </div>
     </div>

@@ -12,6 +12,11 @@ const extensionToFormat: Record<string, MoleculeExportFormat> = {
   cml: 'cml',
   cdxml: 'cdxml',
   ket: 'ket',
+  cdx: 'cdx',
+  mrv: 'mrv',
+  mol2: 'mol2',
+  cxsmiles: 'cxsmiles',
+  inchi: 'inchi',
 };
 const CDXML_ELEMENTS = new Set(['H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne', 'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar', 'K', 'Ca', 'Fe', 'Cu', 'Zn', 'Br', 'Ag', 'I']);
 
@@ -28,7 +33,8 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
   const drawingCount = (molecule.drawing?.texts.length ?? 0) + (molecule.drawing?.arrows.length ?? 0) + (molecule.drawing?.brackets.length ?? 0) + (molecule.drawing?.shapes?.length ?? 0);
 
   // KET holds text and arrows, not brackets or shapes.
-  const lostDrawing = format === 'cdxml' ? 0 : format === 'ket' ? (molecule.drawing?.brackets.length ?? 0) + (molecule.drawing?.shapes?.length ?? 0) : drawingCount;
+  // CDX holds the text but no arrows, brackets or shapes.
+  const lostDrawing = format === 'cdxml' ? 0 : format === 'cdx' ? drawingCount - (molecule.drawing?.texts.length ?? 0) : format === 'ket' ? (molecule.drawing?.brackets.length ?? 0) + (molecule.drawing?.shapes?.length ?? 0) : drawingCount;
   if (lostDrawing > 0) {
     losses.push({ code: 'drawing', message: `${lostDrawing} drawing annotation${lostDrawing === 1 ? '' : 's'} can only be preserved in a session bundle.` });
   }
@@ -53,6 +59,24 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
   if (sgroupCount > 0 && !['ket', 'mol-v2000', 'sdf'].includes(format)) {
     losses.push({ code: 'unsupported-format', message: `${sgroupCount} superatom or data S-group${sgroupCount === 1 ? '' : 's'} will be dropped by this format.` });
   }
+  const generic = molecule.atoms.filter((atom) => atom.wildcard && atom.wildcard_label && !/^(R\d*|\*)$/.test(atom.wildcard_label)).length;
+  if (generic > 0 && (format === 'mrv' || format === 'mol2')) {
+    losses.push({ code: 'unsupported-format', message: `${generic} query atom label${generic === 1 ? '' : 's'} will be written as a plain wildcard.` });
+  }
+
+  // MOL2 states no formal charges and has no mass numbers.
+  if (format === 'mol2') {
+    if (molecule.atoms.some((atom) => atom.charge !== 0)) {
+      losses.push({ code: 'unsupported-format', message: 'MOL2 does not store formal charges. Charged atoms, especially metals, may be read differently.' });
+    }
+    if (molecule.atoms.some((atom) => atom.isotope !== undefined)) {
+      losses.push({ code: 'isotope', message: 'MOL2 does not store isotope labels.' });
+    }
+    if (molecule.bonds.some((bond) => bond.either)) {
+      losses.push({ code: 'unsupported-format', message: 'MOL2 cannot leave a double bond unspecified; it is read as drawn.' });
+    }
+  }
+
   const sruCount = molecule.sru?.length ?? 0;
   if (sruCount > 0 && !['ket', 'mol-v2000', 'sdf', 'cdxml'].includes(format)) {
     losses.push({ code: 'unsupported-format', message: `${sruCount} polymer repeating unit${sruCount === 1 ? '' : 's'} will be dropped by this format.` });
@@ -67,7 +91,7 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
     losses.push({ code: 'sdf-data', message: `${fieldCount} SDF data field${fieldCount === 1 ? '' : 's'} can only be saved as SDF or in a session bundle.` });
   }
 
-  if (format === 'cdxml') {
+  if (format === 'cdxml' || format === 'cdx') {
     const unsupportedElements = [...new Set(molecule.atoms.filter((atom) => !atom.wildcard && !CDXML_ELEMENTS.has(atom.element)).map((atom) => atom.element))];
     if (unsupportedElements.length > 0) {
       losses.push({ code: 'unsupported-format', message: `CDXML cannot write element${unsupportedElements.length === 1 ? '' : 's'}: ${unsupportedElements.join(', ')}.` });
@@ -79,7 +103,7 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
   }
 
   const hydrogenBonds = molecule.bonds.filter((bond) => bond.order === 0).length;
-  if (hydrogenBonds > 0 && format !== 'cdxml' && format !== 'ket') {
+  if (hydrogenBonds > 0 && format !== 'cdxml' && format !== 'cdx' && format !== 'ket') {
     losses.push({ code: 'unsupported-format', message: `${hydrogenBonds} hydrogen bond${hydrogenBonds === 1 ? '' : 's'} may be read as another bond from this format.` });
   }
 

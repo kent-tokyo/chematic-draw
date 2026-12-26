@@ -8,6 +8,7 @@ import { BulkSdfButtons } from './BulkSdfButtons';
 import { CompoundTable } from './CompoundTable';
 import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
 import * as wasmBridge from '../renderer/wasm/wasmBridge';
+import { readStructure3d, structureFrom3d } from '../renderer/wasm/wasmBridge';
 import { MoleculeDto } from '../renderer/store/types';
 import { browserDocumentHost } from '../lib/documentHost';
 import { documentFingerprint, parseBrowserSession, serializeBrowserSession } from '../lib/browserSession';
@@ -23,6 +24,10 @@ import { figurePdf } from '../renderer/lib/figurePdf';
 import { FIGURE_FILE, embedInPdf, embedInPng, embedInSvg, figurePayload, readFigureDrawings } from '../renderer/lib/figureData';
 import { useUIStore } from '../renderer/store/uiStore';
 import { useReactionSchemeStore } from '../renderer/store/reactionSchemeStore';
+
+const SPATIAL_FILE = /\.(pdb|ent|cif|mmcif|xyz)$/i;
+/** ChemDoodle and PubChem files are JSON too, but not session bundles. */
+const OTHER_JSON = /^\s*\{\s*"m"\s*:|"PC_Compounds"/;
 
 function fromBase64(base64: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
@@ -138,6 +143,8 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       } else {
         content = await readStructureFile(file);
       }
+      // Files of atoms in space are drawn from their positions.
+      const solid = SPATIAL_FILE.test(file.name) ? structureFrom3d(readStructure3d(content).atoms).molecule : null;
       if (file.name.toLowerCase().endsWith('.sdf')) {
         const records = content.split(/^[ \t]*\$\$\$\$[ \t]*\r?(?:\n|$)/m).filter((record) => record.trim());
         if (records.length > 1) {
@@ -154,9 +161,9 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
           recordDescription = ja ? `（${records.length}件中${index}件目）` : ` (record ${index} of ${records.length})`;
         }
       }
-      const session = isFigure || file.name.toLowerCase().endsWith('.json') ? parseBrowserSession(content) : null;
-      if (!session && !confirmStructureImport(content, language, true)) return;
-      const loaded = session ? session.molecule : await parsePastedContent(content);
+      const session = !solid && (isFigure || (file.name.toLowerCase().endsWith('.json') && !OTHER_JSON.test(content))) ? parseBrowserSession(content) : null;
+      if (!session && !solid && !confirmStructureImport(content, language, true)) return;
+      const loaded = solid ?? (session ? session.molecule : await parsePastedContent(content));
       if (!guardChangesDuringLoad(startedWith)) return;
       const savedScheme = session ? session.scheme : savedFingerprint ? JSON.parse(savedFingerprint)[1] : null;
       const loadedFingerprint = session?.desktopRecovery ? '' : documentFingerprint(loaded, savedScheme);
@@ -224,7 +231,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
     }
   };
 
-  const handleExport = async (format: 'mol' | 'mol-v3000' | 'sdf' | 'cml' | 'cdxml' | 'ket' | 'smiles' | 'svg' | 'png' | 'pdf') => {
+  const handleExport = async (format: 'mol' | 'mol-v3000' | 'sdf' | 'cml' | 'cdxml' | 'cdx' | 'mrv' | 'mol2' | 'cxsmiles' | 'inchi' | 'ket' | 'smiles' | 'svg' | 'png' | 'pdf') => {
     const source = format === 'cdxml' ? cdxmlSession.current : null;
     const preserved = source !== null && canPreserveCdxml(molecule, 'export.cdxml', source);
     if (!preserved && !confirmBrowserExport(molecule, format, language)) return;
@@ -252,6 +259,8 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
         }
       } else if (format === 'cdxml') {
         browserDocumentHost.download('chematic-structure.cdxml', preserved ? serializeCdxmlForPath(molecule, 'export.cdxml', source) : exportCdxml(molecule), 'chemical/x-cdxml;charset=utf-8');
+      } else if (format === 'cdx') {
+        browserDocumentHost.download('chematic-structure.cdx', new Uint8Array(wasmBridge.cdxmlToCdx(exportCdxml(molecule))), 'chemical/x-cdx');
       } else if (format === 'ket') {
         browserDocumentHost.download('chematic-structure.ket', writeKet(molecule), 'application/json;charset=utf-8');
       } else if (format === 'png') {
@@ -306,6 +315,11 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
       <button type="button" data-testid="browser-export-sdf" onClick={() => void handleExport('sdf')} style={buttonStyle}>SDF</button>
       <button type="button" data-testid="browser-export-cml" onClick={() => void handleExport('cml')} style={buttonStyle}>CML</button>
       <button type="button" data-testid="browser-export-cdxml" onClick={() => void handleExport('cdxml')} style={buttonStyle}>CDXML</button>
+      <button type="button" data-testid="browser-export-cdx" onClick={() => void handleExport('cdx')} style={buttonStyle}>CDX</button>
+      <button type="button" data-testid="browser-export-mrv" onClick={() => void handleExport('mrv')} style={buttonStyle}>MRV</button>
+      <button type="button" data-testid="browser-export-mol2" onClick={() => void handleExport('mol2')} style={buttonStyle}>MOL2</button>
+      <button type="button" data-testid="browser-export-cxsmiles" onClick={() => void handleExport('cxsmiles')} style={buttonStyle}>CXSMILES</button>
+      <button type="button" data-testid="browser-export-inchi" onClick={() => void handleExport('inchi')} style={buttonStyle}>InChI</button>
       <button type="button" data-testid="browser-export-ket" onClick={() => void handleExport('ket')} style={buttonStyle}>KET</button>
       <button type="button" data-testid="browser-export-smiles" onClick={() => void handleExport('smiles')} style={buttonStyle}>SMILES</button>
       <button type="button" data-testid="browser-export-svg" onClick={() => void handleExport('svg')} style={buttonStyle}>SVG</button>

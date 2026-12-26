@@ -28,7 +28,7 @@ const FILE_BOND: f64 = 1.5;
 
 /// Files state coordinates in their own units (about 1.5 a bond); draw them at
 /// the canvas size, so they are not opened as one overlapping spot.
-fn to_canvas(mut dto: MoleculeDto) -> MoleculeDto {
+pub(crate) fn to_canvas(mut dto: MoleculeDto) -> MoleculeDto {
     // Without bonds (separate ions) only a small extent tells file units.
     let length = median_bond_length(&dto)
         .or_else(|| compact(dto.atoms.iter().map(|atom| (atom.x, atom.y))).then_some(FILE_BOND));
@@ -53,7 +53,7 @@ fn compact(mut points: impl Iterator<Item = (f64, f64)>) -> bool {
 /// Coordinates for a MOL or CML file: a bond is 1.5 long, not 40. Without
 /// bonds the reader can only tell file units by a small extent, so a wider
 /// arrangement is written as drawn.
-fn file_coords(dto: &MoleculeDto) -> Vec<(f64, f64)> {
+pub(crate) fn file_coords(dto: &MoleculeDto) -> Vec<(f64, f64)> {
     let length = median_bond_length(dto);
     let scale = FILE_BOND / length.unwrap_or(CANVAS_BOND);
     let coords = dto_to_coords(dto);
@@ -113,6 +113,10 @@ fn parse_with(text: &str, to_dto: ToDto) -> Result<MoleculeDto, JsValue> {
                 JsValue::from_str("RDF: no molecule record (open reactions from the reaction panel)")
             })?;
         return parse_with(block, to_dto);
+    }
+
+    if let Some(format) = crate::interchange::sniff(sniff) {
+        return crate::interchange::read(format, text).map_err(|e| JsValue::from_str(&e));
     }
 
     // Try CDXML

@@ -154,6 +154,23 @@ export function toCml(mol: MoleculeDto): string {
   return wasmModule.to_cml(mol);
 }
 
+export function toMrv(mol: MoleculeDto): string {
+  return wasmModule.to_mrv(mol);
+}
+
+export function toMol2(mol: MoleculeDto): string {
+  return wasmModule.to_mol2(mol);
+}
+
+export function toCxsmiles(mol: MoleculeDto): string {
+  return wasmModule.to_cxsmiles(mol);
+}
+
+/** A CDXML document as a ChemDraw binary CDX file. */
+export function cdxmlToCdx(text: string): Uint8Array {
+  return wasmModule.cdxml_to_cdx(text);
+}
+
 /** A PDB, mmCIF, CIF or XYZ file as atoms in space. */
 export function readStructure3d(text: string): Structure3d {
   return wasmModule.read_structure_3d(text) as Structure3d;
