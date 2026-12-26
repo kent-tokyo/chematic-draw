@@ -260,4 +260,24 @@ describe('Viewer3DPanel', () => {
     expect(await screen.findByText(/No atoms/)).toBeInTheDocument();
     getContext.mockRestore();
   });
+
+  it('finds conformers, steps through them and reports a failed search', async () => {
+    const shape = (energy: number) => ({ energy, atoms: [{ id: 0, element: 'C', x: energy, y: 0, z: 0 }] });
+    (runAnalysisInWorker as jest.Mock).mockResolvedValue([shape(0), shape(1.25)]);
+    const { unmount } = render(<Viewer3DPanel />);
+
+    fireEvent.click(screen.getByTestId('viewer-3d-conformers'));
+    const row = await screen.findByTestId('viewer-3d-conformer');
+    expect(row).toHaveTextContent('1 / 2: +0.0 kcal/mol');
+    fireEvent.click(screen.getByLabelText('Next conformer'));
+    expect(row).toHaveTextContent('2 / 2: +1.3 kcal/mol');
+    fireEvent.click(screen.getByLabelText('Previous conformer'));
+    expect(row).toHaveTextContent('1 / 2');
+    unmount();
+
+    (runAnalysisInWorker as jest.Mock).mockRejectedValue(new Error('no parameters'));
+    render(<Viewer3DPanel />);
+    fireEvent.click(screen.getByTestId('viewer-3d-conformers'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('no parameters');
+  });
 });
