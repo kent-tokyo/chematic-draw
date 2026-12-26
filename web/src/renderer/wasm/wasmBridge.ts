@@ -112,6 +112,10 @@ export function toCanonicalSmiles(mol: MoleculeDto): string {
   return wasmModule.to_canonical_smiles(mol);
 }
 
+export function toHelm(mol: MoleculeDto): string {
+  return wasmModule.to_helm(mol);
+}
+
 export function toInchi(mol: MoleculeDto): string {
   return wasmModule.mol_to_inchi(mol);
 }

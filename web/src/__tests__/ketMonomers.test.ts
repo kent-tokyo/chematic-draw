@@ -5,6 +5,7 @@ import { parseKet } from '../renderer/lib/ket';
 import { addMolSru } from '../renderer/lib/sru';
 import type { MoleculeDto } from '../renderer/store/types';
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- the Node build of the engine
 const wasm = require('../renderer/wasm/pkg-node/chem_wasm') as {
   parse_any: (text: string) => MoleculeDto;
   to_mol_v2000: (molecule: MoleculeDto) => string;

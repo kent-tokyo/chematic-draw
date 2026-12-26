@@ -13,6 +13,7 @@ import { FunctionalGroupsSection, ValidationSection, SmartsSection } from '../in
 import { QueryEditorSection } from '../inspector/QueryEditorSection';
 import { RepeatUnitSection } from '../inspector/RepeatUnitSection';
 import { SgroupSection } from '../inspector/SgroupSection';
+import { HelmSection } from '../inspector/HelmSection';
 
 export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 'query' | 'stereo' }) {
   const theme = useUIStore((s) => s.theme);
@@ -193,6 +194,7 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
         </div>
         <RepeatUnitSection language={language} textColor={textColor} labelColor={labelColor} />
         <SgroupSection language={language} textColor={textColor} labelColor={labelColor} />
+        <HelmSection language={language} />
         <FunctionalGroupsSection bgColor={bgColor} labelColor={labelColor} textColor={textColor} language={language} functionalGroups={visibleFunctionalGroups} />
         <ValidationSection bgColor={bgColor} labelColor={labelColor} textColor={textColor} language={language} validationErrors={visibleValidation.errors} validationWarnings={visibleValidation.warnings} />
       </div>
@@ -204,6 +206,7 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
       {queryLink}
       <RepeatUnitSection language={language} textColor={textColor} labelColor={labelColor} />
       <SgroupSection language={language} textColor={textColor} labelColor={labelColor} />
+      <HelmSection language={language} />
       {selectedAtom && <AtomProperties atom={selectedAtom} onUpdate={handleAtomUpdate} />}
       {selectedBond && <BondProperties bond={selectedBond} onUpdate={handleBondUpdate} />}
 

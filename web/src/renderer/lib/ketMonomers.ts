@@ -72,7 +72,8 @@ export function expandKetMonomers<T extends { root?: Root } & Record<string, unk
     template.atoms.forEach((atom, index) => {
       if (gone.has(index)) return;
       const [x = 0, y = 0] = atom.location ?? [];
-      const { stereoLabel: _, ...rest } = atom;
+      const rest = { ...atom };
+      delete rest.stereoLabel;
       ids.set(index, atoms.length);
       atoms.push({ ...rest, location: [x + at[i].x * spread, y + at[i].y * spread, 0] });
     });

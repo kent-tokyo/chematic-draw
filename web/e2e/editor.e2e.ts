@@ -873,3 +873,25 @@ H 1.6620 -1.0400 0.0000
   await expect(page.getByTestId('toolbar-summary')).toContainText('4a • 3b');
   await page.screenshot({ path: '/tmp/draw2d.png' });
 });
+
+test('a KET peptide of monomers opens as atoms, is copied as HELM and takes a data field', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  const ket = await readFile(new URL('../src/__tests__/fixtures/ket/cyclic-peptide.ket', import.meta.url), 'utf8');
+  const document = JSON.parse(ket);
+  document.root.connections = document.root.connections.filter((c: { endpoint1: { attachmentPointId: string } }) => c.endpoint1.attachmentPointId !== 'R3');
+  await (await chooser).setFiles({ name: 'peptide.ket', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(document)) });
+  await expect(page.getByTestId('toolbar-summary')).toContainText('22a • 21b');
+  await page.getByTestId('molecule-canvas').focus();
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
+  await page.getByTestId('sidebar-tab-inspector').click();
+  await page.getByRole('button', { name: 'Copy as HELM' }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('PEPTIDE1{A.C.G.C}$$$$V2.0');
+  await page.getByLabel('Field', { exact: true }).fill('lot');
+  await page.getByLabel('Value', { exact: true }).fill('42');
+  await page.getByRole('button', { name: 'Add data' }).click();
+  await expect(page.getByTestId('sidebar-panel-inspector')).toContainText('lot: 42');
+  await page.screenshot({ path: '/tmp/sgroups.png' });
+});
