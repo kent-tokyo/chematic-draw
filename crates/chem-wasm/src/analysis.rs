@@ -163,7 +163,10 @@ pub fn assign_cip(mol_json: &JsValue) -> Result<JsValue, JsValue> {
 /// library sees the double-bond geometry that was drawn.
 #[wasm_bindgen]
 pub fn mol_to_inchi(mol_json: &JsValue) -> Result<String, JsValue> {
-    let mut dto: MoleculeDto = from_js(mol_json)?;
+    inchi_of(from_js(mol_json)?)
+}
+
+pub(crate) fn inchi_of(mut dto: MoleculeDto) -> Result<String, JsValue> {
     // Coordinates would give a configuration to a double bond that was left
     // open, so then the geometry goes in as direction marks on the others.
     let open = dto.bonds.iter().any(|bond| bond.either);

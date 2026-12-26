@@ -2,6 +2,7 @@
  * Ketcher's KET format: molecules, reaction arrows and plain text. KET has a
  * bond length of 1 and y pointing up; the editor uses 40 units and y down.
  */
+import { expandKetMonomers } from './ketMonomers';
 import type { DrawingArrow } from '../../../../packages/chematic-contract/src/index';
 import type { KetExtras, Molecule, MoleculeAtom, MoleculeBond, MoleculeDrawing } from '../../../../packages/chematic-contract/src/index';
 import { ATOMIC_NUMBERS_BY_ELEMENT, IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
@@ -72,7 +73,7 @@ export function isKet(text: string): boolean {
 }
 
 export function parseKet(text: string): Molecule {
-  const document = JSON.parse(text) as { root?: { nodes?: KetNode[] } } & Record<string, unknown>;
+  const document = expandKetMonomers(JSON.parse(text) as { root?: { nodes?: KetNode[] } } & Record<string, unknown>);
   const nodes = document.root?.nodes;
   if (!Array.isArray(nodes)) throw new Error('KET file has no root node list');
   const atoms: MoleculeAtom[] = [];
@@ -83,6 +84,7 @@ export function parseKet(text: string): Molecule {
   const extras: KetExtras = { molecules: {}, sgroups: [], nodes: [] };
   let molecules = 0;
   const sru: NonNullable<Molecule['sru']> = [];
+  const superatoms: NonNullable<Molecule['sgroups']> = [];
 
   for (const node of nodes) {
     if (node.$ref !== undefined) {
@@ -143,6 +145,15 @@ export function parseKet(text: string): Molecule {
           });
           continue;
         }
+        if (data.type === 'SUP' || data.type === 'DAT') {
+          const { type, name, fieldName, fieldData, ...settings } = data;
+          superatoms.push({
+            id: `sg-${superatoms.length + 1}`, type, atoms: members.map((i) => offset + i),
+            ...(type === 'SUP' ? { label: String(name ?? '') } : { field: String(fieldName ?? ''), label: String(fieldData ?? '') }),
+            ...(Object.keys(settings).length ? { ket: settings } : {}),
+          });
+          continue;
+        }
         extras.sgroups.push({ node: ketNode, atoms: members.map((i) => offset + i), data });
       }
     } else if (node.type === 'arrow' && node.data?.pos?.length === 2) {
@@ -176,7 +187,7 @@ export function parseKet(text: string): Molecule {
   bonds.forEach((bond) => { bond.id += atoms.length; });
   const annotated = drawing.texts.length + drawing.arrows.length > 0;
   const kept = Object.keys(extras.molecules).length + extras.sgroups.length + extras.nodes.length > 0;
-  const molecule = { atoms, bonds, ...(annotated ? { drawing } : {}), ...(kept ? { ket: extras } : {}), ...(sru.length ? { sru } : {}) };
+  const molecule = { atoms, bonds, ...(annotated ? { drawing } : {}), ...(kept ? { ket: extras } : {}), ...(sru.length ? { sru } : {}), ...(superatoms.length ? { sgroups: superatoms } : {}) };
   const errors = validateMoleculeDocument(molecule);
   if (errors.length > 0) throw new Error(`KET file is invalid: ${errors[0]}`);
   return molecule;
@@ -270,6 +281,10 @@ export function writeKet(molecule: Molecule): string {
     const sgroups: KetSgroup[] = (molecule.ket?.sgroups ?? [])
       .filter((sgroup) => sgroup.atoms.length && sgroup.atoms.every((id) => index.has(id)))
       .map((sgroup) => ({ ...sgroup.data, atoms: sgroup.atoms.map((id) => index.get(id)!) }));
+    for (const { type, atoms, label, field, ket } of molecule.sgroups ?? []) {
+      if (!atoms.length || !atoms.every((id) => index.has(id))) continue;
+      sgroups.push({ ...ket, type, atoms: atoms.map((id) => index.get(id)!), ...(type === 'SUP' ? { name: label } : { fieldName: field ?? '', fieldData: label }) });
+    }
     for (const unit of molecule.sru ?? []) {
       // A unit lies within one molecule.
       if (!unit.atoms.length || !unit.atoms.every((id) => index.has(id))) continue;

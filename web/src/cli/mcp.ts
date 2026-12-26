@@ -29,7 +29,7 @@ add-bond {bond: {from, to, order?, stereo?}}; update-bond {bondId, updates: {ord
 (order 1-3, 4 aromatic; stereo 1 wedge, 2 hash, narrow end at "from");
 grow {atomId, element?, order?} bonds a new atom, placed automatically; set-label {atomId, text} an element or a group such as OMe, Ph, Boc;
 add-ring {atomId or bondId or x and y, sides?, aromatic?}; insert {text} adds another structure; invert-stereocenter {atomId}; clean-layout {};
-add-repeat-unit {atoms, label?}; remove-repeat-unit {id}; add-text {x, y, text}; add-arrow {x1, y1, x2, y2, kind?}; remove-drawing {id}.
+add-repeat-unit {atoms, label?}; remove-repeat-unit {id}; add-sgroup {atoms, label, field?}; remove-sgroup {id}; add-text {x, y, text}; add-arrow {x1, y1, x2, y2, kind?}; remove-drawing {id}.
 A new atom gets the highest id plus 1.`;
 
 const TOOLS = [

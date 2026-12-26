@@ -13,6 +13,7 @@ mod figure;
 mod fingerprint;
 mod formats;
 mod from_3d;
+mod helm;
 mod js;
 mod mass;
 mod molecule_conversion;

@@ -13,7 +13,7 @@ change.
 | SDF | ✅ | ✅ | ✅ | `parseMolecule` and `parseAny` read the first record only. The browser file picker lets users choose one record. Its data fields (`> <NAME>`) are kept, saved back to SDF and session bundles, and reported as a loss by other formats. |
 | CML | ✅ | ✅ | ✅ | |
 | CDXML | ✅ supported subset | ✅ supported subset | ✅ single-fragment corpus; 67 of 75 ChemDraw-saved files round-trip ([corpus](COMPARISON.md#measured-opening-chemdraw-files)) | Pages, text, arrows, basic graphics, documented transforms, and molecule data are covered. Advanced presentation semantics are not. |
-| KET | ✅ molecules, arrows, text | ✅ same | ✅ checked against Indigo 1.49 | Atom lists, R-groups and query bonds are rejected; S-groups and other graphics are dropped after a confirmation. |
+| KET | ✅ molecules, arrows, text | ✅ same | ✅ checked against Indigo 1.49 | Atom lists, R-groups and query bonds are rejected; SRU, SUP and DAT S-groups are read and written; other S-groups are kept for saving as KET again. |
 | RXN | ✅ V2000, one step | ✅ V2000, one step | ✅ | Use reaction JSON v2 for agents, coefficients, or multiple steps. |
 | InChI | ❌ | ✅ one-way | N/A | Standard InChI and InChIKey (IUPAC library). A double bond with no stated geometry is read as drawn. There is no `inchiToMol`. |
 | XYZ / PDB | ✅ coordinates only | ❌ | N/A | Import for the 3D viewer; neither supplies molecular connectivity here. |
@@ -42,8 +42,19 @@ Pasted or opened text is drawn as a structure when it is one FASTA record or
 one linear HELM chain, up to 100 residues. A FASTA record is a peptide unless
 its header says `DNA` or `RNA`. HELM covers natural monomers and D-amino acids
 in `PEPTIDE1{A.G}$$$$` and `RNA1{R(A)P.R(G)}$$$$`; other monomers and
-connections are refused. Sequences are read only: nothing is written back as
-FASTA or HELM.
+connections are refused. A drawing that is a single linear chain of the same
+monomers can be copied as HELM (**Copy as HELM** in Selection properties, or
+`convert --to helm`); anything else is refused. Nothing is written as FASTA.
+
+## S-groups
+
+Repeating units (SRU), superatoms (SUP) and data fields (DAT) are read, shown,
+edited and written in MOL V2000, MOL V3000, SDF and KET. Other formats drop
+them after a confirmation, and other S-group kinds are not read from MOL.
+
+A KET file that uses monomers opens with every monomer written out as atoms and
+named by a superatom. Hydrogen-bond connections, monomer groups and ambiguous
+monomers are refused. Saving it as KET writes atoms, not monomers.
 
 ## External providers
 

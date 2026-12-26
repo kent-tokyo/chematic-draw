@@ -1,5 +1,5 @@
 import { addMolSru, withMolSru } from '../lib/sru';
-import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, assign_cip, to_svg, generate_3d_coords, minimize_3d_uff, standardize_molecule, mass_analysis, nmr_estimate, convert_sdf, map_reaction } from '../../../../web/src/wasm/pkg/chem_wasm';
+import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_helm, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, assign_cip, to_svg, generate_3d_coords, minimize_3d_uff, standardize_molecule, mass_analysis, nmr_estimate, convert_sdf, map_reaction } from '../../../../web/src/wasm/pkg/chem_wasm';
 import initNames, { smiles_to_name } from '../../wasm/names/names_wasm';
 import { MoleculeDto } from '../store/types';
 import { parseCdxmlDrawing, withCdxmlSru } from '../lib/cdxmlDrawing';
@@ -7,7 +7,7 @@ import { parseSdfFields, withSdfFields } from '../lib/sdfData';
 import { createSdfBatch, type SdfTarget } from '../lib/sdfBatch';
 import { parseSessionBundle, serializeSessionBundle } from '../lib/sessionBundle';
 
-export type AnalysisOperation = 'properties' | 'extended-properties' | 'mass' | 'nmr-estimate' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg' | 'cip' | 'coords-3d' | 'minimize-3d' | 'standardize' | 'convert-sdf' | 'map-reaction';
+export type AnalysisOperation = 'properties' | 'extended-properties' | 'mass' | 'nmr-estimate' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'helm' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg' | 'cip' | 'coords-3d' | 'minimize-3d' | 'standardize' | 'convert-sdf' | 'map-reaction';
 export interface SdfFileResult { text: Blob; converted: number; errors: { record: number; message: string }[]; warnings: { record: number; message: string }[]; }
 export interface AnalysisTask { id: string; operation: AnalysisOperation; molecule?: MoleculeDto; comparison?: MoleculeDto; text?: string; coords?: unknown; format?: string; file?: Blob; }
 
@@ -84,6 +84,7 @@ self.onmessage = (event: MessageEvent<AnalysisTask>) => {
               break;
             }
             case 'canonical-smiles': value = to_canonical_smiles(molecule); break;
+            case 'helm': value = to_helm(molecule); break;
             case 'mol-v2000': value = addMolSru(to_mol_v2000(molecule), molecule); break;
             case 'mol-v3000': value = addMolSru(to_mol_v3000(molecule), molecule); break;
             case 'sdf': value = withSdfFields(addMolSru(to_sdf(molecule), molecule), molecule.sdf_fields); break;

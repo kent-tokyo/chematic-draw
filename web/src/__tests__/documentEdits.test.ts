@@ -45,6 +45,9 @@ describe('edits as data', () => {
       { type: 'insert', text: 'CCO' },
       { type: 'add-repeat-unit', atoms: [50, 51], label: 'm' },
       { type: 'remove-repeat-unit', id: 'sru-1' },
+      { type: 'add-sgroup', atoms: [50], label: 'thio' },
+      { type: 'add-sgroup', atoms: [50, 51], label: '9.7', field: 'pKa' },
+      { type: 'remove-sgroup', id: 'sg-1' },
       { type: 'add-text', x: 0, y: 100, text: 'heat' },
       { type: 'add-arrow', x1: 0, y1: 100, x2: 80, y2: 100, kind: 'resonance' },
       { type: 'remove-drawing', id: 'text-1' },
@@ -56,6 +59,7 @@ describe('edits as data', () => {
     expect(inchi(start)).toContain('/m0'); // L-alanine
     expect(inchi(done)).toMatch(/\/m\.*1\./);
     expect(validateMolecule(done)).toEqual([]);
+    expect(done.sgroups).toEqual([{ id: 'sg-2', type: 'DAT', atoms: [50], label: '9.7', field: 'pKa' }]); // 51 is gone
     expect(done.drawing!.arrows).toHaveLength(1);
   });
 
@@ -89,6 +93,7 @@ describe('edits as data', () => {
     expect(refused([{ type: 'add-ring', sides: 2 }])).toThrow('sides');
     expect(refused([{ type: 'add-arrow', x1: 0, y1: 0, x2: 1 }])).toThrow('arrow');
     expect(refused([{ type: 'add-repeat-unit', atoms: [] }])).toThrow('atoms');
+    expect(refused([{ type: 'add-sgroup', atoms: [0] }])).toThrow('text');
   });
 
   it('clear a field with null', () => {

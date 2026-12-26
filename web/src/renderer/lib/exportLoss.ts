@@ -45,6 +45,10 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
     losses.push({ code: 'unsupported-format', message: 'S-groups, enhanced stereo labels and query features from KET can only be saved as KET or in a session bundle.' });
   }
 
+  const sgroupCount = molecule.sgroups?.length ?? 0;
+  if (sgroupCount > 0 && !['ket', 'mol-v2000', 'sdf'].includes(format)) {
+    losses.push({ code: 'unsupported-format', message: `${sgroupCount} superatom or data S-group${sgroupCount === 1 ? '' : 's'} will be dropped by this format.` });
+  }
   const sruCount = molecule.sru?.length ?? 0;
   if (sruCount > 0 && !['ket', 'mol-v2000', 'sdf', 'cdxml'].includes(format)) {
     losses.push({ code: 'unsupported-format', message: `${sruCount} polymer repeating unit${sruCount === 1 ? '' : 's'} will be dropped by this format.` });

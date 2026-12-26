@@ -3,6 +3,29 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 3.0.0 — 2026-12-26
+
+### Added
+
+- The canvas, command line, MCP server, embedding API and web component now edit a structure with the same functions. 19 kinds of edit can be sent as JSON (atoms, bonds, rings, groups, repeating units, S-groups, text, arrows and more), all or none; see [Edits](docs/API.md#edits).
+- Command line: `edit` applies a list of edits, and `convert --to json` writes the document with the ids they use.
+- MCP server: `edit_structure`, the tenth tool.
+- Embedding API: `applyEdits`, `undo` and `redo`.
+
+### Fixed
+
+- An edit that fails or changes nothing no longer leaves an empty undo step or clears redo.
+- The web component updates hydrogen counts after an edit, keeps text, arrows and repeating units, and accepts resonance, failed and fishhook arrows.
+- A deleted atom also leaves the S-groups kept from a KET file, so a new atom with the same id does not join them.
+
+## 2.36.0 — 2026-12-26
+
+### Added
+
+- Superatom (SUP) and data (DAT) S-groups are read, drawn, added from Selection properties and written in MOL V2000/V3000, SDF and KET.
+- KET files that use monomers (amino acids, nucleotides and their templates) open as atoms, with each monomer named by a superatom. Large layouts may need **Clean layout**.
+- A linear peptide or nucleic acid of natural monomers (and D-amino acids) can be copied as HELM, and `convert --to helm` writes it.
+
 ## 2.35.1 — 2026-12-26
 
 ### Fixed

@@ -4,7 +4,7 @@
  * and returns the next one, or the same one when nothing changes.
  */
 import { adjustEditedHydrogens } from './editedHydrogens';
-import type { DrawingArrow, DrawingBracket, DrawingText, Molecule, MoleculeAtom, MoleculeBond, MoleculeDrawing } from './index';
+import type { DrawingArrow, DrawingBracket, DrawingText, Molecule, MoleculeAtom, MoleculeBond, MoleculeDrawing, Sgroup } from './index';
 
 const nextId = (items: readonly { id: number }[]) => items.reduce((max, item) => Math.max(max, item.id), 0) + 1;
 
@@ -50,6 +50,7 @@ export function removeItems(molecule: Molecule, atomIds: readonly number[], bond
     atoms,
     bonds,
     ...(molecule.sru && { sru: withoutAtoms(molecule.sru, goneAtoms) }),
+    ...(molecule.sgroups && { sgroups: withoutAtoms(molecule.sgroups, goneAtoms) }),
     ...(molecule.ket && { ket: { ...molecule.ket, sgroups: withoutAtoms(molecule.ket.sgroups, goneAtoms) } }),
   });
 }
@@ -80,6 +81,17 @@ export function addSru(molecule: Molecule, atoms: number[], label: string): Mole
 
 export function removeSru(molecule: Molecule, id: string): Molecule {
   return molecule.sru?.some((unit) => unit.id === id) ? { ...molecule, sru: molecule.sru.filter((unit) => unit.id !== id) } : molecule;
+}
+
+/** Name atoms with an abbreviation (SUP) or attach a data field to them (DAT). */
+export function addSgroup(molecule: Molecule, group: Omit<Sgroup, 'id'>): Molecule {
+  const sgroups = molecule.sgroups ?? [];
+  const next = sgroups.reduce((max, item) => Math.max(max, Number(item.id.slice(3)) || 0), 0) + 1;
+  return { ...molecule, sgroups: [...sgroups, { ...group, id: `sg-${next}` }] };
+}
+
+export function removeSgroup(molecule: Molecule, id: string): Molecule {
+  return molecule.sgroups?.some((group) => group.id === id) ? { ...molecule, sgroups: molecule.sgroups.filter((group) => group.id !== id) } : molecule;
 }
 
 interface DrawingItems { texts: DrawingText; arrows: DrawingArrow; brackets: DrawingBracket }
@@ -132,6 +144,9 @@ export type DocumentEdit =
   | { type: 'clean-layout' }
   | { type: 'add-repeat-unit'; atoms: number[]; label?: string }
   | { type: 'remove-repeat-unit'; id: string }
+  /** An abbreviation (SUP); with `field`, a data item (DAT). */
+  | { type: 'add-sgroup'; atoms: number[]; label: string; field?: string }
+  | { type: 'remove-sgroup'; id: string }
   | { type: 'add-text'; x: number; y: number; text: string }
   | { type: 'add-arrow'; x1: number; y1: number; x2: number; y2: number; kind?: DrawingArrow['kind'] }
   | { type: 'remove-drawing'; id: string };

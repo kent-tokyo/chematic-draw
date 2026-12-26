@@ -4,7 +4,7 @@
  * mouse give the same document.
  */
 import {
-  addDrawingItem, addSru, applyPrimitiveEdit, removeDrawingItem, removeSru, requireAtom, requireBond,
+  addDrawingItem, addSgroup, addSru, applyPrimitiveEdit, removeDrawingItem, removeSgroup, removeSru, requireAtom, requireBond,
   type DocumentEdit,
 } from '../../../../packages/chematic-contract/src/index';
 import type { MoleculeDto } from '../store/types';
@@ -14,7 +14,8 @@ import { applyLabel } from './groups';
 
 export const DOCUMENT_EDIT_TYPES = [
   'add-atom', 'update-atom', 'remove-atom', 'add-bond', 'update-bond', 'remove-bond', 'grow', 'set-label', 'add-ring', 'insert',
-  'invert-stereocenter', 'clean-layout', 'add-repeat-unit', 'remove-repeat-unit', 'add-text', 'add-arrow', 'remove-drawing',
+  'invert-stereocenter', 'clean-layout', 'add-repeat-unit', 'remove-repeat-unit', 'add-sgroup', 'remove-sgroup',
+  'add-text', 'add-arrow', 'remove-drawing',
 ] as const satisfies readonly DocumentEdit['type'][];
 
 export const MAX_DOCUMENT_EDITS = 256;
@@ -43,6 +44,11 @@ function requireText(text: unknown): string {
   return text;
 }
 
+function requireAtoms(molecule: MoleculeDto, atoms: unknown): number[] {
+  if (!Array.isArray(atoms) || atoms.length === 0) throw new Error('The edit needs atoms');
+  return [...new Set(atoms.map((id) => requireAtom(molecule, id)))];
+}
+
 function applyOne(molecule: MoleculeDto, edit: DocumentEdit, engine: EditEngine): MoleculeDto {
   switch (edit?.type) {
     case 'add-atom': return applyPrimitiveEdit(molecule, { ...edit, atom: known(edit.atom, ATOM_FIELDS) });
@@ -66,11 +72,13 @@ function applyOne(molecule: MoleculeDto, edit: DocumentEdit, engine: EditEngine)
     case 'insert': return pasteInto(molecule, engine.parseMolecule(requireText(edit.text)));
     case 'invert-stereocenter': return engine.invertStereocenter(molecule, requireAtom(molecule, edit.atomId));
     case 'clean-layout': return engine.cleanLayout(molecule);
-    case 'add-repeat-unit': {
-      if (!Array.isArray(edit.atoms) || edit.atoms.length === 0) throw new Error('A repeating unit needs atoms');
-      return addSru(molecule, [...new Set(edit.atoms.map((id) => requireAtom(molecule, id)))], edit.label ?? 'n');
-    }
+    case 'add-repeat-unit': return addSru(molecule, requireAtoms(molecule, edit.atoms), edit.label ?? 'n');
     case 'remove-repeat-unit': return removeSru(molecule, edit.id);
+    case 'add-sgroup': {
+      const group = { atoms: requireAtoms(molecule, edit.atoms), label: requireText(edit.label) };
+      return addSgroup(molecule, edit.field === undefined ? { type: 'SUP', ...group } : { type: 'DAT', ...group, field: requireText(edit.field) });
+    }
+    case 'remove-sgroup': return removeSgroup(molecule, edit.id);
     case 'add-text': return addDrawingItem(molecule, 'texts', { x: edit.x, y: edit.y, text: requireText(edit.text) });
     case 'add-arrow': return addDrawingItem(molecule, 'arrows', { x1: edit.x1, y1: edit.y1, x2: edit.x2, y2: edit.y2, kind: edit.kind ?? 'forward' });
     case 'remove-drawing': return removeDrawingItem(molecule, edit.id);

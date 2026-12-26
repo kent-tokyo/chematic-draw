@@ -3,7 +3,7 @@ import { parseSdfFields, withSdfFields } from '../renderer/lib/sdfData';
 import { validateMoleculeDocument } from '../renderer/lib/documentCommands';
 import type { MoleculeDto } from '../renderer/store/types';
 
-export const FORMATS = ['smi', 'mol', 'mol3000', 'sdf', 'cml', 'svg', 'tsv', 'json'] as const;
+export const FORMATS = ['smi', 'mol', 'mol3000', 'sdf', 'cml', 'svg', 'tsv', 'helm', 'json'] as const;
 export type Format = typeof FORMATS[number];
 
 export interface Conversion {
@@ -75,6 +75,7 @@ export function write(molecule: MoleculeDto, name: string, format: Format, style
     case 'sdf': return titled(wasmBridge.toSdf(molecule), name);
     case 'json': return `${JSON.stringify(molecule)}\n`;
     case 'cml': return wasmBridge.toCml(molecule);
+    case 'helm': return `${wasmBridge.toHelm(molecule)}${name ? `\t${name}` : ''}\n`;
     case 'svg': return wasmBridge.toSvg(molecule, style === 'acs' || style === 'nature' || style === 'rsc' ? style : 'default');
     case 'tsv': {
       const p = wasmBridge.getProperties(molecule);

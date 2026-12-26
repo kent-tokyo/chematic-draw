@@ -74,8 +74,8 @@ node dist-cli/chematic-draw.cjs mcp        # Model Context Protocol server (stdi
 ```
 
 `convert` reads SMILES lists (`.smi`), SDF, MOL, CML, CDXML, CDX and InChI and
-writes `smi`, `mol`, `mol3000`, `sdf`, `cml`, `svg`, `tsv` or `json` (the
-editor's document, with its atom and bond ids; every command reads it back). Records that fail
+writes `smi`, `mol`, `mol3000`, `sdf`, `cml`, `svg`, `tsv`, `helm` or
+`json` (the editor's document, with its atom and bond ids; every command reads it back). Records that fail
 are reported on stderr and the exit status is 1. For an MCP client, the command
 is `node` with the arguments `/path/to/dist-cli/chematic-draw.cjs mcp`; its
 tools are `edit_structure`, `convert_structure`, `convert_sdf`, `describe_structure`,
@@ -107,6 +107,7 @@ functions, in order, all or none, at most 256 at a time:
 | `insert` | `text`: another structure, placed beside the drawing |
 | `invert-stereocenter`, `clean-layout` | `atomId` / none |
 | `add-repeat-unit`, `remove-repeat-unit` | `atoms`, `label` / `id` |
+| `add-sgroup`, `remove-sgroup` | `atoms`, `label`: an abbreviation (SUP); with `field`, a data item (DAT) / `id` |
 | `add-text`, `add-arrow`, `remove-drawing` | `x`, `y`, `text` / `x1`, `y1`, `x2`, `y2`, `kind` / `id` |
 
 Ids are those of the `json` format and of `getDocument`. A new atom or bond
