@@ -4,10 +4,12 @@ import initNames, { smiles_to_name } from '../../wasm/names/names_wasm';
 import { MoleculeDto } from '../store/types';
 import { parseCdxmlDrawing, withCdxmlSru } from '../lib/cdxmlDrawing';
 import { parseSdfFields, withSdfFields } from '../lib/sdfData';
+import { createSdfBatch, type SdfTarget } from '../lib/sdfBatch';
 import { parseSessionBundle, serializeSessionBundle } from '../lib/sessionBundle';
 
 export type AnalysisOperation = 'properties' | 'extended-properties' | 'mass' | 'nmr-estimate' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg' | 'cip' | 'coords-3d' | 'minimize-3d' | 'standardize' | 'convert-sdf';
-export interface AnalysisTask { id: string; operation: AnalysisOperation; molecule?: MoleculeDto; comparison?: MoleculeDto; text?: string; coords?: unknown; format?: string; }
+export interface SdfFileResult { text: Blob; converted: number; errors: { record: number; message: string }[]; warnings: { record: number; message: string }[]; }
+export interface AnalysisTask { id: string; operation: AnalysisOperation; molecule?: MoleculeDto; comparison?: MoleculeDto; text?: string; coords?: unknown; format?: string; file?: Blob; }
 
 let ready: Promise<unknown> | null = null;
 // Fetched only when a name is asked for.
@@ -24,10 +26,30 @@ function ensureReady(): Promise<unknown> {
   return ready;
 }
 
+/** Reads the file in pieces, so its size is not limited by one string. */
+async function convertSdfFile(id: string, file: Blob, to: SdfTarget): Promise<SdfFileResult> {
+  const batch = createSdfBatch(to, {
+    convertSdf: (text, target) => convert_sdf(text, target),
+    parse: (record) => withMolSru(record, parse_any(record) as MoleculeDto),
+    toSdf: (molecule) => addMolSru(to_sdf(molecule), molecule),
+    toSmiles: (molecule) => to_canonical_smiles(molecule),
+  });
+  const reader = file.stream().pipeThrough(new TextDecoderStream()).getReader();
+  let read = 0;
+  for (let next = await reader.read(); !next.done; next = await reader.read()) {
+    batch.push(next.value);
+    // Characters read against bytes: close enough for a percentage.
+    read += next.value.length;
+    self.postMessage({ id, progress: Math.min(99, Math.floor((read / Math.max(1, file.size)) * 100)) });
+  }
+  const { parts, ...rest } = batch.finish();
+  return { ...rest, text: new Blob(parts, { type: 'text/plain;charset=utf-8' }) };
+}
+
 self.onmessage = (event: MessageEvent<AnalysisTask>) => {
   void (async () => {
     try {
-      const { id, operation, molecule, comparison, text, coords, format } = event.data;
+      const { id, operation, molecule, comparison, text, coords, format, file } = event.data;
       let value: unknown;
       if (operation === 'parse-session') {
         value = parseSessionBundle(text ?? '').document.molecule;
@@ -37,7 +59,8 @@ self.onmessage = (event: MessageEvent<AnalysisTask>) => {
       } else {
         await ensureReady();
         if (operation === 'convert-sdf') {
-          value = convert_sdf(text ?? '', format ?? 'sdf');
+          if (!file) throw new Error('A file is required for SDF conversion');
+          value = await convertSdfFile(id, file, (format ?? 'sdf') as SdfTarget);
         } else if (operation === 'parse') {
           value = parse_any(text ?? '');
           if (value && text?.includes('<CDXML')) (value as MoleculeDto).drawing = parseCdxmlDrawing(text);

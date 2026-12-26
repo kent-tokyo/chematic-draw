@@ -25,8 +25,9 @@ describe('RXN V2000 exchange', () => {
     const rxn = exportRxn({ reactants: [reactant], products: [wasm.parse_any('CCO')] }, wasm.to_mol_v2000);
     const { reactants: [read], products } = importRxn(rxn, wasm.parse_any);
     reactant.atoms.forEach((atom, index) => {
-      expect(read.atoms[index].x).toBeCloseTo(atom.x, 3);
-      expect(read.atoms[index].y).toBeCloseTo(atom.y, 3);
+      // The file has four decimals at 1.5 a bond, so 0.001 on the canvas.
+      expect(read.atoms[index].x).toBeCloseTo(atom.x, 2);
+      expect(read.atoms[index].y).toBeCloseTo(atom.y, 2);
     });
     expect(read.atoms[0].atom_map).toBe(7);
     expect(read.bonds.map((bond) => bond.stereo)).toEqual(reactant.bonds.map((bond) => bond.stereo));

@@ -3,6 +3,7 @@
 use wasm_bindgen::prelude::*;
 use crate::double_bond::mark_unstated;
 use crate::dto::MoleculeDto;
+use crate::figure::median_bond_length;
 use crate::js::{from_js, to_js};
 use crate::molecule_conversion::{chem_to_dto, chem_to_file_dto, dto_to_chem, dto_to_coords};
 
@@ -17,6 +18,35 @@ pub fn parse_any(text: &str) -> Result<JsValue, JsValue> {
 
 pub(crate) fn parse_any_impl(text: &str) -> Result<MoleculeDto, JsValue> {
     parse_with(text, chem_to_dto)
+}
+
+/// Bond length of a drawn structure, and of the MOL and CML files written.
+const CANVAS_BOND: f64 = 40.0;
+const FILE_BOND: f64 = 1.5;
+
+/// Files state coordinates in their own units (about 1.5 a bond); draw them at
+/// the canvas size, so they are not opened as one overlapping spot.
+fn to_canvas(mut dto: MoleculeDto) -> MoleculeDto {
+    // Without bonds (separate ions) only a small extent tells file units.
+    let length = median_bond_length(&dto).or_else(|| {
+        let first = dto.atoms.first()?;
+        let small = dto.atoms.iter().all(|atom| (atom.x - first.x).hypot(atom.y - first.y) < 10.0);
+        small.then_some(FILE_BOND)
+    });
+    if let Some(length) = length.filter(|length| *length < 10.0) {
+        let scale = CANVAS_BOND / length;
+        for atom in &mut dto.atoms {
+            atom.x *= scale;
+            atom.y *= scale;
+        }
+    }
+    dto
+}
+
+/// Coordinates for a MOL or CML file: a bond is 1.5 long, not 40.
+fn file_coords(dto: &MoleculeDto) -> Vec<(f64, f64)> {
+    let scale = FILE_BOND / median_bond_length(dto).unwrap_or(CANVAS_BOND);
+    dto_to_coords(dto).into_iter().map(|(x, y)| (x * scale, y * scale)).collect()
 }
 
 type ToDto = fn(&chematic::core::Molecule, Option<&[(f64, f64)]>) -> MoleculeDto;
@@ -54,7 +84,7 @@ fn parse_with(text: &str, to_dto: ToDto) -> Result<MoleculeDto, JsValue> {
             .map_err(|e| JsValue::from_str(&format!("CML parse failed: {e}")))?;
         let mut mol = read_cml_stereo(sniff, mol.atom_count()).unwrap_or(mol);
         mark_cml_either(sniff, &mut mol);
-        return Ok(to_dto(&mol, Some(&coords)));
+        return Ok(to_canvas(to_dto(&mol, Some(&coords))));
     }
 
     // Try SDF (positional header, like MOL — do not trim)
@@ -69,7 +99,7 @@ fn parse_with(text: &str, to_dto: ToDto) -> Result<MoleculeDto, JsValue> {
             .into_iter()
             .next()
             .ok_or_else(|| JsValue::from_str("SDF: no records found"))?;
-        return Ok(to_dto(&mol, Some(&coords)));
+        return Ok(to_canvas(to_dto(&mol, Some(&coords))));
     }
 
     // Try MOL V3000 (must come before V2000; positional header, do not trim)
@@ -78,14 +108,14 @@ fn parse_with(text: &str, to_dto: ToDto) -> Result<MoleculeDto, JsValue> {
         let block = mol_block(text);
         let (mol, _meta, coords) = mol::parse_mol_v3000_with_coords(block.as_deref().unwrap_or(text))
             .map_err(|e| JsValue::from_str(&format!("MOL V3000 parse failed: {e}")))?;
-        return Ok(to_dto(&mol, Some(&coords)));
+        return Ok(to_canvas(to_dto(&mol, Some(&coords))));
     }
 
     // Try MOL V2000 (positional header, do not trim)
     if sniff.contains("M  END") {
         let (mol, _meta, coords) = mol::parse_mol_with_coords(text)
             .map_err(|e| JsValue::from_str(&format!("MOL V2000 parse failed: {e}")))?;
-        return Ok(to_dto(&mol, Some(&coords)));
+        return Ok(to_canvas(to_dto(&mol, Some(&coords))));
     }
 
     // Fallback to SMILES
@@ -195,7 +225,7 @@ pub fn to_mol_v2000(mol_json: &JsValue) -> Result<String, JsValue> {
 
 pub(crate) fn mol_v2000_text(mol: &MoleculeDto) -> Result<String, JsValue> {
     let chem_mol = dto_to_chem(mol)?;
-    let coords = dto_to_coords(mol);
+    let coords = file_coords(mol);
     let meta = chematic::mol::MolMetadata::default();
     Ok(chematic::mol::write_mol_with_coords(&chem_mol, &meta, &coords))
 }
@@ -209,7 +239,7 @@ pub fn to_mol_v3000(mol_json: &JsValue) -> Result<String, JsValue> {
 
 pub(crate) fn mol_v3000_text(mol: &MoleculeDto) -> Result<String, JsValue> {
     let chem_mol = dto_to_chem(mol)?;
-    let coords = dto_to_coords(mol);
+    let coords = file_coords(mol);
     let meta = chematic::mol::MolMetadata::default();
     Ok(chematic::mol::write_mol_v3000(&chem_mol, &meta, &coords))
 }
@@ -219,7 +249,7 @@ pub(crate) fn mol_v3000_text(mol: &MoleculeDto) -> Result<String, JsValue> {
 pub fn to_sdf(mol_json: &JsValue) -> Result<String, JsValue> {
     let mol: MoleculeDto = from_js(mol_json)?;
     let chem_mol = dto_to_chem(&mol)?;
-    let coords = dto_to_coords(&mol);
+    let coords = file_coords(&mol);
     let meta = chematic::mol::MolMetadata::default();
     Ok(chematic::mol::write_sdf(&[(&chem_mol, &meta, &coords)]))
 }
@@ -229,7 +259,7 @@ pub fn to_sdf(mol_json: &JsValue) -> Result<String, JsValue> {
 pub fn to_cml(mol_json: &JsValue) -> Result<String, JsValue> {
     let mol: MoleculeDto = from_js(mol_json)?;
     let chem_mol = dto_to_chem(&mol)?;
-    let coords = dto_to_coords(&mol);
+    let coords = file_coords(&mol);
     Ok(write_cml_with_stereo(&chem_mol, &coords))
 }
 
@@ -319,7 +349,7 @@ impl Target {
             Self::MolV3000 => mol_v3000_text(dto),
             Self::Sdf => {
                 let chem = dto_to_chem(dto)?;
-                let coords = dto_to_coords(dto);
+                let coords = file_coords(dto);
                 let meta = chematic::mol::MolMetadata::default();
                 Ok(chematic::mol::write_sdf(&[(&chem, &meta, &coords)]))
             }

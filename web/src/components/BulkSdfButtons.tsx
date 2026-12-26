@@ -1,10 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
-import type { SdfConversion } from '../renderer/wasm/wasmBridge';
+import type { SdfFileResult } from '../renderer/workers/analysisWorker';
 import { browserDocumentHost } from '../lib/documentHost';
 
-const CONVERSION_TIMEOUT_MS = 10 * 60_000;
+/** Without a progress report for this long, a conversion is given up. */
+const CONVERSION_TIMEOUT_MS = 2 * 60_000;
 
 interface Props {
   japanese: boolean;
@@ -12,7 +13,7 @@ interface Props {
   style: React.CSSProperties;
 }
 
-function conversionReport({ errors, warnings }: SdfConversion): string {
+function conversionReport({ errors, warnings }: Pick<SdfFileResult, 'errors' | 'warnings'>): string {
   const rows = [
     ...errors.map((problem) => ({ ...problem, kind: 'error' })),
     ...warnings.map((problem) => ({ ...problem, kind: 'warning' })),
@@ -25,6 +26,7 @@ export function BulkSdfButtons({ japanese, onStatus, style }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const format = useRef<'sdf' | 'smiles'>('smiles');
   const [running, setRunning] = useState(false);
+  const abort = useRef<AbortController | null>(null);
 
   const choose = (to: 'sdf' | 'smiles') => {
     format.current = to;
@@ -33,13 +35,20 @@ export function BulkSdfButtons({ japanese, onStatus, style }: Props) {
 
   const convert = async (file: File) => {
     const to = format.current;
+    const controller = new AbortController();
+    abort.current = controller;
     setRunning(true);
     onStatus(japanese ? `${file.name} を変換中…` : `Converting ${file.name}...`);
     try {
       const result = await runAnalysisInWorker(
-        'convert-sdf', undefined, undefined, undefined, await file.text(),
-        { format: to, timeoutMs: CONVERSION_TIMEOUT_MS },
-      ) as SdfConversion;
+        'convert-sdf', undefined, controller.signal, undefined, undefined,
+        {
+          format: to,
+          file,
+          timeoutMs: CONVERSION_TIMEOUT_MS,
+          onProgress: (percent) => onStatus(japanese ? `${file.name} を変換中… ${percent}%` : `Converting ${file.name}... ${percent}%`),
+        },
+      ) as SdfFileResult;
       if (result.converted > 0) {
         const name = file.name.replace(/\.[^.]*$/, '') || 'structures';
         browserDocumentHost.download(`${name}-converted.${to === 'sdf' ? 'sdf' : 'smi'}`, result.text, 'text/plain;charset=utf-8');
@@ -57,6 +66,10 @@ export function BulkSdfButtons({ japanese, onStatus, style }: Props) {
         ? `${result.converted}件を変換、${result.errors.length}件は変換できませんでした`
         : `${result.converted} converted, ${result.errors.length} failed`) + detail);
     } catch (error) {
+      if (controller.signal.aborted) {
+        onStatus(japanese ? '変換を中止しました' : 'Conversion cancelled');
+        return;
+      }
       onStatus(`${japanese ? '変換に失敗しました' : 'Conversion failed'}: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setRunning(false);
@@ -65,6 +78,11 @@ export function BulkSdfButtons({ japanese, onStatus, style }: Props) {
 
   return (
     <>
+      {running && (
+        <button type="button" data-testid="browser-bulk-sdf-cancel" onClick={() => abort.current?.abort()} style={style}>
+          {japanese ? '変換を中止' : 'Cancel conversion'}
+        </button>
+      )}
       {/* Outside the toolbar, whose own file input is the one for opening a document. */}
       {createPortal(
         <input

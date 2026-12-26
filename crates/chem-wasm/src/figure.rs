@@ -36,7 +36,7 @@ const RSC: JournalStyle = JournalStyle {
     label: 7.0,
 };
 
-fn median_bond_length(dto: &MoleculeDto) -> Option<f64> {
+pub(crate) fn median_bond_length(dto: &MoleculeDto) -> Option<f64> {
     let at = |id: u32| dto.atoms.iter().find(|a| a.id == id);
     let mut lengths: Vec<f64> = dto
         .bonds

@@ -1,5 +1,5 @@
 import * as wasmBridge from '../renderer/wasm/wasmBridge';
-import { parseSdfFields } from '../renderer/lib/sdfData';
+import { parseSdfFields, withSdfFields } from '../renderer/lib/sdfData';
 import type { MoleculeDto } from '../renderer/store/types';
 
 export const FORMATS = ['smi', 'mol', 'mol3000', 'sdf', 'cml', 'svg', 'tsv'] as const;
@@ -29,6 +29,20 @@ export function splitRecords(text: string, inputName = ''): Record_[] {
     });
   }
   return [{ text, name: '' }];
+}
+
+/**
+ * The formats the engine converts by itself, about twice as fast. Repeating
+ * units and CDXML drawings are only kept by reading the molecule out.
+ */
+const DIRECT = { smi: 'smiles', mol: 'mol', mol3000: 'mol-v3000', sdf: 'sdf' } as const;
+
+function writeDirect(record: Record_, format: keyof typeof DIRECT): string | null {
+  if (record.text.includes('<CDXML') || /^M {2}(STY|V30 BEGIN SGROUP)/m.test(record.text)) return null;
+  const text = wasmBridge.convertText(record.text, DIRECT[format]);
+  if (format === 'smi') return `${text}${record.name ? `\t${record.name}` : ''}\n`;
+  if (format === 'sdf') return titled(withSdfFields(text, parseSdfFields(record.text)), record.name);
+  return titled(text, record.name);
 }
 
 function read(record: Record_): MoleculeDto {
@@ -67,7 +81,8 @@ export function convert(text: string, format: Format, options: { inputName?: str
   const errors: string[] = [];
   records.forEach((record, index) => {
     try {
-      outputs.push(write(read(record), record.name, format, options.style ?? 'default'));
+      const direct = format in DIRECT ? writeDirect(record, format as keyof typeof DIRECT) : null;
+      outputs.push(direct ?? write(read(record), record.name, format, options.style ?? 'default'));
     } catch (error) {
       errors.push(`Record ${index + 1}: ${error instanceof Error ? error.message : String(error)}`);
     }
