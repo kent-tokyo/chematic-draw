@@ -15,6 +15,7 @@ import { QueryEditorSection } from '../inspector/QueryEditorSection';
 import { RepeatUnitSection } from '../inspector/RepeatUnitSection';
 import { SgroupSection } from '../inspector/SgroupSection';
 import { HelmSection } from '../inspector/HelmSection';
+import { numberCompounds } from '../../lib/compoundNumbers';
 import { PageItemSection } from '../inspector/PageItemSection';
 
 export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 'query' | 'stereo' }) {
@@ -182,6 +183,12 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
     </button>
   );
 
+  const numberButton = (
+    <button type="button" onClick={() => edit(numberCompounds)} disabled={molecule.atoms.length === 0} style={{ width: '100%' }}>
+      {language === 'ja' ? '化合物番号を振る' : 'Number compounds'}
+    </button>
+  );
+
   if (!selectedAtom && !selectedBond) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -190,6 +197,7 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
           {language === 'ja' ? '原子または結合を選択して検査' : 'Select an atom or bond to inspect'}
         </div>
         <PageItemSection />
+        {numberButton}
         <RepeatUnitSection language={language} textColor={textColor} labelColor={labelColor} />
         <SgroupSection language={language} textColor={textColor} labelColor={labelColor} />
         <HelmSection language={language} />
@@ -203,6 +211,7 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       {queryLink}
       <PageItemSection />
+      {numberButton}
       <RepeatUnitSection language={language} textColor={textColor} labelColor={labelColor} />
       <SgroupSection language={language} textColor={textColor} labelColor={labelColor} />
       <HelmSection language={language} />

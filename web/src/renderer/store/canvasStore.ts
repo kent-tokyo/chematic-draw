@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { Tool, CanvasState, MoleculeDto } from './types';
 import { atomLabelHalfExtents } from '../lib/atomLabel';
 
+import type { Guides } from '../lib/alignment';
+
 interface CanvasStoreState extends CanvasState {
   // Additional state
   dragStartPos: { x: number; y: number } | null;
@@ -29,6 +31,9 @@ interface CanvasStoreState extends CanvasState {
   fitView: (molecule: MoleculeDto, padding?: number) => void;
   setHoverAtom: (id: number | null) => void;
   setHoverBond: (id: number | null) => void;
+  /** Lines the dragged atom is on with another atom. */
+  guides: Guides;
+  setGuides: (guides: Guides) => void;
   setDragStart: (pos: { x: number; y: number } | null) => void;
   setBondDrag: (from: number | null, pos?: { x: number; y: number }) => void;
   showContextMenu: (pos: { x: number; y: number }, atomId?: number, bondId?: number) => void;
@@ -48,6 +53,7 @@ export const useCanvasStore = create<CanvasStoreState>((set, get) => ({
   zoom: 1,
   activeTool: Tool.Select,
   hoverAtomId: null,
+  guides: {},
   hoverBondId: null,
   selectedAtomIds: new Set(),
   selectedBondIds: new Set(),
@@ -123,6 +129,7 @@ export const useCanvasStore = create<CanvasStoreState>((set, get) => ({
   },
 
   setHoverAtom: (id) => set({ hoverAtomId: id }),
+  setGuides: (guides) => set({ guides }),
 
   setHoverBond: (id) => set({ hoverBondId: id }),
 

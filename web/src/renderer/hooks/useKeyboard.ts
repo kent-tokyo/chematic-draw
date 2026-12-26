@@ -9,8 +9,8 @@ import { Tool } from '../store/types';
 import * as clipboard from '../lib/clipboard';
 import * as wasmBridge from '../wasm/wasmBridge';
 import { isEditableTarget, matchesShortcut } from '../lib/shortcuts';
-import { promptLabel } from '../lib/groups';
-import { HOVER_ELEMENT_KEYS, placeRing, removeSelected, sproutBond } from '../lib/drawing';
+import { attachGroup, promptLabel } from '../lib/groups';
+import { HOVER_ELEMENT_KEYS, HOVER_GROUP_KEYS, placeRing, removeSelected, sproutBond } from '../lib/drawing';
 
 export function useKeyboard(openSidebar?: () => void) {
   const setTool = useCanvasStore((s) => s.setTool);
@@ -43,6 +43,11 @@ export function useKeyboard(openSidebar?: () => void) {
         edit((document) => updateAtom(document, atom.id, {
           element: HOVER_ELEMENT_KEYS[key], wildcard: false, wildcard_label: null, display_label: undefined,
         }));
+      } else if (atom && HOVER_GROUP_KEYS[key]) {
+        const grouped = attachGroup(current, atom.id, HOVER_GROUP_KEYS[key], wasmBridge.parseMolecule);
+        if (!grouped) return true;
+        edit(() => grouped);
+        setStatus(`Set ${HOVER_GROUP_KEYS[key]}.`);
       } else if (atom && order !== null) {
         edit(() => sproutBond(current, atom.id, { order, stereo: 0 }).molecule);
       } else if ((atom || bond) && key === '6') {

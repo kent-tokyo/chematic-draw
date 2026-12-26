@@ -7,12 +7,16 @@ import { useCanvasStore } from '../../store/canvasStore';
 import { mergeTemplateIntoMolecule } from '../../lib/templateMerge';
 import { panelColors } from '../../lib/theme';
 import { LIBRARY_TEMPLATES } from '../../lib/templateLibrary';
+import { BOAT_RING, CHAIR_RING } from '../../lib/ringShapes';
+import { loadUserTemplates, saveUserTemplates, templateFrom } from '../../lib/userTemplates';
 
 export type TemplateCategory = 'aromatic' | 'alicyclic' | 'heterocycle' | 'functional-group' | 'protecting-group' | 'fragment' | 'amino-acid' | 'sugar-base' | 'solvent' | 'ligand' | 'lipid';
 
 export interface MoleculeTemplate {
   name: string;
   smiles: string;
+  /** Drawn exactly so, in place of laying out the SMILES. */
+  molecule?: MoleculeDto;
   category: TemplateCategory;
   keywords?: string[];
 }
@@ -48,6 +52,8 @@ export const MOLECULE_TEMPLATES: readonly MoleculeTemplate[] = [
   { name: 'Cyclobutane', smiles: 'C1CCC1', category: 'alicyclic' },
   { name: 'Cyclopentane', smiles: 'C1CCCC1', category: 'alicyclic' },
   { name: 'Cyclohexane', smiles: 'C1CCCCC1', category: 'alicyclic' },
+  { name: 'Chair cyclohexane', smiles: 'C1CCCCC1', molecule: CHAIR_RING, category: 'alicyclic' },
+  { name: 'Boat cyclohexane', smiles: 'C1CCCCC1', molecule: BOAT_RING, category: 'alicyclic' },
   { name: 'Cycloheptane', smiles: 'C1CCCCCC1', category: 'alicyclic' },
   { name: 'Adamantane', smiles: 'C1C2CC3CC1CC(C2)C3', category: 'alicyclic' },
 
@@ -111,9 +117,24 @@ export function TemplatesPanel() {
   const [searchTerm, setSearchTerm] = useState('');
   const [category, setCategory] = useState<TemplateCategory | 'all'>('all');
 
-  const handleInsertTemplate = async (smiles: string, name: string) => {
+  const [own, setOwn] = useState(() => loadUserTemplates());
+  const [ownName, setOwnName] = useState('');
+
+  const keepOwn = (next: typeof own, done: string) => {
+    setOwn(next);
+    setStatus(saveUserTemplates(next) ? done : 'This browser would not keep the template');
+  };
+  const addOwn = () => {
+    const molecule = templateFrom(useMoleculeStore.getState().molecule);
+    if (!molecule) return;
+    const name = ownName.trim() || `Template ${own.length + 1}`;
+    keepOwn([...own.filter((item) => item.name !== name), { name, molecule }], `Saved ${name}`);
+    setOwnName('');
+  };
+
+  const handleInsertTemplate = async (smiles: string, name: string, drawn?: MoleculeDto) => {
     try {
-      const mol = await runAnalysisInWorker('parse', undefined, undefined, undefined, smiles) as MoleculeDto;
+      const mol = drawn ?? await runAnalysisInWorker('parse', undefined, undefined, undefined, smiles) as MoleculeDto;
       const { canvasSize, screenToWorld } = useCanvasStore.getState();
       const center = screenToWorld(canvasSize.width / 2, canvasSize.height / 2);
       const centroid = {
@@ -162,6 +183,25 @@ export function TemplatesPanel() {
           boxSizing: 'border-box',
         }}
       />
+      <div data-testid="own-templates" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <div style={{ display: 'flex', gap: '4px' }}>
+          <input
+            type="text"
+            aria-label={language === 'ja' ? '自作テンプレートの名前' : 'Name of your template'}
+            placeholder={language === 'ja' ? '名前' : 'Name'}
+            value={ownName}
+            onChange={(e) => setOwnName(e.target.value)}
+            style={{ flex: 1, minWidth: 0, padding: '4px 6px', border: `1px solid ${borderColor}`, borderRadius: '3px', backgroundColor: inputBg, color: textColor, fontSize: '11px' }}
+          />
+          <button type="button" onClick={addOwn} style={{ fontSize: '11px', cursor: 'pointer' }}>{language === 'ja' ? '選択を登録' : 'Save selection'}</button>
+        </div>
+        {own.map((item) => (
+          <div key={item.name} style={{ display: 'flex', gap: '4px' }}>
+            <button type="button" onClick={() => handleInsertTemplate('', item.name, item.molecule)} style={{ flex: 1, padding: '6px', border: `1px solid ${borderColor}`, borderRadius: '4px', backgroundColor: bgColor, color: textColor, cursor: 'pointer', fontSize: '11px' }}>{item.name}</button>
+            <button type="button" aria-label={`${language === 'ja' ? '削除' : 'Delete'} ${item.name}`} onClick={() => keepOwn(own.filter((other) => other !== item), `Deleted ${item.name}`)} style={{ fontSize: '11px', cursor: 'pointer' }}>×</button>
+          </div>
+        ))}
+      </div>
       <div aria-label={language === 'ja' ? 'テンプレート分類' : 'Template categories'} style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
         {(['all', ...Object.keys(CATEGORY_LABELS)] as Array<TemplateCategory | 'all'>).map((item) => (
           <button
@@ -179,8 +219,8 @@ export function TemplatesPanel() {
         {filtered.map((template) => (
         <button
           key={template.name}
-          draggable
-          onClick={() => handleInsertTemplate(template.smiles, template.name)}
+          draggable={!template.molecule}
+          onClick={() => handleInsertTemplate(template.smiles, template.name, template.molecule)}
           onDragStart={(e) => handleDragStart(e, template.smiles, template.name)}
           style={{
             padding: '12px',

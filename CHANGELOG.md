@@ -3,6 +3,18 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 3.4.0 — 2026-12-26
+
+### Added
+
+- Point at an atom and press one key to put a group on it: M methyl, E ethyl, T tert-butyl, R phenyl, A acetyl, Y methoxy, K Boc, X CF3, U nitro, Q cyano, D carboxyl, Z benzyl.
+- Chair and boat cyclohexane templates.
+- Save the selection as your own template; it is kept in this browser.
+- A dragged atom lines up with the others, with guide lines.
+- "Number compounds" puts bold numbers under each structure in reading order, and renumbers when run again.
+
+Counted by hand over 10 structures (substituted benzenes, chair, boat and plain rings), drawing takes 26 actions against 58 in 3.0.0. This is a count of clicks and keys, not a timed test with users.
+
 ## 3.3.0 — 2026-12-26
 
 ### Added

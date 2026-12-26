@@ -223,6 +223,28 @@ export class CanvasRenderer {
     this.ctx.restore();
   }
 
+  drawGuides(guides: { x?: number; y?: number }, state: Pick<CanvasState, 'offset' | 'zoom'>) {
+    if (guides.x === undefined && guides.y === undefined) return;
+    const { width, height } = this.ctx.canvas;
+    this.ctx.save();
+    this.ctx.strokeStyle = '#4d8dff';
+    this.ctx.lineWidth = 1;
+    this.ctx.setLineDash([4, 4]);
+    this.ctx.beginPath();
+    if (guides.x !== undefined) {
+      const x = guides.x * state.zoom + state.offset.x;
+      this.ctx.moveTo(x, 0);
+      this.ctx.lineTo(x, height);
+    }
+    if (guides.y !== undefined) {
+      const y = guides.y * state.zoom + state.offset.y;
+      this.ctx.moveTo(0, y);
+      this.ctx.lineTo(width, y);
+    }
+    this.ctx.stroke();
+    this.ctx.restore();
+  }
+
   private drawDocumentGraphics(
     molecule: MoleculeDto,
     state: Pick<CanvasState, 'offset' | 'zoom'>,
