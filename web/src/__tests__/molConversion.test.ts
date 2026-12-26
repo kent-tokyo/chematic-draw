@@ -74,4 +74,40 @@ describe('a whole SDF file', () => {
     expect(wasm.convert_sdf(sdf, 'sdf').warnings).toEqual([{ record: 1, message: 'S-groups are not carried over' }]);
     expect(() => wasm.convert_sdf(sdf, 'cml')).toThrow();
   });
+
+  const v3000 = (name: string, smiles: string, data = '') => {
+    const molfile = (wasm.to_mol_v3000(wasm.parse_any(smiles)) as string).split('\n');
+    molfile[0] = name;
+    return `${molfile.join('\n').trimEnd()}\n${data}$$$$\n`;
+  };
+
+  it.each(['CCO', 'c1ccccc1', 'C[C@H](O)C(=O)O'])('converts a V3000 record of %s with data items', (smiles) => {
+    const data = '>  <ID>\n7\n\n>  <名称>\n乙醇 V3000\nsecond line\n\n';
+    const sdf = v3000('a', smiles, data);
+    for (const format of ['sdf', 'smiles']) expect(wasm.convert_sdf(sdf, format).errors).toEqual([]);
+    expect(wasm.convert_sdf(sdf, 'sdf').text).toContain(`M  END\n${data}$$$$\n`);
+    // Opening the file, and a record without its `$$$$` line, read the same structure.
+    const expected = wasm.to_canonical_smiles(wasm.parse_any(smiles));
+    for (const input of [sdf, sdf.replace('$$$$\n', ''), sdf.replace(/\n/g, '\r\n')]) {
+      expect(wasm.to_canonical_smiles(wasm.parse_any(input))).toBe(expected);
+    }
+  });
+
+  it('reads V2000 and V3000 records of one file', () => {
+    const sdf = record('a', 'CCO', '>  <note>\nV3000\n\n') + v3000('b', 'CCN', '>  <ID>\n2\n\n');
+    const result = wasm.convert_sdf(sdf, 'smiles');
+    expect(result.errors).toEqual([]);
+    expect(result.converted).toBe(2);
+  });
+
+  it('counts empty records when it names a position', () => {
+    const result = wasm.convert_sdf(`${record('a', 'CCO')}$$$$\nbroken\n$$$$\n`, 'smiles');
+    expect(result.errors.map((error: { record: number }) => error.record)).toEqual([2, 3]);
+    expect(result.converted).toBe(1);
+  });
+
+  it('warns that V3000 S-groups are dropped', () => {
+    const sdf = v3000('p', 'CCO').replace('COUNTS 3 2 0', 'COUNTS 3 2 1').replace('M  V30 END CTAB', 'M  V30 BEGIN SGROUP\nM  V30 1 SRU 1 ATOMS=(1 1)\nM  V30 END SGROUP\nM  V30 END CTAB');
+    expect(wasm.convert_sdf(sdf, 'sdf').warnings).toEqual([{ record: 1, message: 'S-groups are not carried over' }]);
+  });
 });

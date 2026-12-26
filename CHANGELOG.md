@@ -3,6 +3,18 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 2.31.1 — 2026-12-26
+
+### Fixed
+
+- A V3000 record with data items (an ID, assay values…) can be opened and converted. Before, batch conversion and the command line reported it as unreadable.
+- Batch conversion now warns when a V3000 record has S-groups that are not carried over, as it did for V2000.
+- Record numbers in batch conversion errors count empty records, so they match the file.
+
+### Added
+
+- Batch conversion saves a list of the records it could not convert or warned about.
+
 ## 2.31.0 — 2026-12-26
 
 ### Changed

@@ -12,6 +12,14 @@ interface Props {
   style: React.CSSProperties;
 }
 
+function conversionReport({ errors, warnings }: SdfConversion): string {
+  const rows = [
+    ...errors.map((problem) => ({ ...problem, kind: 'error' })),
+    ...warnings.map((problem) => ({ ...problem, kind: 'warning' })),
+  ].sort((a, b) => a.record - b.record);
+  return `record\tkind\tmessage\n${rows.map((row) => `${row.record}\t${row.kind}\t${row.message.replace(/\s+/g, ' ')}`).join('\n')}\n`;
+}
+
 /** Convert every record of an SDF file and download the result, without opening any of them. */
 export function BulkSdfButtons({ japanese, onStatus, style }: Props) {
   const input = useRef<HTMLInputElement>(null);
@@ -35,6 +43,11 @@ export function BulkSdfButtons({ japanese, onStatus, style }: Props) {
       if (result.converted > 0) {
         const name = file.name.replace(/\.[^.]*$/, '') || 'structures';
         browserDocumentHost.download(`${name}-converted.${to === 'sdf' ? 'sdf' : 'smi'}`, result.text, 'text/plain;charset=utf-8');
+      }
+      // The status line has room for one problem; the file lists them all.
+      if (result.errors.length + result.warnings.length > 0) {
+        const name = file.name.replace(/\.[^.]*$/, '') || 'structures';
+        browserDocumentHost.download(`${name}-conversion-report.tsv`, conversionReport(result), 'text/tab-separated-values;charset=utf-8');
       }
       const problem = result.errors[0] ?? result.warnings[0];
       const detail = problem
