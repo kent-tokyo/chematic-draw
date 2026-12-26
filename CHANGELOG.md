@@ -3,6 +3,13 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 2.34.0 — 2026-12-26
+
+### Added
+
+- **Draw in 2D** in the 3D view turns an opened PDB, mmCIF, CIF or XYZ file into an editable drawing. Bonds and their orders come from the distances, R/S and E/Z from the positions. A click selects the same atom in both views. With more than 300 atoms (a protein), pick an atom of the small molecule first.
+- In a test on 97 neutral, single-fragment NCI molecules with hydrogens (generated 3D shapes), all came back with the same InChI apart from stereo layers. Files state no charges, so check charged groups; without hydrogens the bond orders are guesses.
+
 ## 2.33.0 — 2026-12-26
 
 ### Added

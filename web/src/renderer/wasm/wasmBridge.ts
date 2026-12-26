@@ -150,6 +150,11 @@ export function readStructure3d(text: string): Structure3d {
   return wasmModule.read_structure_3d(text) as Structure3d;
 }
 
+/** Draws atoms given in space. `sources[i]` is the given atom that atom i of the drawing is. */
+export function structureFrom3d(atoms: Structure3d['atoms']): { molecule: MoleculeDto; sources: number[] } {
+  return wasmModule.structure_from_3d(atoms) as { molecule: MoleculeDto; sources: number[] };
+}
+
 /** `acs` draws with the ACS Document 1996 settings, in black. */
 export function toSvg(mol: MoleculeDto, style: 'default' | 'acs' | 'nature' | 'rsc' = 'default'): string {
   if (style === 'nature') return wasmModule.to_svg_nature(mol);
