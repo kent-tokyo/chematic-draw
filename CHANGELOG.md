@@ -3,6 +3,12 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## Unreleased
+
+### Fixed
+
+- Structures without bonds (such as separate ions) drawn more than about 267 px apart keep their spacing when saved as MOL, SDF or CML and opened again.
+
 ## 2.35.0 — 2026-12-26
 
 ### Added
