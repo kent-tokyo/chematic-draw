@@ -15,6 +15,7 @@ import { QueryEditorSection } from '../inspector/QueryEditorSection';
 import { RepeatUnitSection } from '../inspector/RepeatUnitSection';
 import { SgroupSection } from '../inspector/SgroupSection';
 import { HelmSection } from '../inspector/HelmSection';
+import { PageItemSection } from '../inspector/PageItemSection';
 
 export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 'query' | 'stereo' }) {
   const theme = useUIStore((s) => s.theme);
@@ -188,6 +189,7 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
         <div style={{ color: labelColor, fontSize: '12px', textAlign: 'center', padding: '20px 0' }}>
           {language === 'ja' ? '原子または結合を選択して検査' : 'Select an atom or bond to inspect'}
         </div>
+        <PageItemSection />
         <RepeatUnitSection language={language} textColor={textColor} labelColor={labelColor} />
         <SgroupSection language={language} textColor={textColor} labelColor={labelColor} />
         <HelmSection language={language} />
@@ -200,6 +202,7 @@ export function InspectorPanel({ mode = 'properties' }: { mode?: 'properties' | 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       {queryLink}
+      <PageItemSection />
       <RepeatUnitSection language={language} textColor={textColor} labelColor={labelColor} />
       <SgroupSection language={language} textColor={textColor} labelColor={labelColor} />
       <HelmSection language={language} />

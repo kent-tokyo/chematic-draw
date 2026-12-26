@@ -29,6 +29,11 @@ export enum Tool {
   Reaction_Arrow = 'reaction_arrow',
   Text = 'text',
   Bracket = 'bracket',
+  Line = 'line',
+  Rectangle = 'rectangle',
+  Ellipse = 'ellipse',
+  Arc = 'arc',
+  Orbital = 'orbital',
   Eraser = 'eraser',
 }
 

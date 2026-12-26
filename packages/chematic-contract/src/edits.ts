@@ -4,7 +4,7 @@
  * and returns the next one, or the same one when nothing changes.
  */
 import { adjustEditedHydrogens } from './editedHydrogens';
-import type { DrawingArrow, DrawingBracket, DrawingText, Molecule, MoleculeAtom, MoleculeBond, MoleculeDrawing, Sgroup } from './index';
+import type { DrawingArrow, DrawingBracket, DrawingShape, DrawingText, Molecule, MoleculeAtom, MoleculeBond, MoleculeDrawing, Sgroup } from './index';
 
 const nextId = (items: readonly { id: number }[]) => items.reduce((max, item) => Math.max(max, item.id), 0) + 1;
 
@@ -94,30 +94,44 @@ export function removeSgroup(molecule: Molecule, id: string): Molecule {
   return molecule.sgroups?.some((group) => group.id === id) ? { ...molecule, sgroups: molecule.sgroups.filter((group) => group.id !== id) } : molecule;
 }
 
-interface DrawingItems { texts: DrawingText; arrows: DrawingArrow; brackets: DrawingBracket }
+interface DrawingItems { texts: DrawingText; arrows: DrawingArrow; brackets: DrawingBracket; shapes: DrawingShape }
+const PREFIX = { texts: 'text', arrows: 'arrow', brackets: 'bracket', shapes: 'shape' } as const;
+const allItems = (drawing: MoleculeDrawing) => [...drawing.texts, ...drawing.arrows, ...drawing.brackets, ...(drawing.shapes ?? [])];
 const EMPTY_DRAWING: MoleculeDrawing = { texts: [], arrows: [], brackets: [] };
 
-/** Put a text, an arrow or a bracket pair on the page. */
+/** Put a text, an arrow, a bracket pair or a shape on the page. */
 export function addDrawingItem<K extends keyof DrawingItems>(molecule: Molecule, kind: K, item: Omit<DrawingItems[K], 'id'>): Molecule {
   const drawing = molecule.drawing ?? EMPTY_DRAWING;
-  const taken = new Set([...drawing.texts, ...drawing.arrows, ...drawing.brackets].map((other) => other.id));
-  let number = drawing[kind].length + 1;
-  while (taken.has(`${kind.slice(0, -1)}-${number}`)) number += 1;
-  return { ...molecule, drawing: { ...drawing, [kind]: [...drawing[kind], { ...item, id: `${kind.slice(0, -1)}-${number}` }] } };
+  const taken = new Set(allItems(drawing).map((other) => other.id));
+  const list = (drawing[kind] ?? []) as Array<DrawingItems[K]>;
+  let number = list.length + 1;
+  while (taken.has(`${PREFIX[kind]}-${number}`)) number += 1;
+  return { ...molecule, drawing: { ...drawing, [kind]: [...list, { ...item, id: `${PREFIX[kind]}-${number}` }] } };
 }
 
-export function updateDrawingItem(molecule: Molecule, id: string, changes: { text?: string; kind?: DrawingArrow['kind']; sweep?: number }): Molecule {
+export type DrawingChanges = Partial<Pick<DrawingText, 'text' | 'runs'> & Pick<DrawingShape, 'color' | 'line' | 'fill' | 'shadow' | 'orbital'>> & { kind?: DrawingArrow['kind']; sweep?: number };
+
+export function updateDrawingItem(molecule: Molecule, id: string, changes: DrawingChanges): Molecule {
   if (!molecule.drawing) return molecule;
-  const { texts, arrows, brackets } = molecule.drawing;
+  const { texts, arrows, brackets, shapes } = molecule.drawing;
   const change = <T extends { id: string }>(item: T): T => (item.id === id ? { ...item, ...changes } : item);
-  return { ...molecule, drawing: { texts: texts.map(change), arrows: arrows.map(change), brackets } };
+  return {
+    ...molecule,
+    drawing: {
+      // New words leave the old formatting behind.
+      texts: texts.map((item) => (item.id === id && changes.text !== undefined && changes.runs === undefined ? { ...change(item), runs: undefined, ket: undefined } : change(item))),
+      arrows: arrows.map(change),
+      brackets,
+      ...(shapes && { shapes: shapes.map(change) }),
+    },
+  };
 }
 
 export function removeDrawingItem(molecule: Molecule, id: string): Molecule {
   const drawing = molecule.drawing;
-  if (!drawing || ![...drawing.texts, ...drawing.arrows, ...drawing.brackets].some((item) => item.id === id)) return molecule;
+  if (!drawing || !allItems(drawing).some((item) => item.id === id)) return molecule;
   const keep = (item: { id: string }) => item.id !== id;
-  return { ...molecule, drawing: { texts: drawing.texts.filter(keep), arrows: drawing.arrows.filter(keep), brackets: drawing.brackets.filter(keep) } };
+  return { ...molecule, drawing: { texts: drawing.texts.filter(keep), arrows: drawing.arrows.filter(keep), brackets: drawing.brackets.filter(keep), ...(drawing.shapes && { shapes: drawing.shapes.filter(keep) }) } };
 }
 
 /** One edit as data, so that it can be sent as JSON. Ids left out of an addition are assigned. */

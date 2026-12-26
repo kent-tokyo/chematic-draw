@@ -128,6 +128,13 @@ export const mainTools = (language: Language) => [
     group: 'annotations', tool: Tool.Bracket, glyph: '[ ]', label: translate(language, 'Bracket', '括弧', '括号'), key: '',
     ariaLabel: translate(language, 'Bracket', '括弧', '括号'),
   },
+  ...([
+    [Tool.Line, '╱', 'Line', '直線', '直线'],
+    [Tool.Rectangle, '▭', 'Rectangle', '四角形', '矩形'],
+    [Tool.Ellipse, '⬭', 'Ellipse', '楕円', '椭圆'],
+    [Tool.Arc, '◠', 'Arc', '円弧', '圆弧'],
+    [Tool.Orbital, '∞', 'Orbital', '軌道', '轨道'],
+  ] as const).map(([tool, glyph, en, ja, zh]) => ({ group: 'annotations' as const, tool, glyph, label: translate(language, en, ja, zh), key: '', ariaLabel: translate(language, en, ja, zh) })),
 ];
 
 export function MainToolsPalette({ activeTool, language, onSelectTool, onOpenTemplates }: MainToolsPaletteProps) {

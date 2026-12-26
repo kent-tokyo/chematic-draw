@@ -3,7 +3,7 @@
  * how a ring attaches, and how pasted structures join the drawing. Each takes
  * a document and returns the next one, so every gesture is one undo step.
  */
-import { filterDrawing, selectDrawing } from './pageObjects';
+import { filterDrawing, itemsOf, selectDrawing } from './pageObjects';
 import type { MoleculeDto } from '../store/types';
 import { Tool } from '../store/types';
 import { adjustEditedHydrogens, bondBetween, nextAtomId, nextBondId, removeItems } from '../../../../packages/chematic-contract/src/index';
@@ -361,6 +361,7 @@ function pasteDrawing(molecule: MoleculeDto, pasted: NonNullable<MoleculeDto['dr
       texts: [...current.texts, ...pasted.texts.map((item) => ({ ...item, ...move(item.x, item.y), id: `${item.id}-${tag}`, selected: true }))],
       arrows: [...current.arrows, ...pasted.arrows.map(ends)],
       brackets: [...current.brackets, ...pasted.brackets.map(ends)],
+      ...((current.shapes || pasted.shapes) && { shapes: [...(current.shapes ?? []), ...(pasted.shapes ?? []).map(ends)] }),
     },
   };
 }
@@ -374,7 +375,7 @@ function withoutKetNode(atom: Atom): Atom {
 
 function hasAnnotations(molecule: MoleculeDto): boolean {
   const drawing = molecule.drawing;
-  return !!drawing && drawing.texts.length + drawing.arrows.length + drawing.brackets.length > 0;
+  return !!drawing && itemsOf(drawing).length > 0;
 }
 
 /** Elements set by typing over an atom. */

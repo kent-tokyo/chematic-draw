@@ -16,7 +16,9 @@ const TABLE_START = 4;
 
 /** The `<colortable>` of a drawing and the `color` number of each colour. */
 export function colorTable(molecule: MoleculeDto): { xml: string; numberOf: (color: string | undefined) => number | null } {
-  const colors = [...new Set([...molecule.atoms, ...molecule.bonds].flatMap((item) => (isColor(item.color) ? [item.color.toLowerCase()] : [])))];
+  const drawing = (molecule as MoleculeDto).drawing;
+  const items: Array<{ color?: string }> = [...molecule.atoms, ...molecule.bonds, ...(drawing?.shapes ?? []), ...(drawing?.texts.flatMap((text) => text.runs ?? []) ?? [])];
+  const colors = [...new Set(items.flatMap((item) => (isColor(item.color) ? [item.color.toLowerCase()] : [])))];
   if (colors.length === 0) return { xml: '', numberOf: () => null };
   const entry = (color: string) => {
     const [r, g, b] = [1, 3, 5].map((at) => (parseInt(color.slice(at, at + 2), 16) / 255).toFixed(4));
@@ -41,7 +43,7 @@ function attribute(tag: string, name: string): string | undefined {
 }
 
 /** Colours of the file's table by their `color` number. */
-function fileColors(xml: string): Map<number, string> {
+export function fileColors(xml: string): Map<number, string> {
   const table = /<colortable\b[^>]*>([\s\S]*?)<\/colortable\s*>/.exec(xml)?.[1] ?? '';
   const colors = new Map<number, string>();
   [...table.matchAll(/<color\b([^<>]*?)\/?>/g)].forEach((match, i) => {

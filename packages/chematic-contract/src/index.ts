@@ -17,7 +17,26 @@ export interface MoleculeBond { id: number; from: number; to: number; order: num
   ket?: Record<string, unknown>; }
 export interface DrawingText { id: string; x: number; y: number; text: string; selected?: boolean;
   /** The KET text content, which holds its formatting. */
-  ket?: string; }
+  ket?: string;
+  /** `text` split where its formatting changes; dropped when the words change. */
+  runs?: DrawingTextRun[]; }
+/** `face` is CDXML's bit set: 1 bold, 2 italic, 4 underline, 32 subscript, 64 superscript, 96 formula. `size` in drawing units. */
+export interface DrawingTextRun { text: string; face?: number; size?: number; color?: string; }
+export const SHAPE_KINDS = ['line', 'rectangle', 'ellipse', 'arc', 'orbital'] as const;
+/** CDXML's orbital types. */
+export const ORBITAL_TYPES = ['s', 'oval', 'lobe', 'p', 'hybridPlus', 'hybridMinus', 'dz2Plus', 'dz2Minus', 'dxy'] as const;
+/**
+ * A line, box, ellipse or arc from (x1, y1) to (x2, y2); an orbital has its
+ * centre at (x1, y1) and the end of its axis at (x2, y2).
+ */
+export interface DrawingShape { id: string; kind: (typeof SHAPE_KINDS)[number]; x1: number; y1: number; x2: number; y2: number; selected?: boolean;
+  color?: string;
+  line?: 'bold' | 'dashed' | 'wavy';
+  fill?: 'filled' | 'shaded';
+  shadow?: boolean;
+  /** Degrees an arc bends, as for arrows. */
+  sweep?: number;
+  orbital?: (typeof ORBITAL_TYPES)[number]; }
 export interface DrawingArrow { id: string; x1: number; y1: number; x2: number; y2: number; kind: 'forward' | 'equilibrium' | 'retro' | 'resonance' | 'failed' | 'fishhook'; selected?: boolean;
   /** Degrees the shaft bends from tail to head, in screen coordinates (y down); straight when absent. */
   sweep?: number;
@@ -26,7 +45,7 @@ export interface DrawingArrow { id: string; x1: number; y1: number; x2: number; 
   /** The exact KET arrow mode and head size. */
   ket?: Record<string, unknown>; }
 export interface DrawingBracket { id: string; x1: number; y1: number; x2: number; y2: number; selected?: boolean; }
-export interface MoleculeDrawing { texts: DrawingText[]; arrows: DrawingArrow[]; brackets: DrawingBracket[]; }
+export interface MoleculeDrawing { texts: DrawingText[]; arrows: DrawingArrow[]; brackets: DrawingBracket[]; shapes?: DrawingShape[]; }
 /** A structural repeating unit: the atoms inside polymer brackets. `connect`: head-to-tail, head-to-head or either. */
 export interface SruUnit { id: string; atoms: number[]; label: string; connect: 'ht' | 'hh' | 'eu'; }
 /** A superatom (`SUP`: `label` is the abbreviation) or data field (`DAT`: `field` is its name, `label` its value) on a set of atoms. `ket` keeps other KET settings. */
@@ -35,7 +54,7 @@ export interface SdfField { name: string; value: string; }
 /** KET content kept for saving as KET again: S-groups (by atom id), molecule settings and other root nodes. */
 export interface KetExtras { molecules: Record<number, Record<string, unknown>>; sgroups: Array<{ node: number; atoms: number[]; data: Record<string, unknown> }>; nodes: unknown[]; }
 export interface Molecule { atoms: MoleculeAtom[]; bonds: MoleculeBond[]; drawing?: MoleculeDrawing; sdf_fields?: SdfField[]; ket?: KetExtras; sru?: SruUnit[]; sgroups?: Sgroup[]; }
-export type ToolName = 'select' | 'atom_c' | 'atom_n' | 'atom_o' | 'atom_s' | 'atom_p' | 'atom_label' | 'bond_single' | 'bond_double' | 'bond_triple' | 'bond_aromatic' | 'bond_wedge' | 'bond_dash' | 'ring_5' | 'ring_6' | 'ring_aromatic' | 'reaction_arrow' | 'text' | 'bracket' | 'eraser';
+export type ToolName = 'select' | 'atom_c' | 'atom_n' | 'atom_o' | 'atom_s' | 'atom_p' | 'atom_label' | 'bond_single' | 'bond_double' | 'bond_triple' | 'bond_aromatic' | 'bond_wedge' | 'bond_dash' | 'ring_5' | 'ring_6' | 'ring_aromatic' | 'reaction_arrow' | 'text' | 'bracket' | 'line' | 'rectangle' | 'ellipse' | 'arc' | 'orbital' | 'eraser';
 export interface CanvasState { offset: { x: number; y: number }; zoom: number; activeTool: ToolName; hoverAtomId: number | null; hoverBondId: number | null; selectedAtomIds: Set<number>; selectedBondIds: Set<number>; }
 export type AppLanguage = 'en' | 'ja' | 'zh';
 export type WorkspaceProfile = 'chemdraw' | 'compact';
@@ -363,7 +382,8 @@ export function validateMolecule(molecule: Molecule): string[] {
     const drawing = molecule.drawing;
     if (!drawing || !Array.isArray(drawing.texts) || !Array.isArray(drawing.arrows) || !Array.isArray(drawing.brackets)) return ['Invalid drawing layer'];
     const finite = (...values: number[]) => values.every(Number.isFinite);
-    if (drawing.texts.length + drawing.arrows.length + drawing.brackets.length > 10_000) return ['Drawing layer exceeds the 10,000 item limit'];
+    if (drawing.shapes !== undefined && (!Array.isArray(drawing.shapes) || drawing.shapes.some((item) => !item || typeof item.id !== 'string' || !(SHAPE_KINDS as readonly string[]).includes(item.kind) || !finite(item.x1, item.y1, item.x2, item.y2)))) return ['Invalid drawing shape'];
+    if (drawing.texts.length + drawing.arrows.length + drawing.brackets.length + (drawing.shapes?.length ?? 0) > 10_000) return ['Drawing layer exceeds the 10,000 item limit'];
     if (drawing.texts.some((item) => !item || typeof item.id !== 'string' || typeof item.text !== 'string' || item.text.length > 2_048 || !finite(item.x, item.y))) return ['Invalid drawing text'];
     if (drawing.arrows.some((item) => !item || typeof item.id !== 'string' || !['forward', 'equilibrium', 'retro', 'resonance', 'failed', 'fishhook'].includes(item.kind) || !finite(item.x1, item.y1, item.x2, item.y2))) return ['Invalid drawing arrow'];
     if (drawing.brackets.some((item) => !item || typeof item.id !== 'string' || !finite(item.x1, item.y1, item.x2, item.y2))) return ['Invalid drawing bracket'];

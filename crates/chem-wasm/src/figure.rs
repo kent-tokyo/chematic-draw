@@ -1,6 +1,6 @@
 //! Depiction SVG for figures: the default look and the ACS journal settings.
 
-use super::appearance::{Looks, looks_of, with_bond_looks};
+use super::appearance::{Looks, is_color, looks_of, with_bond_looks};
 use super::{MoleculeDto, dto_to_chem};
 use chematic::depict::{LabelColors, Layout, Point, RenderOptions, render_svg_with_label_colors};
 use serde::Deserialize;
@@ -123,7 +123,86 @@ struct PageDto {
     #[serde(default)]
     polygons: Vec<Vec<[f64; 2]>>,
     #[serde(default)]
-    texts: Vec<NoteDto>,
+    texts: Vec<TextDto>,
+    #[serde(default)]
+    paths: Vec<PathDto>,
+}
+
+#[derive(Deserialize, Default)]
+struct PathDto {
+    points: Vec<[f64; 2]>,
+    #[serde(default)]
+    closed: bool,
+    #[serde(default)]
+    color: Option<String>,
+    #[serde(default)]
+    fill: Option<f64>,
+    #[serde(default)]
+    dashed: bool,
+    #[serde(default)]
+    bold: bool,
+}
+
+#[derive(Deserialize)]
+struct TextDto {
+    x: f64,
+    y: f64,
+    text: String,
+    #[serde(default)]
+    spans: Vec<SpanDto>,
+}
+
+#[derive(Deserialize)]
+struct SpanDto {
+    text: String,
+    /// CDXML's bits: 1 bold, 2 italic, 4 underline, 32 subscript, 64 superscript.
+    #[serde(default)]
+    face: u8,
+    #[serde(default)]
+    size: Option<f64>,
+    #[serde(default)]
+    color: Option<String>,
+}
+
+/// The parts of a formatted line as `<tspan>`s, and the line's width.
+fn spans_of(spans: &[SpanDto], scale: f64) -> (String, f64) {
+    let mut drawn = String::new();
+    let mut wide = 0.0;
+    // How far the line has been moved down for a subscript or up for a superscript.
+    let mut lowered = 0.0;
+    for span in spans {
+        let script = match span.face & 96 {
+            32 => Some(0.3),
+            64 => Some(-0.45),
+            _ => None,
+        };
+        let full = span.size.map_or(LABEL_UNITS, |size| size * scale);
+        let size = if script.is_some() { full * 0.7 } else { full };
+        let shift = script.map_or(0.0, |s| s * full);
+        let mut style = format!(" font-size=\"{size:.2}\" dy=\"{:.2}\"", shift - lowered);
+        lowered = shift;
+        if span.face & 1 != 0 {
+            style.push_str(" font-weight=\"bold\"");
+        }
+        if span.face & 2 != 0 {
+            style.push_str(" font-style=\"italic\"");
+        }
+        if span.face & 4 != 0 {
+            style.push_str(" text-decoration=\"underline\"");
+        }
+        if let Some(color) = span.color.as_deref().filter(|c| is_color(c)) {
+            style.push_str(&format!(" fill=\"{color}\""));
+        }
+        drawn.push_str(&format!("<tspan{style}>{}</tspan>", escape_text(&span.text)));
+        wide += text_width(&span.text) * size;
+    }
+    (drawn, wide)
+}
+
+fn text_width(text: &str) -> f64 {
+    text.chars()
+        .map(|c| if c > '\u{2e7f}' { 1.0 } else { 0.6 })
+        .sum()
 }
 
 #[derive(Deserialize)]
@@ -155,17 +234,41 @@ fn with_page(svg: String, page: &PageDto, scale: f64) -> String {
         drawn.push_str(&format!("<polygon points=\"{}\" fill=\"#000000\"/>\n", path.join(" ")));
         points.extend(corners);
     }
+    for path in &page.paths {
+        let corners: Vec<(f64, f64)> = path.points.iter().map(|p| (p[0] * scale, p[1] * scale)).collect();
+        let at: Vec<String> = corners.iter().map(|(x, y)| format!("{x:.2},{y:.2}")).collect();
+        let color = path.color.as_deref().filter(|c| is_color(c)).unwrap_or("#000000");
+        let mut style = format!(
+            " stroke=\"{color}\" stroke-width=\"{}\"",
+            if path.bold { "6" } else { "1.5" }
+        );
+        if path.dashed {
+            style.push_str(" stroke-dasharray=\"6 4\"");
+        }
+        match path.fill.filter(|f| *f > 0.0) {
+            Some(fill) => style.push_str(&format!(" fill=\"{color}\" fill-opacity=\"{fill}\"")),
+            None => style.push_str(" fill=\"none\""),
+        }
+        let tag = if path.closed { "polygon" } else { "polyline" };
+        drawn.push_str(&format!("<{tag} points=\"{}\"{style}/>\n", at.join(" ")));
+        points.extend(corners);
+    }
     for note in &page.texts {
         let (x, y) = (note.x * scale, note.y * scale);
+        if !note.spans.is_empty() {
+            let (spans, wide) = spans_of(&note.spans, scale);
+            drawn.push_str(&format!(
+                "<text x=\"{x:.2}\" y=\"{y:.2}\" font-family=\"sans-serif\" font-size=\"{LABEL_UNITS}\" fill=\"#000000\" xml:space=\"preserve\">{spans}</text>\n"
+            ));
+            let tall = note.spans.iter().filter_map(|s| s.size).fold(LABEL_UNITS, f64::max) * scale.max(1.0);
+            points.extend([(x, y - tall), (x + wide, y + tall * 0.3)]);
+            continue;
+        }
         let text = escape_text(&note.text);
         drawn.push_str(&format!(
             "<text x=\"{x:.2}\" y=\"{y:.2}\" font-family=\"sans-serif\" font-size=\"{LABEL_UNITS}\" fill=\"#000000\" xml:space=\"preserve\">{text}</text>\n"
         ));
-        let wide: f64 = note
-            .text
-            .chars()
-            .map(|c| if c > '\u{2e7f}' { 1.0 } else { 0.6 })
-            .sum();
+        let wide = text_width(&note.text);
         points.extend([(x, y - LABEL_UNITS), (x + wide * LABEL_UNITS, y + LABEL_UNITS * 0.3)]);
     }
     if points.is_empty() {
@@ -688,11 +791,13 @@ mod tests {
         let page = PageDto {
             lines: vec![[0.0, 0.0, 40.0, 0.0]],
             polygons: vec![vec![[40.0, 0.0], [32.0, -3.0], [32.0, 3.0]]],
-            texts: vec![NoteDto {
+            texts: vec![TextDto {
                 x: 0.0,
                 y: 30.0,
                 text: "a<b".to_string(),
+                spans: Vec::new(),
             }],
+            paths: Vec::new(),
         };
         let out = with_page(svg.to_string(), &page, 1.0);
         for part in ["<line", "<polygon", ">a&lt;b</text>"] {

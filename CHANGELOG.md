@@ -3,6 +3,19 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 3.3.0 — 2026-12-26
+
+### Added
+
+- Lines, rectangles, ellipses, arcs and orbitals: draw them by dragging, and set their line style, fill, shadow and colour in the Properties panel. They appear in SVG, PNG and PDF figures and are read from and written to CDXML.
+- Page text takes bold, italic, underline, subscript, superscript, size and colour, for the whole text or the selected characters.
+- ChemDraw files keep their lines, rectangles, orbitals and text formatting when opened and saved again: unchanged in the 8, 8, 5 and 16 sample files that hold them.
+
+### Fixed
+
+- A line in a ChemDraw file no longer opens as a reaction arrow.
+- Clicking page text while the canvas is not focused selects it, not the first atom.
+
 ## 3.2.0 — 2026-12-26
 
 ### Added

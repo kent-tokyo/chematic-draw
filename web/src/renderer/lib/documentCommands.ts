@@ -1,3 +1,4 @@
+import { ORBITAL_TYPES, SHAPE_KINDS } from '../../../../packages/chematic-contract/src/index';
 import { BOND_STYLES, isColor } from './appearance';
 import { MoleculeDto } from '../store/types';
 import {
@@ -92,7 +93,9 @@ export function validateMoleculeDocument(molecule: MoleculeDto): string[] {
     const finite = (...values: number[]) => values.every(Number.isFinite);
     if (!drawing || !Array.isArray(drawing.texts) || !Array.isArray(drawing.arrows) || !Array.isArray(drawing.brackets)) errors.push('Drawing layer must contain text, arrow, and bracket arrays');
     else {
-      if (drawing.texts.length + drawing.arrows.length + drawing.brackets.length > 10_000) errors.push('Drawing layer exceeds the 10,000 item limit');
+      if (drawing.shapes !== undefined && !Array.isArray(drawing.shapes)) errors.push('Drawing shapes must be an array');
+      else if ((drawing.shapes ?? []).some((item) => !item || typeof item.id !== 'string' || !(SHAPE_KINDS as readonly string[]).includes(item.kind) || !finite(item.x1, item.y1, item.x2, item.y2) || (item.orbital !== undefined && !(ORBITAL_TYPES as readonly string[]).includes(item.orbital)))) errors.push('Drawing layer contains an invalid shape');
+      if (drawing.texts.length + drawing.arrows.length + drawing.brackets.length + (Array.isArray(drawing.shapes) ? drawing.shapes.length : 0) > 10_000) errors.push('Drawing layer exceeds the 10,000 item limit');
       if (drawing.texts.some((item) => !item || typeof item.id !== 'string' || typeof item.text !== 'string' || item.text.length > 2_048 || !finite(item.x, item.y))) errors.push('Drawing layer contains invalid text');
       if (drawing.arrows.some((item) => !item || typeof item.id !== 'string' || !['forward', 'equilibrium', 'retro', 'resonance', 'failed', 'fishhook'].includes(item.kind) || !finite(item.x1, item.y1, item.x2, item.y2))) errors.push('Drawing layer contains an invalid arrow');
       if (drawing.brackets.some((item) => !item || typeof item.id !== 'string' || !finite(item.x1, item.y1, item.x2, item.y2))) errors.push('Drawing layer contains an invalid bracket');

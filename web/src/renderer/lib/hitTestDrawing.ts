@@ -1,4 +1,6 @@
 import { PAGE_TEXT_SIZE, textWidth } from './pageObjects';
+import { shapePaths } from './shapes';
+import { bondLengthOf } from './drawing';
 import { MechanismArrow, MoleculeDto } from '../store/types';
 import { calculateArrowPath, distanceToCurve } from './arrowGeometry';
 
@@ -25,6 +27,20 @@ export function hitTestDrawing(
     const length2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
     const t = length2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / length2));
     if (Math.hypot(x - (a.x + t * (b.x - a.x)), y - (a.y + t * (b.y - a.y))) < 10) return item.id;
+  }
+  // A shape is hit on its outline, so that what lies inside it stays clickable.
+  const length = bondLengthOf(molecule);
+  for (const item of drawing.shapes ?? []) {
+    const hit = shapePaths(item, length).some((path) => {
+      const points = path.points.map(([px, py]) => screen(px, py));
+      const count = path.closed ? points.length : points.length - 1;
+      return Array.from({ length: count }, (_, i) => [points[i], points[(i + 1) % points.length]]).some(([a, b]) => {
+        const length2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+        const t = length2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / length2));
+        return Math.hypot(x - (a.x + t * (b.x - a.x)), y - (a.y + t * (b.y - a.y))) < 8;
+      });
+    });
+    if (hit) return item.id;
   }
   return null;
 }

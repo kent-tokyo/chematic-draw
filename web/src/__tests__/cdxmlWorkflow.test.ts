@@ -160,6 +160,6 @@ describe('rich CDXML workflow preservation', () => {
 
 it('summarizes what a plain CDXML export would drop', () => {
   const source = '<CDXML><page><t/><curve/><b Display="Bold"/></page><page/></CDXML>';
-  expect(cdxmlLossSummary(source, 'en')).toEqual(['pages: 2', 'text and label styling: 1', 'curves, shapes and brackets: 1', 'bond line styles: 1']);
+  expect(cdxmlLossSummary(source, 'en')).toEqual(['pages: 2', 'label styling and text layout: 1', 'curves, symbols and brackets: 1', 'bond line styles: 1']);
   expect(cdxmlLossSummary('<CDXML><page/></CDXML>', 'ja')).toEqual([]);
 });

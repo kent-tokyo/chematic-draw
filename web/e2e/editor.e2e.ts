@@ -915,3 +915,27 @@ test('a saved PNG, SVG or PDF figure opens as the drawing', async ({ page }) => 
     await expect(page.getByTestId('toolbar-summary')).toContainText('6a • 6b');
   }
 });
+
+test('a box is drawn, and part of a page text is set in italic', async ({ page }) => {
+  page.on('dialog', (dialog) => void dialog.accept(dialog.type() === 'prompt' ? 'trans-2-butene' : undefined));
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  const box = (await page.getByTestId('molecule-canvas').boundingBox())!;
+  await page.getByRole('button', { name: 'Rectangle', exact: true }).click();
+  await page.mouse.move(box.x + 380, box.y + 120);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 620, box.y + 280, { steps: 4 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Text annotation' }).click();
+  await page.mouse.click(box.x + 420, box.y + 460);
+  await page.getByRole('button', { name: 'Select tool' }).click();
+  await page.mouse.click(box.x + 440, box.y + 455);
+  await page.getByTestId('sidebar-tab-inspector').click();
+  await page.getByTestId('page-text-format').locator('textarea').evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(0, 5));
+  await page.getByRole('button', { name: 'Italic' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByTestId('browser-export-cdxml').click();
+  const saved = await readFile((await (await download).path())!, 'utf8');
+  expect(saved).toContain('<s face="2">trans</s>');
+  expect(saved).toContain('GraphicType="Rectangle"');
+});

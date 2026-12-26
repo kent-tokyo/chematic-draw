@@ -1,4 +1,5 @@
 import { mapSelected, selectedPoints } from '../lib/pageObjects';
+import { selectedItems } from '../lib/pageObjects';
 import { useCallback, useMemo, useState } from 'react';
 import { addAtom, addBond, nextAtomId } from '../../../../packages/chematic-contract/src/index';
 import { useMoleculeStore } from '../store/moleculeStore';
@@ -50,8 +51,9 @@ export function useCanvasKeyboard() {
   );
 
   const onFocus = useCallback(() => {
-    const alreadySelected = molecule.atoms.some((a) => a.selected);
-    if (alreadySelected) return;
+    // Read now: a click that focuses the canvas has just selected something.
+    const current = useMoleculeStore.getState().molecule;
+    if (current.atoms.some((a) => a.selected) || selectedItems(current).length > 0) return;
     if (sortedAtomIds.length > 0) {
       selectAtom(sortedAtomIds[0], false);
       setSelectedAtomIdForInspector(sortedAtomIds[0]);
@@ -60,7 +62,7 @@ export function useCanvasKeyboard() {
     } else {
       setStatus('Canvas focused, empty. Press Shift+C, Shift+N, Shift+O, Shift+S, or Shift+P to add an atom.');
     }
-  }, [molecule, sortedAtomIds, selectAtom, setSelectedAtomIdForInspector, setSelectedBondIdForInspector, setStatus, describeAtom]);
+  }, [sortedAtomIds, selectAtom, setSelectedAtomIdForInspector, setSelectedBondIdForInspector, setStatus, describeAtom]);
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLCanvasElement>) => {

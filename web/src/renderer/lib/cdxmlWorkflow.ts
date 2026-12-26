@@ -18,8 +18,8 @@ export function cdxmlLossSummary(source: string, language: string): string[] {
   const count = (pattern: RegExp) => source.match(pattern)?.length ?? 0;
   const items: Array<[number, string, string]> = [
     [count(/<page\b/g) > 1 ? count(/<page\b/g) : 0, 'ページ区切り', 'pages'],
-    [count(/<t\b/g), '文字とラベルの書式', 'text and label styling'],
-    [count(/<(?:curve|graphic|bracketedgroup)\b/g), '曲線、図形、括弧', 'curves, shapes and brackets'],
+    [count(/<t\b/g), 'ラベルの書式と文字の配置', 'label styling and text layout'],
+    [count(/<(?:curve|bracketedgroup)\b/g) + count(/<graphic\b[^>]*GraphicType="(?:Symbol|Bracket)"/g), '曲線、記号、括弧', 'curves, symbols and brackets'],
     [count(/<n\b[^<>]*[^<>/]>\s*(?:<t\b[\s\S]{0,400}?)?<fragment\b/g), '省略表記（Boc など）', 'abbreviations such as Boc'],
     [count(/<b\b[^>]*\bDisplay="(?:Bold|Dash|Hash|Wavy)"/g), '結合の線種', 'bond line styles'],
   ];

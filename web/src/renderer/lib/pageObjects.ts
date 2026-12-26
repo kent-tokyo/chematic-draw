@@ -2,30 +2,36 @@
  * Text, arrows and brackets on the page: they are selected and moved with the
  * atoms, and are drawn the same way on the canvas and in figures.
  */
-import type { DrawingArrow, DrawingBracket, DrawingText, MoleculeDrawing } from '../../../../packages/chematic-contract/src/index';
+import { SHAPE_KINDS } from '../../../../packages/chematic-contract/src/index';
+import type { DrawingArrow, DrawingBracket, DrawingShape, DrawingText, DrawingTextRun, MoleculeDrawing } from '../../../../packages/chematic-contract/src/index';
 import type { MoleculeDto } from '../store/types';
 import { bondLengthOf } from './drawing';
+import { shapePaths, type PagePath } from './shapes';
 
 type Point = { x: number; y: number };
-type Item = DrawingText | DrawingArrow | DrawingBracket;
+type Item = DrawingText | DrawingArrow | DrawingBracket | DrawingShape;
 export interface PagePrimitives {
   lines: [number, number, number, number][];
   polygons: [number, number][][];
-  texts: { x: number; y: number; text: string; size: number }[];
+  /** A line of text; `spans` when its parts differ. */
+  texts: { x: number; y: number; text: string; size: number; spans?: DrawingTextRun[] }[];
+  paths: PagePath[];
 }
+
+export const isShape = (item: Item): item is DrawingShape => 'kind' in item && (SHAPE_KINDS as readonly string[]).includes(item.kind);
 
 /** Same size as the atom labels. */
 export const PAGE_TEXT_SIZE = 12;
 const LINE_HEIGHT = PAGE_TEXT_SIZE * 1.25;
 
-const itemsOf = (drawing: MoleculeDrawing): Item[] => [...drawing.texts, ...drawing.arrows, ...drawing.brackets];
+export const itemsOf = (drawing: MoleculeDrawing): Item[] => [...drawing.texts, ...drawing.arrows, ...drawing.brackets, ...(drawing.shapes ?? [])];
 
 function mapItems(drawing: MoleculeDrawing, map: <T extends Item>(item: T) => T): MoleculeDrawing {
-  return { texts: drawing.texts.map(map), arrows: drawing.arrows.map(map), brackets: drawing.brackets.map(map) };
+  return { texts: drawing.texts.map(map), arrows: drawing.arrows.map(map), brackets: drawing.brackets.map(map), ...(drawing.shapes && { shapes: drawing.shapes.map(map) }) };
 }
 
 export function filterDrawing(drawing: MoleculeDrawing, keep: (item: Item) => boolean): MoleculeDrawing {
-  return { texts: drawing.texts.filter(keep), arrows: drawing.arrows.filter(keep), brackets: drawing.brackets.filter(keep) };
+  return { texts: drawing.texts.filter(keep), arrows: drawing.arrows.filter(keep), brackets: drawing.brackets.filter(keep), ...(drawing.shapes && { shapes: drawing.shapes.filter(keep) }) };
 }
 
 export function selectedItems(molecule: MoleculeDto): Item[] {
@@ -52,21 +58,23 @@ export function mapSelected(molecule: MoleculeDto, map: (point: Point) => Point)
   const atoms = molecule.atoms.map((atom) => (atom.selected ? { ...atom, ...map(atom) } : atom));
   if (!molecule.drawing || selectedItems(molecule).length === 0) return { ...molecule, atoms };
   const drawing = molecule.drawing;
-  const ends = <T extends DrawingArrow | DrawingBracket>(item: T, a: Point, b: Point): T => ({ ...item, x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+  const ends = <T extends DrawingArrow | DrawingBracket | DrawingShape>(item: T, a: Point, b: Point): T => ({ ...item, x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+  const byEnds = <T extends DrawingArrow | DrawingShape>(item: T): T => ends(item, map({ x: item.x1, y: item.y1 }), map({ x: item.x2, y: item.y2 }));
+  // An upright pair or box stays upright: only its middle follows.
+  const byMiddle = <T extends DrawingBracket | DrawingShape>(item: T): T => {
+    const middle = { x: (item.x1 + item.x2) / 2, y: (item.y1 + item.y2) / 2 };
+    const to = map(middle);
+    const [dx, dy] = [to.x - middle.x, to.y - middle.y];
+    return ends(item, { x: item.x1 + dx, y: item.y1 + dy }, { x: item.x2 + dx, y: item.y2 + dy });
+  };
   return {
     ...molecule,
     atoms,
     drawing: {
       texts: drawing.texts.map((item) => (item.selected ? { ...item, ...map(item) } : item)),
-      arrows: drawing.arrows.map((item) => (item.selected ? ends(item, map({ x: item.x1, y: item.y1 }), map({ x: item.x2, y: item.y2 })) : item)),
-      // A bracket pair stays upright: only its middle follows.
-      brackets: drawing.brackets.map((item) => {
-        if (!item.selected) return item;
-        const middle = { x: (item.x1 + item.x2) / 2, y: (item.y1 + item.y2) / 2 };
-        const to = map(middle);
-        const [dx, dy] = [to.x - middle.x, to.y - middle.y];
-        return ends(item, { x: item.x1 + dx, y: item.y1 + dy }, { x: item.x2 + dx, y: item.y2 + dy });
-      }),
+      arrows: drawing.arrows.map((item) => (item.selected ? byEnds(item) : item)),
+      brackets: drawing.brackets.map((item) => (item.selected ? byMiddle(item) : item)),
+      ...(drawing.shapes && { shapes: drawing.shapes.map((item) => (!item.selected ? item : item.kind === 'rectangle' || item.kind === 'ellipse' ? byMiddle(item) : byEnds(item))) }),
     },
   };
 }
@@ -159,6 +167,22 @@ function arrowPrimitives(item: DrawingArrow, head: number, out: PagePrimitives):
   }
 }
 
+const FORMULA_FACE = 96;
+
+/** The lines of a text, each with the parts it is made of. */
+function textRows(item: DrawingText): { text: string; spans?: DrawingTextRun[] }[] {
+  if (!item.runs?.length) return item.text.split('\n').map((text) => ({ text: formulaText(text) }));
+  const rows: DrawingTextRun[][] = [[]];
+  for (const run of item.runs) {
+    run.text.split('\n').forEach((part, i) => {
+      if (i > 0) rows.push([]);
+      const formula = ((run.face ?? 0) & FORMULA_FACE) === FORMULA_FACE;
+      if (part) rows[rows.length - 1].push({ ...run, text: formula ? formulaText(part) : part });
+    });
+  }
+  return rows.map((spans) => ({ text: spans.map((span) => span.text).join(''), spans }));
+}
+
 const ELEMENT = '(?:H|He|Li|Be|B|C|N|O|F|Ne|Na|Mg|Al|Si|P|S|Cl|Ar|K|Ca|Ti|Cr|Mn|Fe|Co|Ni|Cu|Zn|Ga|Ge|As|Se|Br|Kr|Rb|Sr|Zr|Mo|Ru|Rh|Pd|Ag|Cd|In|Sn|Sb|Te|I|Xe|Cs|Ba|La|Ce|W|Re|Os|Ir|Pt|Au|Hg|Tl|Pb|Bi|Me|Et|Ph|Ac|Bu|Pr|Tf|Ts|Ms|Bn|Boc)';
 const FORMULA = new RegExp(`^\\d*(?:(?:${ELEMENT}|[()\\[\\]·])\\d*)+[+-]?$`);
 // Names that look like a formula and are not one.
@@ -174,9 +198,16 @@ export function formulaText(line: string): string {
 
 /** The lines, filled shapes and texts of one item, in molecule coordinates. */
 export function itemPrimitives(item: Item, bondLength: number): PagePrimitives {
-  const out: PagePrimitives = { lines: [], polygons: [], texts: [] };
+  const out: PagePrimitives = { lines: [], polygons: [], texts: [], paths: [] };
   if ('text' in item) {
-    item.text.split('\n').forEach((text, row) => out.texts.push({ x: item.x, y: item.y + row * LINE_HEIGHT, text: formulaText(text), size: PAGE_TEXT_SIZE }));
+    let y = item.y;
+    textRows(item).forEach((row, i) => {
+      const size = Math.max(...(row.spans ?? []).map((span) => span.size ?? PAGE_TEXT_SIZE), 0) || PAGE_TEXT_SIZE;
+      if (i > 0) y += size * (LINE_HEIGHT / PAGE_TEXT_SIZE);
+      out.texts.push({ x: item.x, y, text: row.text, size, ...(row.spans && { spans: row.spans }) });
+    });
+  } else if (isShape(item)) {
+    out.paths.push(...shapePaths(item, bondLength));
   } else if ('kind' in item) {
     arrowPrimitives(item, bondLength * 0.25, out);
   } else {
@@ -197,5 +228,5 @@ export function pagePrimitives(molecule: MoleculeDto): PagePrimitives | null {
   if (items.length === 0) return null;
   const length = bondLengthOf(molecule);
   const all = items.map((item) => itemPrimitives(item, length));
-  return { lines: all.flatMap((p) => p.lines), polygons: all.flatMap((p) => p.polygons), texts: all.flatMap((p) => p.texts) };
+  return { lines: all.flatMap((p) => p.lines), polygons: all.flatMap((p) => p.polygons), texts: all.flatMap((p) => p.texts), paths: all.flatMap((p) => p.paths) };
 }

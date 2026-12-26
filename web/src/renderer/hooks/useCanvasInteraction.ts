@@ -1,7 +1,7 @@
 import type { MoleculeDto } from '../store/types';
 import { mapSelected, selectedItems } from '../lib/pageObjects';
 import { useCallback, useRef, useState } from 'react';
-import { addAtom, addBond, addDrawingItem, removeAtom, removeBond, removeDrawingItem, updateAtom } from '../../../../packages/chematic-contract/src/index';
+import { SHAPE_KINDS, type DrawingShape, addAtom, addBond, addDrawingItem, removeAtom, removeBond, removeDrawingItem, updateAtom } from '../../../../packages/chematic-contract/src/index';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useCanvasStore } from '../store/canvasStore';
 import { useUIStore } from '../store/uiStore';
@@ -50,7 +50,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
     lasso?: [number, number][];
     /** The molecule as it was when a drag of the selection began. */
     origin?: MoleculeDto;
-    drawingKind?: 'arrow' | 'bracket';
+    drawingKind?: 'arrow' | 'bracket' | DrawingShape['kind'];
   }>({ type: 'none', startX: 0, startY: 0 });
   const [selectionRect, setSelectionRect] = useState<{ left: number; top: number; right: number; bottom: number } | null>(null);
   const [lasso, setLasso] = useState<[number, number][] | null>(null);
@@ -262,12 +262,12 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         const worldPos = screenToWorld(screenX, screenY);
         edit((current) => addDrawingItem(current, 'texts', { x: worldPos.x, y: worldPos.y, text }));
         setStatus('Inserted text annotation.');
-      } else if (activeTool === Tool.Reaction_Arrow || activeTool === Tool.Bracket) {
+      } else if (activeTool === Tool.Reaction_Arrow || activeTool === Tool.Bracket || (SHAPE_KINDS as readonly string[]).includes(activeTool)) {
         dragStateRef.current = {
           type: 'drawing-drag',
           startX: screenX,
           startY: screenY,
-          drawingKind: activeTool === Tool.Reaction_Arrow ? 'arrow' : 'bracket',
+          drawingKind: activeTool === Tool.Reaction_Arrow ? 'arrow' : activeTool === Tool.Bracket ? 'bracket' : activeTool as unknown as DrawingShape['kind'],
         };
       } else if (activeTool.startsWith('atom_')) {
         const element = activeTool === Tool.Atom_C ? 'C' : activeTool.split('_')[1].toUpperCase();
@@ -409,9 +409,14 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
           if (dragStateRef.current.drawingKind === 'arrow') {
             edit((current) => addDrawingItem(current, 'arrows', { x1: from.x, y1: from.y, x2: to.x, y2: to.y, kind: 'forward' }));
             setStatus('Inserted reaction arrow.');
-          } else {
+          } else if (dragStateRef.current.drawingKind === 'bracket') {
             edit((current) => addDrawingItem(current, 'brackets', { x1: from.x, y1: from.y, x2: to.x, y2: to.y }));
             setStatus('Inserted bracket.');
+          } else {
+            const kind = dragStateRef.current.drawingKind!;
+            const ends = { x1: from.x, y1: from.y, x2: to.x, y2: to.y };
+            edit((current) => addDrawingItem(current, 'shapes', { kind, ...ends, ...(kind === 'arc' && { sweep: 90 }), ...(kind === 'orbital' && { orbital: 'p' as const }) }));
+            setStatus('Inserted shape.');
           }
         }
       }
