@@ -23,11 +23,8 @@ export function NameMenu({ language, onStatus }: NameMenuProps) {
 
   const add = async (smiles: string) => {
     const parsed = await parsePastedContent(smiles);
-    const { molecule, pushUndo, setMolecule } = useMoleculeStore.getState();
-    const next = pasteInto(molecule, parsed);
-    pushUndo();
-    setMolecule(next);
-    useCanvasStore.getState().fitView(next);
+    useMoleculeStore.getState().edit((molecule) => pasteInto(molecule, parsed));
+    useCanvasStore.getState().fitView(useMoleculeStore.getState().molecule);
     onStatus(ja ? `${name.trim()} を追加しました` : `Added ${name.trim()}`);
     reset();
     setName('');

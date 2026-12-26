@@ -29,7 +29,7 @@ which stops finding anything is noticed:
 
 ## Lean 4 (`lean/`)
 
-Proofs about a model of the editing operations (`web/src/renderer/store/moleculeStore.ts`,
+Proofs about a model of the editing operations (`packages/chematic-contract/src/edits.ts` and `history.ts`,
 `web/src/renderer/lib/selectionTransforms.ts`):
 
 | File | Proved |

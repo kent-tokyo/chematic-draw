@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { assertFileSize } from '../../../lib/fileSize';
 import { AppLanguage } from '../../store/uiStore';
+import type { EditDocument } from '../../store/moleculeStore';
 import * as wasmBridge from '../../wasm/wasmBridge';
 import { QueryDocument, queryDocumentToMolecule, validateQueryDocument, serializeQueryDocument, parseQueryDocument, QueryAtomConstraint, QueryBondOrder } from '../../lib/queryDocument';
 import { QueryConstraints } from './QueryConstraints';
@@ -18,8 +19,7 @@ export function QueryEditorSection({
   textColor,
   bgColor,
   labelColor,
-  pushUndo,
-  setMolecule,
+  edit,
 }: {
   molecule: import('../../store/types').MoleculeDto;
   theme: string;
@@ -27,8 +27,7 @@ export function QueryEditorSection({
   textColor: string;
   bgColor: string;
   labelColor: string;
-  pushUndo: () => void;
-  setMolecule: (molecule: import('../../store/types').MoleculeDto) => void;
+  edit: EditDocument;
 }) {
   const [status, setStatus] = useState('');
   const { draft, commitDraft, undoQuery, redoQuery, canUndo, canRedo } = useQueryDraft(molecule, () => setStatus(''));
@@ -108,8 +107,7 @@ export function QueryEditorSection({
   const apply = () => {
     try {
       const next = queryDocumentToMolecule(draft);
-      pushUndo();
-      setMolecule(next);
+      edit(() => next);
       setStatus(language === 'ja' ? 'クエリを損なわずに適用しました' : 'Applied without query loss');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error));
@@ -159,8 +157,7 @@ export function QueryEditorSection({
     if (!result) return;
     try {
       const expandedMolecule = wasmBridge.parseMolecule(result.smiles);
-      pushUndo();
-      setMolecule(expandedMolecule);
+      edit(() => expandedMolecule);
       setStatus(language === 'ja' ? `Markush ${definitionId} の展開結果を分子へ適用しました。クエリJSONは保持されています。` : `Applied the Markush ${definitionId} expansion to the molecule. Query JSON remains preserved.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error));

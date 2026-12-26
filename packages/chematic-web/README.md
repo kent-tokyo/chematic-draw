@@ -58,7 +58,13 @@ await editor.setMolecule('c1ccccc1O');
 editor.onChange(async () => console.log(await editor.getSmiles()));
 const molfile = await editor.getMolfile('v3000');
 const svg = await editor.getSvg('acs');
+// Edit with the canvas tools' own operations, as one undo step.
+const { atoms } = await editor.applyEdits([{ type: 'grow', atomId: 0, element: 'O' }]);
+await editor.undo();
 ```
+
+The edits are listed in [API: Edits](../../docs/API.md#edits). All of a list is
+applied or none.
 
 Add `&origin=https://your.site` to the iframe's address to answer that origin
 only. The page that embeds the editor needs `frame-src` to allow it.

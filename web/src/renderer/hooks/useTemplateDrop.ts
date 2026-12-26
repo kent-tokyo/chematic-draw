@@ -25,8 +25,7 @@ documentCommandHost.register(
 /** Dropping a template from the sidebar onto the canvas. */
 export function useTemplateDrop(canvasRef: React.RefObject<HTMLCanvasElement | null>) {
   const scheme = useReactionSchemeStore((s) => s.scheme);
-  const setMolecule = useMoleculeStore((s) => s.setMolecule);
-  const pushUndo = useMoleculeStore((s) => s.pushUndo);
+  const edit = useMoleculeStore((s) => s.edit);
   const setStatus = useUIStore((s) => s.setStatus);
 
   const handleDragOver = (e: React.DragEvent<HTMLCanvasElement>) => {
@@ -72,13 +71,11 @@ export function useTemplateDrop(canvasRef: React.RefObject<HTMLCanvasElement | n
         y: worldPos.y - centroid.y,
       };
 
-      pushUndo();
-      const merged = documentCommandHost.execute('core', 'template.insert', useMoleculeStore.getState().molecule, {
+      edit((current) => documentCommandHost.execute('core', 'template.insert', current, {
         template: templateMol,
         offsetX: offset.x,
         offsetY: offset.y,
-      });
-      setMolecule(merged);
+      }));
       setStatus(`Inserted ${name}`);
     } catch (err) {
       setStatus(`Failed to insert template: ${(err as Error).message}`);

@@ -1,5 +1,6 @@
 import { Dispatch, SetStateAction, useCallback } from 'react';
 import { MoleculeDto } from '../store/types';
+import type { EditDocument } from '../store/moleculeStore';
 import * as wasmBridge from '../wasm/wasmBridge';
 import { exportCdxml } from '../lib/cdxmlExport';
 import { canPreserveCdxml, captureRichCdxmlSession, cdxmlSessionLossWarnings, RichCdxmlSession, serializeCdxmlForPath } from '../lib/cdxmlWorkflow';
@@ -15,7 +16,7 @@ interface UseDocumentFileActionsOptions {
   setFilePath: Dispatch<SetStateAction<string | null>>;
   setRichCdxmlSession: Dispatch<SetStateAction<RichCdxmlSession | null>>;
   setStatus: (message: string) => void;
-  pushUndo: () => void;
+  edit: EditDocument;
   centerOnLoad: () => void;
 }
 
@@ -54,7 +55,7 @@ export function confirmLossAwareExport(molecule: MoleculeDto, filePath: string, 
 }
 
 /** File dialogs, persistence, and CDXML preservation; App owns document state. */
-export function useDocumentFileActions({ molecule, filePath, richCdxmlSession, setMolecule, setFilePath, setRichCdxmlSession, setStatus, pushUndo, centerOnLoad }: UseDocumentFileActionsOptions) {
+export function useDocumentFileActions({ molecule, filePath, richCdxmlSession, setMolecule, setFilePath, setRichCdxmlSession, setStatus, edit, centerOnLoad }: UseDocumentFileActionsOptions) {
   const openDocument = useCallback(async ({ path, content }: OpenedFile) => {
     try {
       const isCdxml = path.toLowerCase().endsWith('.cdxml');
@@ -112,12 +113,11 @@ export function useDocumentFileActions({ molecule, filePath, richCdxmlSession, s
   }, [filePath, handleToolbarSaveAs, writeDocument]);
 
   const handleBrowserMoleculeLoaded = useCallback((loaded: MoleculeDto, sourceName?: string) => {
-    pushUndo();
-    setMolecule(loaded);
+    edit(() => loaded);
     setFilePath(sourceName ?? null);
     setRichCdxmlSession(null);
     centerOnLoad();
-  }, [centerOnLoad, pushUndo, setFilePath, setMolecule, setRichCdxmlSession]);
+  }, [centerOnLoad, edit, setFilePath, setRichCdxmlSession]);
 
   return { openDocument, handleToolbarOpen, handleToolbarSave, handleToolbarSaveAs, handleBrowserMoleculeLoaded };
 }

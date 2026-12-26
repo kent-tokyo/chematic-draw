@@ -1,9 +1,9 @@
-import type { MoleculeDto } from '../store/types';
-import { IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
+import type { Molecule, MoleculeAtom } from './index';
 
-type AtomDto = MoleculeDto['atoms'][number];
+/** Elements whose hydrogens the engine infers from the drawn bonds. */
+export const IMPLICIT_HYDROGEN_ELEMENTS: ReadonlySet<string> = new Set(['B', 'C', 'N', 'O', 'F', 'P', 'S', 'Cl', 'Br', 'I']);
 
-function bondOrderSums(molecule: MoleculeDto): Map<number, number> {
+function bondOrderSums(molecule: Molecule): Map<number, number> {
   const plain = new Map<number, number>();
   const aromatic = new Map<number, number>();
   for (const bond of molecule.bonds) {
@@ -16,7 +16,7 @@ function bondOrderSums(molecule: MoleculeDto): Map<number, number> {
   return plain;
 }
 
-function adjustAtom(before: AtomDto, after: AtomDto, addedOrder: number): AtomDto {
+function adjustAtom(before: MoleculeAtom, after: MoleculeAtom, addedOrder: number): MoleculeAtom {
   const { hydrogen_count: hydrogens, radical, ...rest } = after;
   if (hydrogens === undefined || hydrogens === null) return after;
   const sameKind = before.element === after.element && before.charge === after.charge;
@@ -33,10 +33,10 @@ function adjustAtom(before: AtomDto, after: AtomDto, addedOrder: number): AtomDt
  * was. Drop it when the atom's bonds, element or charge change, so the canvas
  * derives it again. Nicknames of generic atoms stay.
  */
-function dropStaleLabel(before: AtomDto, after: AtomDto, addedOrder: number): AtomDto {
+function dropStaleLabel(before: MoleculeAtom, after: MoleculeAtom, addedOrder: number): MoleculeAtom {
   if (after.wildcard || after.display_label === undefined) return after;
   if (before.element === after.element && before.charge === after.charge && addedOrder === 0) return after;
-  const rest: AtomDto = { ...after };
+  const rest: MoleculeAtom = { ...after };
   delete rest.display_label;
   return rest;
 }
@@ -47,7 +47,7 @@ function dropStaleLabel(before: AtomDto, after: AtomDto, addedOrder: number): At
  * of date: deleting the oxygen of ethanol would leave an ethyl radical. Drop
  * it so the engine infers the hydrogens again, and keep intended radicals.
  */
-export function adjustEditedHydrogens(before: MoleculeDto, after: MoleculeDto): MoleculeDto {
+export function adjustEditedHydrogens(before: Molecule, after: Molecule): Molecule {
   const previous = new Map(before.atoms.map((atom) => [atom.id, atom]));
   const sumsBefore = bondOrderSums(before);
   const sumsAfter = bondOrderSums(after);

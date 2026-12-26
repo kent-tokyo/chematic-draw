@@ -3,10 +3,10 @@
  * how a ring attaches, and how pasted structures join the drawing. Each takes
  * a document and returns the next one, so every gesture is one undo step.
  */
-import { selectDrawing } from './pageObjects';
+import { filterDrawing, selectDrawing } from './pageObjects';
 import type { MoleculeDto } from '../store/types';
 import { Tool } from '../store/types';
-import { adjustEditedHydrogens } from './editedHydrogens';
+import { adjustEditedHydrogens, bondBetween, nextAtomId, nextBondId, removeItems } from '../../../../packages/chematic-contract/src/index';
 import { mergeTemplateIntoMolecule } from './templateMerge';
 
 /** Bond length of structures the engine lays out, used when there is no bond yet. */
@@ -46,11 +46,7 @@ export function bondLengthOf(molecule: MoleculeDto): number {
   return lengths[Math.floor(lengths.length / 2)];
 }
 
-const nextAtomId = (molecule: MoleculeDto) => molecule.atoms.reduce((max, atom) => Math.max(max, atom.id), 0) + 1;
-const nextBondId = (molecule: MoleculeDto) => molecule.bonds.reduce((max, bond) => Math.max(max, bond.id), 0) + 1;
 const newAtom = (id: number, point: Point, element = 'C'): Atom => ({ id, element, x: point.x, y: point.y, charge: 0, atom_map: 0 });
-const bondBetween = (molecule: MoleculeDto, a: number, b: number) =>
-  molecule.bonds.find((bond) => (bond.from === a && bond.to === b) || (bond.from === b && bond.to === a));
 
 const at = (origin: Point, angle: number, length: number): Point => ({
   x: origin.x + length * Math.cos(angle),
@@ -111,6 +107,13 @@ export function sproutAngle(molecule: MoleculeDto, atomId: number, order = 1): n
     }
   });
   return best;
+}
+
+/** Delete the selected atoms, bonds and page objects. */
+export function removeSelected(molecule: MoleculeDto): MoleculeDto {
+  const ids = (items: readonly { id: number; selected?: boolean }[]) => items.filter((item) => item.selected).map((item) => item.id);
+  const next = removeItems(molecule, ids(molecule.atoms), ids(molecule.bonds));
+  return next.drawing ? { ...next, drawing: filterDrawing(next.drawing, (item) => !item.selected) } : next;
 }
 
 /** Add a carbon bonded to an atom. */

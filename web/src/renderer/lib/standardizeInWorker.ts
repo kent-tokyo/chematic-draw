@@ -21,8 +21,7 @@ export async function standardizeInWorker(molecule: MoleculeDto): Promise<void> 
       setStatus(ja ? '図が編集されたため、標準化の結果は反映しませんでした' : 'The drawing changed, so the standardized structure was not applied');
       return;
     }
-    store.pushUndo();
-    store.setMolecule(keepDocumentFields(molecule, result));
+    store.edit(() => keepDocumentFields(molecule, result));
     setStatus(ja ? '構造を標準化しました' : 'Structure standardized');
   } catch (error) {
     setStatus(`${ja ? '標準化に失敗しました' : 'Standardize failed'}: ${error instanceof Error ? error.message : String(error)}`);

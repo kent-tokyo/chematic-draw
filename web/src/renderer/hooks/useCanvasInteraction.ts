@@ -1,6 +1,7 @@
 import type { MoleculeDto } from '../store/types';
 import { mapSelected, selectedItems } from '../lib/pageObjects';
 import { useCallback, useRef, useState } from 'react';
+import { addAtom, addBond, addDrawingItem, removeAtom, removeBond, removeDrawingItem, updateAtom } from '../../../../packages/chematic-contract/src/index';
 import { useMoleculeStore } from '../store/moleculeStore';
 import { useCanvasStore } from '../store/canvasStore';
 import { useUIStore } from '../store/uiStore';
@@ -72,17 +73,9 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
   const setViewMode = useReactionSchemeStore((s) => s.setViewMode);
   const setHoveredStepIndex = useReactionSchemeStore((s) => s.setHoveredStepIndex);
 
-  const addAtom = useMoleculeStore((s) => s.addAtom);
+  const edit = useMoleculeStore((s) => s.edit);
   const setMolecule = useMoleculeStore((s) => s.setMolecule);
-  const updateAtom = useMoleculeStore((s) => s.updateAtom);
   const moveAtoms = useMoleculeStore((s) => s.moveAtoms);
-  const addBond = useMoleculeStore((s) => s.addBond);
-  const removeBond = useMoleculeStore((s) => s.removeBond);
-  const removeAtom = useMoleculeStore((s) => s.removeAtom);
-  const addDrawingText = useMoleculeStore((s) => s.addDrawingText);
-  const addDrawingArrow = useMoleculeStore((s) => s.addDrawingArrow);
-  const addDrawingBracket = useMoleculeStore((s) => s.addDrawingBracket);
-  const removeDrawingItem = useMoleculeStore((s) => s.removeDrawingItem);
   const selectAtom = useMoleculeStore((s) => s.selectAtom);
   const selectBond = useMoleculeStore((s) => s.selectBond);
   const selectRegion = useMoleculeStore((s) => s.selectRegion);
@@ -230,14 +223,11 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         const bondId = hitTestBond(molecule, screenX, screenY, canvasState, radius);
         const drawingId = hitTestDrawing(molecule, screenX, screenY, canvasState);
         if (drawingId !== null) {
-          pushUndo();
-          removeDrawingItem(drawingId);
+          edit((current) => removeDrawingItem(current, drawingId));
         } else if (atomId !== null) {
-          pushUndo();
-          removeAtom(atomId);
+          edit((current) => removeAtom(current, atomId));
         } else if (bondId !== null) {
-          pushUndo();
-          removeBond(bondId);
+          edit((current) => removeBond(current, bondId));
         }
       } else if (bondKindForTool(activeTool)) {
         if (e.button === 2) return;
@@ -247,37 +237,30 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
           // A click sprouts a bond, a drag chooses where it goes (mouse up).
           dragStateRef.current = { type: 'bond-drag', startX: screenX, startY: screenY, bondFrom: atomId };
         } else if (bondId !== null) {
-          pushUndo();
-          setMolecule(clickBond(molecule, bondId, activeTool));
+          edit(() => clickBond(molecule, bondId, activeTool));
         } else {
-          pushUndo();
-          setMolecule(freeBond(molecule, screenToWorld(screenX, screenY), bondKindForTool(activeTool)!));
+          edit(() => freeBond(molecule, screenToWorld(screenX, screenY), bondKindForTool(activeTool)!));
         }
       } else if (activeTool === Tool.Ring_5 || activeTool === Tool.Ring_6 || activeTool === Tool.Ring_Aromatic) {
         if (e.button === 2) return;
         const atomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
         const bondId = atomId === null ? hitTestBond(molecule, screenX, screenY, canvasState, radius) : null;
         const target = atomId !== null ? { atomId } : bondId !== null ? { bondId } : { point: screenToWorld(screenX, screenY) };
-        pushUndo();
         const sides = activeTool === Tool.Ring_5 ? 5 : 6;
-        setMolecule(placeRing(molecule, target, { sides, aromatic: activeTool === Tool.Ring_Aromatic }));
+        edit(() => placeRing(molecule, target, { sides, aromatic: activeTool === Tool.Ring_Aromatic }));
         setStatus(`Inserted ${sides}-membered ${activeTool === Tool.Ring_Aromatic ? 'aromatic ' : ''}ring.`);
       } else if (activeTool === Tool.Atom_Label) {
         const atomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
         const target = atomId !== null ? { atomId } : { point: screenToWorld(screenX, screenY) };
         const applied = promptLabel(molecule, target, parseMolecule);
         if (!applied) return;
-        if (applied.molecule) {
-          pushUndo();
-          setMolecule(applied.molecule);
-        }
+        if (applied.molecule) edit(() => applied.molecule!);
         setStatus(applied.message);
       } else if (activeTool === Tool.Text) {
         const text = window.prompt('Text')?.trim();
         if (!text) return;
         const worldPos = screenToWorld(screenX, screenY);
-        pushUndo();
-        addDrawingText({ x: worldPos.x, y: worldPos.y, text });
+        edit((current) => addDrawingItem(current, 'texts', { x: worldPos.x, y: worldPos.y, text }));
         setStatus('Inserted text annotation.');
       } else if (activeTool === Tool.Reaction_Arrow || activeTool === Tool.Bracket) {
         dragStateRef.current = {
@@ -291,17 +274,15 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         const atomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
         if (atomId !== null) {
           // Change existing atom
-          pushUndo();
-          updateAtom(atomId, { element });
+          edit((current) => updateAtom(current, atomId, { element }));
         } else {
           // Add new atom
           const worldPos = screenToWorld(screenX, screenY);
-          pushUndo();
-          addAtom(element, worldPos.x, worldPos.y);
+          edit((current) => addAtom(current, { element, x: worldPos.x, y: worldPos.y }));
         }
       }
     },
-    [molecule, activeTool, activeSidebarPanel, arrowSelectionMode, pendingSourceAtomId, mechanismArrows, selectAtom, selectBond, deselectAll, removeAtom, removeBond, removeDrawingItem, updateAtom, addAtom, addDrawingText, setMolecule, pushUndo, setStatus, scheme, schemeLayout, setSelectedStepIndex, goToStep, setViewMode, setSelectedAtomIdForInspector, setSelectedBondIdForInspector, showInspector, selectDrawingItem]
+    [molecule, activeTool, activeSidebarPanel, arrowSelectionMode, pendingSourceAtomId, mechanismArrows, selectAtom, selectBond, deselectAll, edit, setStatus, scheme, schemeLayout, setSelectedStepIndex, goToStep, setViewMode, setSelectedAtomIdForInspector, setSelectedBondIdForInspector, showInspector, selectDrawingItem]
   );
 
   const onMouseMove = useCallback(
@@ -411,13 +392,11 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         const targetAtomId = hitTestAtom(molecule, screenX, screenY, canvasState, radius);
         const moved = Math.hypot(screenX - dragStateRef.current.startX, screenY - dragStateRef.current.startY) > DRAG_THRESHOLD;
         if (kind && targetAtomId !== null && targetAtomId !== from) {
-          pushUndo();
-          addBond(from, targetAtomId, kind.order, kind.stereo);
+          edit((current) => addBond(current, { from, to: targetAtomId, order: kind.order, stereo: kind.stereo }));
         } else if (kind) {
-          pushUndo();
-          setMolecule(moved
+          edit(() => (moved
             ? dragBond(molecule, from, useCanvasStore.getState().screenToWorld(screenX, screenY), kind)
-            : sproutBond(molecule, from, kind).molecule);
+            : sproutBond(molecule, from, kind).molecule));
         }
         setBondDrag(null);
       }
@@ -427,12 +406,11 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         if (distance >= DRAG_THRESHOLD) {
           const from = useCanvasStore.getState().screenToWorld(dragStateRef.current.startX, dragStateRef.current.startY);
           const to = useCanvasStore.getState().screenToWorld(screenX, screenY);
-          pushUndo();
           if (dragStateRef.current.drawingKind === 'arrow') {
-            addDrawingArrow({ x1: from.x, y1: from.y, x2: to.x, y2: to.y, kind: 'forward' });
+            edit((current) => addDrawingItem(current, 'arrows', { x1: from.x, y1: from.y, x2: to.x, y2: to.y, kind: 'forward' }));
             setStatus('Inserted reaction arrow.');
           } else {
-            addDrawingBracket({ x1: from.x, y1: from.y, x2: to.x, y2: to.y });
+            edit((current) => addDrawingItem(current, 'brackets', { x1: from.x, y1: from.y, x2: to.x, y2: to.y }));
             setStatus('Inserted bracket.');
           }
         }
@@ -454,7 +432,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
 
       dragStateRef.current = { type: 'none', startX: 0, startY: 0 };
     },
-    [molecule, activeTool, addBond, setMolecule, addDrawingArrow, addDrawingBracket, pushUndo, setBondDrag, selectRegion, setStatus]
+    [molecule, activeTool, edit, setBondDrag, selectRegion, setStatus]
   );
 
   const onPointerLeave = useCallback(() => {

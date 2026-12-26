@@ -1,3 +1,5 @@
+import type { DocumentEdit, Molecule } from '@chematic/contract';
+
 /** Drive an editor that is embedded as `<iframe src="https://…/chematic-draw/?embed">`. */
 export interface ChematicEditor {
   /** Load SMILES, a MOL/SDF block, CML, CDXML, KET or InChI. */
@@ -7,7 +9,15 @@ export interface ChematicEditor {
   getMolfile(version?: 'v2000' | 'v3000'): Promise<string>;
   getSvg(style?: 'default' | 'acs' | 'nature' | 'rsc'): Promise<string>;
   /** The atoms, bonds and drawing objects as the editor holds them. */
-  getDocument(): Promise<unknown>;
+  getDocument(): Promise<Molecule>;
+  /**
+   * Change the drawing with the editor's own operations, as one undo step.
+   * All edits or none: a wrong one rejects. Resolves to the new document.
+   */
+  applyEdits(edits: DocumentEdit[]): Promise<Molecule>;
+  /** False when there is nothing to undo or redo. */
+  undo(): Promise<boolean>;
+  redo(): Promise<boolean>;
   /** Called after every change to the document. Returns the unsubscribe function. */
   onChange(listener: () => void): () => void;
   dispose(): void;
@@ -57,7 +67,10 @@ export function connectChematic(frame: HTMLIFrameElement, options: { timeoutMs?:
     getSmiles: () => call<string>('getSmiles'),
     getMolfile: (version = 'v2000') => call<string>('getMolfile', { version }),
     getSvg: (style = 'default') => call<string>('getSvg', { style }),
-    getDocument: () => call('getDocument'),
+    getDocument: () => call<Molecule>('getDocument'),
+    applyEdits: (edits) => call<Molecule>('applyEdits', { edits }),
+    undo: () => call<boolean>('undo'),
+    redo: () => call<boolean>('redo'),
     onChange: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     dispose,
   };

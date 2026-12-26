@@ -5,10 +5,11 @@ import { version } from '../../package.json';
 import * as wasmBridge from '../renderer/wasm/wasmBridge';
 import { convert, FORMATS, type Format } from './convert';
 import { handleLine } from './mcp';
-import { checkRoundtrip, compare, nameStructures, resolveName, search, validate, type Report } from './tools';
+import { checkRoundtrip, compare, editStructure, nameStructures, resolveName, search, validate, type Report } from './tools';
 
 const USAGE = `Usage:
   chematic-draw convert <input|-> --to <${FORMATS.join('|')}> [--style acs|nature|rsc] [-o <output>]
+  chematic-draw edit <input|-> <edits.json> [--to <format>] [--style acs|nature|rsc] [-o <output>]
   chematic-draw validate <input|->
   chematic-draw name <input|->
   chematic-draw resolve <compound name>
@@ -57,16 +58,24 @@ function run(args: string[]) {
     if (!ok) process.exitCode = 1;
     return;
   }
-  if (command !== 'convert') fail(USAGE);
+  if (command !== 'convert' && command !== 'edit') fail(USAGE);
   const options: Record<string, string> = {};
-  let input: string | undefined;
+  const files: string[] = [];
   for (let i = 0; i < rest.length; i += 1) {
     if (rest[i] === '--to' || rest[i] === '--style' || rest[i] === '-o') options[rest[i]] = rest[++i] ?? fail(USAGE);
-    else input = rest[i];
+    else files.push(rest[i]);
   }
-  const format = options['--to'] as Format;
-  if (!input || !FORMATS.includes(format)) fail(USAGE);
+  const [input, edits] = files;
+  const format = (options['--to'] ?? (command === 'edit' ? 'mol' : undefined)) as Format;
+  if (files.length !== (command === 'edit' ? 2 : 1) || !FORMATS.includes(format)) fail(USAGE);
   const text = read(input);
+  if (command === 'edit') {
+    const { output, problems } = editStructure(text, read(edits), format, options['--style']);
+    if (options['-o']) writeFileSync(options['-o'], output);
+    else process.stdout.write(output);
+    for (const problem of problems) process.stderr.write(`${problem}\n`);
+    return;
+  }
   const result = convert(text, format, { inputName: input, style: options['--style'] });
   if (options['-o']) writeFileSync(options['-o'], result.output);
   else process.stdout.write(result.output);

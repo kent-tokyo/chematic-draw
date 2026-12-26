@@ -1,4 +1,4 @@
-import { validateMolecule, type Molecule } from '@chematic/contract';
+import { commit, redo, undo, validateMolecule, type EditHistory, type Molecule } from '@chematic/contract';
 import { applyMoleculeEdit, type MoleculeEdit } from './editor';
 import { renderMoleculeSvg, serializeMolecule } from './index';
 
@@ -22,9 +22,7 @@ type PointerTool = 'draw' | 'atom' | 'bond' | 'erase';
  */
 export class SchematicMoleculeEditorElement extends HTMLElementBase {
   static observedAttributes = ['value', 'readonly', 'interaction', 'keyboard', 'tool', 'atom-element', 'bond-order'];
-  private current: Molecule = { atoms: [], bonds: [] };
-  private history: Molecule[] = [this.current];
-  private historyIndex = 0;
+  private state: EditHistory = { molecule: { atoms: [], bonds: [] }, undoStack: [], redoStack: [] };
   private disposed = false;
   private pointerStart: { atomId: number | null; x: number; y: number } | null = null;
   private ownsKeyboardTabIndex = false;
@@ -39,8 +37,7 @@ export class SchematicMoleculeEditorElement extends HTMLElementBase {
 
   set molecule(value: Molecule) {
     this.ensureActive();
-    this.current = JSON.parse(serializeMolecule(value)) as Molecule;
-    this.resetHistory();
+    this.load(value);
     this.render();
   }
 
@@ -88,9 +85,7 @@ export class SchematicMoleculeEditorElement extends HTMLElementBase {
       if (!Array.isArray(edits) || edits.length === 0) throw new Error('Molecule edit batch must contain at least one edit');
       if (edits.length > MAX_EDITOR_EDIT_BATCH) throw new RangeError(`Molecule edit batch must contain at most ${MAX_EDITOR_EDIT_BATCH} edits`);
       const next = edits.reduce((current, edit) => applyMoleculeEdit(current, edit), this.current);
-      this.current = next;
-      this.history = [...this.history.slice(0, this.historyIndex + 1), next].slice(-DEFAULT_EDITOR_HISTORY_LIMIT);
-      this.historyIndex = this.history.length - 1;
+      this.state = commit(this.state, next, DEFAULT_EDITOR_HISTORY_LIMIT);
       this.render();
       this.dispatchEvent(new CustomEvent<MoleculeChangeDetail>('molecule-change', {
         detail: { molecule: this.molecule, edit: edits.length === 1 ? edits[0] : null, edits: [...edits], direction: 'edit' },
@@ -104,19 +99,17 @@ export class SchematicMoleculeEditorElement extends HTMLElementBase {
     }
   }
 
-  get canUndo(): boolean { return !this.disposed && this.historyIndex > 0; }
+  get canUndo(): boolean { return !this.disposed && this.state.undoStack.length > 0; }
 
-  get canRedo(): boolean { return !this.disposed && this.historyIndex < this.history.length - 1; }
+  get canRedo(): boolean { return !this.disposed && this.state.redoStack.length > 0; }
 
-  undo(): Molecule | null { return this.moveHistory(-1, 'undo'); }
+  undo(): Molecule | null { return this.moveHistory('undo'); }
 
-  redo(): Molecule | null { return this.moveHistory(1, 'redo'); }
+  redo(): Molecule | null { return this.moveHistory('redo'); }
 
   dispose(): void {
     this.disposed = true;
     this.pointerStart = null;
-    this.history = [];
-    this.historyIndex = -1;
     this.innerHTML = '';
   }
 
@@ -124,8 +117,7 @@ export class SchematicMoleculeEditorElement extends HTMLElementBase {
     const raw = this.getAttribute('value');
     if (!raw) return;
     try {
-      this.current = JSON.parse(serializeMolecule(JSON.parse(raw) as Molecule)) as Molecule;
-      this.resetHistory();
+      this.load(JSON.parse(raw) as Molecule);
     } catch (error) {
       this.dispatchEvent(new CustomEvent('schematic-error', { detail: error }));
     }
@@ -136,19 +128,19 @@ export class SchematicMoleculeEditorElement extends HTMLElementBase {
     this.innerHTML = renderMoleculeSvg(this.current);
   }
 
-  private resetHistory(): void {
-    this.history = [this.current];
-    this.historyIndex = 0;
+  private load(value: Molecule): void {
+    this.state = { molecule: JSON.parse(serializeMolecule(value)) as Molecule, undoStack: [], redoStack: [] };
   }
+
+  private get current(): Molecule { return this.state.molecule; }
 
   private ensureActive(): void {
     if (this.disposed) throw new Error('schematic-molecule-editor is disposed');
   }
 
-  private moveHistory(offset: -1 | 1, direction: 'undo' | 'redo'): Molecule | null {
-    if (!this.canUndo && offset < 0 || !this.canRedo && offset > 0) return null;
-    this.historyIndex += offset;
-    this.current = this.history[this.historyIndex];
+  private moveHistory(direction: 'undo' | 'redo'): Molecule | null {
+    if (direction === 'undo' ? !this.canUndo : !this.canRedo) return null;
+    this.state = direction === 'undo' ? undo(this.state) : redo(this.state);
     this.render();
     this.dispatchEvent(new CustomEvent<MoleculeChangeDetail>('molecule-change', {
       detail: { molecule: this.molecule, edit: null, direction },

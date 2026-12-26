@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useUIStore } from '../../store/uiStore';
+import { removeAtom, removeBond, updateAtom, updateBond } from '../../../../../packages/chematic-contract/src/index';
 import { useMoleculeStore } from '../../store/moleculeStore';
 import { ElementPicker } from '../inspector/ElementPicker';
 import * as wasmBridge from '../../wasm/wasmBridge';
@@ -25,12 +26,7 @@ export function ContextMenu() {
   const selectedAtom = molecule.atoms.find((a) => a.id === contextMenu?.atomId) ?? null;
   const selectedBond = molecule.bonds.find((b) => b.id === contextMenu?.bondId) ?? null;
   const selectedAtoms = molecule.atoms.filter((atom) => atom.selected);
-  const removeAtom = useMoleculeStore((s) => s.removeAtom);
-  const removeBond = useMoleculeStore((s) => s.removeBond);
-  const updateAtom = useMoleculeStore((s) => s.updateAtom);
-  const updateBond = useMoleculeStore((s) => s.updateBond);
-  const setMolecule = useMoleculeStore((s) => s.setMolecule);
-  const pushUndo = useMoleculeStore((s) => s.pushUndo);
+  const edit = useMoleculeStore((s) => s.edit);
   const [showElementPicker, setShowElementPicker] = useState(false);
   const labels = language === 'ja'
     ? { setElement: '元素を設定…', hideElement: '元素ピッカーを閉じる', chargePlus: '電荷 +1', chargeMinus: '電荷 -1', deleteAtom: '原子を削除', alignHorizontal: '水平に整列', alignVertical: '垂直に整列', rotateClockwise: '90°回転', singleBond: '単結合', doubleBond: '二重結合', tripleBond: '三重結合', aromaticBond: '芳香族結合', wedgeUp: '実線くさび', dashDown: '破線くさび', deleteBond: '結合を削除', cleanLayout: '配置を整理', standardize: '構造を標準化' }
@@ -82,55 +78,51 @@ export function ContextMenu() {
       {
         label: labels.chargePlus,
         action: () => {
-          pushUndo();
-          updateAtom(selectedAtom.id, { charge: selectedAtom.charge + 1 });
+          edit((current) => updateAtom(current, selectedAtom.id, { charge: selectedAtom.charge + 1 }));
         },
       },
       {
         label: labels.chargeMinus,
         action: () => {
-          pushUndo();
-          updateAtom(selectedAtom.id, { charge: selectedAtom.charge - 1 });
+          edit((current) => updateAtom(current, selectedAtom.id, { charge: selectedAtom.charge - 1 }));
         },
       },
       { label: '', action: () => {} }, // separator
       ...(selectedAtoms.length > 1 ? [
-        { label: labels.alignHorizontal, action: () => { pushUndo(); setMolecule(alignSelectedAtoms(molecule, 'horizontal')); hideContextMenu(); } },
-        { label: labels.alignVertical, action: () => { pushUndo(); setMolecule(alignSelectedAtoms(molecule, 'vertical')); hideContextMenu(); } },
-        { label: labels.rotateClockwise, action: () => { pushUndo(); setMolecule(rotateSelectedAtoms(molecule)); hideContextMenu(); } },
+        { label: labels.alignHorizontal, action: () => { edit((current) => alignSelectedAtoms(current, 'horizontal')); hideContextMenu(); } },
+        { label: labels.alignVertical, action: () => { edit((current) => alignSelectedAtoms(current, 'vertical')); hideContextMenu(); } },
+        { label: labels.rotateClockwise, action: () => { edit((current) => rotateSelectedAtoms(current)); hideContextMenu(); } },
         { label: '', action: () => {} },
       ] : []),
       {
         label: labels.deleteAtom,
         action: () => {
-          pushUndo();
-          removeAtom(selectedAtom.id);
+          edit((current) => removeAtom(current, selectedAtom.id));
           hideContextMenu();
         },
       }
     );
   } else if (selectedBond) {
     menuItems.push(
-      { label: labels.singleBond, action: () => { pushUndo(); updateBond(selectedBond.id, { order: 1 }); } },
-      { label: labels.doubleBond, action: () => { pushUndo(); updateBond(selectedBond.id, { order: 2 }); } },
-      { label: labels.tripleBond, action: () => { pushUndo(); updateBond(selectedBond.id, { order: 3 }); } },
-      { label: labels.aromaticBond, action: () => { pushUndo(); updateBond(selectedBond.id, { order: 4 }); } },
+      { label: labels.singleBond, action: () => { edit((current) => updateBond(current, selectedBond.id, { order: 1 })); } },
+      { label: labels.doubleBond, action: () => { edit((current) => updateBond(current, selectedBond.id, { order: 2 })); } },
+      { label: labels.tripleBond, action: () => { edit((current) => updateBond(current, selectedBond.id, { order: 3 })); } },
+      { label: labels.aromaticBond, action: () => { edit((current) => updateBond(current, selectedBond.id, { order: 4 })); } },
       { label: '', action: () => {} }, // separator
-      { label: labels.wedgeUp, action: () => { pushUndo(); updateBond(selectedBond.id, { stereo: BOND_STEREO.WedgeUp }); } },
-      { label: labels.dashDown, action: () => { pushUndo(); updateBond(selectedBond.id, { stereo: BOND_STEREO.WedgeDown }); } },
+      { label: labels.wedgeUp, action: () => { edit((current) => updateBond(current, selectedBond.id, { stereo: BOND_STEREO.WedgeUp })); } },
+      { label: labels.dashDown, action: () => { edit((current) => updateBond(current, selectedBond.id, { stereo: BOND_STEREO.WedgeDown })); } },
       { label: '', action: () => {} }, // separator
       {
         label: labels.deleteBond,
         action: () => {
-          pushUndo();
-          removeBond(selectedBond.id);
+          edit((current) => removeBond(current, selectedBond.id));
           hideContextMenu();
         },
       }
     );
   } else {
     menuItems.push(
-      { label: labels.cleanLayout, action: () => { pushUndo(); setMolecule(wasmBridge.cleanLayout(molecule)); } },
+      { label: labels.cleanLayout, action: () => { edit(wasmBridge.cleanLayout); } },
       { label: labels.standardize, action: () => { void standardizeInWorker(molecule); } }
     );
   }
@@ -208,8 +200,7 @@ export function ContextMenu() {
           <ElementPicker
             currentElement={selectedAtom.element}
             onSelect={(element) => {
-              pushUndo();
-              updateAtom(selectedAtom.id, { element });
+              edit((current) => updateAtom(current, selectedAtom.id, { element }));
               hideContextMenu();
             }}
             theme={theme}

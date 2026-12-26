@@ -87,6 +87,7 @@ jest.mock('./renderer/store/moleculeStore', () => ({
         bonds: [{ id: 0, from: 0, to: 1, order: 1, stereo: 0 }],
       },
       setMolecule: jest.fn(),
+      edit: jest.fn(),
     };
     return selector(mockState);
   }),

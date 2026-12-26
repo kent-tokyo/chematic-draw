@@ -7,6 +7,7 @@
  */
 // test-setup.ts mocks this module globally; these tests need the real store.
 jest.unmock('../renderer/store/moleculeStore');
+import { addAtom, addBond, nextAtomId, removeAtom, removeBond, updateAtom, updateBond } from '../../../packages/chematic-contract/src/index';
 import { exportCdxml } from '../renderer/lib/cdxmlExport';
 import { canPreserveCdxml, captureRichCdxmlSession, serializeCdxmlForPath } from '../renderer/lib/cdxmlWorkflow';
 import { parseSessionBundle, serializeSessionBundle } from '../renderer/lib/sessionBundle';
@@ -61,45 +62,47 @@ describe('CDXML radical round trip', () => {
 describe('editing an opened structure', () => {
   it('does not turn a deleted atom or bond into a radical', () => {
     open('CCO');
-    store().removeAtom(2);
+    store().edit((m) => removeAtom(m, 2));
     expect(canonical(store().molecule)).toBe(smiles('CC'));
     expect(exportCdxml(store().molecule)).not.toContain('Radical');
     open('CCO');
-    store().removeBond(bondBetween(1, 2).id);
+    store().edit((m) => removeBond(m, bondBetween(1, 2).id));
     expect(canonical(store().molecule)).toBe(smiles('CC.O'));
   });
 
   it('updates hydrogens after bond, element and charge changes', () => {
     open('CCO');
-    store().updateBond(bondBetween(1, 2).id, { order: 2 });
+    store().edit((m) => updateBond(m, bondBetween(1, 2).id, { order: 2 }));
     expect(canonical(store().molecule)).toBe(smiles('CC=O'));
-    store().updateAtom(2, { element: 'N' });
+    store().edit((m) => updateAtom(m, 2, { element: 'N' }));
     expect(canonical(store().molecule)).toBe(smiles('CC=N'));
     open('CCO');
-    store().updateAtom(2, { charge: -1 });
+    store().edit((m) => updateAtom(m, 2, { charge: -1 }));
     expect(canonical(store().molecule)).toBe(smiles('CC[O-]'));
     open('CCO');
-    const added = store().addAtom('C', 0, 50);
-    store().addBond(0, added, 1, 0);
+    const added = nextAtomId(store().molecule);
+    store().edit((m) => addAtom(m, { element: 'C', x: 0, y: 50 }));
+    store().edit((m) => addBond(m, { from: 0, to: added }));
     expect(canonical(store().molecule)).toBe(smiles('CCCO'));
   });
 
   it('keeps a radical elsewhere, and pairs it when a bond is drawn to it', () => {
     open('OCC[CH]C');
-    store().removeAtom(0);
+    store().edit((m) => removeAtom(m, 0));
     expect(canonical(store().molecule)).toBe(smiles('CC[CH]C'));
-    store().removeAtom(4);
+    store().edit((m) => removeAtom(m, 4));
     expect(canonical(store().molecule)).toBe(smiles('CC[CH2]'));
-    const added = store().addAtom('C', 0, 50);
-    store().addBond(3, added, 1, 0);
+    const added = nextAtomId(store().molecule);
+    store().edit((m) => addAtom(m, { element: 'C', x: 0, y: 50 }));
+    store().edit((m) => addBond(m, { from: 3, to: added }));
     expect(canonical(store().molecule)).toBe(smiles('CCCC'));
     expect(exportCdxml(store().molecule)).not.toContain('Radical');
   });
 
   it('leaves hydrogens alone when only position or stereo changes', () => {
     const before = open('C[CH]C').atoms;
-    store().updateAtom(1, { x: 5 });
-    store().updateBond(bondBetween(0, 1).id, { stereo: 1 });
+    store().edit((m) => updateAtom(m, 1, { x: 5 }));
+    store().edit((m) => updateBond(m, bondBetween(0, 1).id, { stereo: 1 }));
     expect(store().molecule.atoms.map((atom) => atom.hydrogen_count)).toEqual(before.map((atom) => atom.hydrogen_count));
   });
 });
@@ -111,10 +114,10 @@ describe('patching the original CDXML', () => {
     const molecule = open(source);
     expect(molecule.atoms.map((atom) => atom.radical ?? 0)).toEqual([1, 0]);
     const session = captureRichCdxmlSession(source, 'a.cdxml', molecule);
-    store().updateAtom(1, { x: 45 });
+    store().edit((m) => updateAtom(m, 1, { x: 45 }));
     expect(canPreserveCdxml(store().molecule, 'a.cdxml', session)).toBe(true);
     expect(serializeCdxmlForPath(store().molecule, 'a.cdxml', session)).toContain('Radical="Doublet"');
-    store().updateBond(bondBetween(0, 1).id, { order: 2 });
+    store().edit((m) => updateBond(m, bondBetween(0, 1).id, { order: 2 }));
     const patched = serializeCdxmlForPath(store().molecule, 'a.cdxml', session);
     expect(patched).not.toContain('Radical');
     expect(canonical(wasm.parse_any(patched))).toBe(smiles('C=C'));

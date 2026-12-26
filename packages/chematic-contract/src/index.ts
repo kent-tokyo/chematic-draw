@@ -1,4 +1,7 @@
 /** Electron-free public data contract. Keep this file dependency-free. */
+export * from './edits';
+export * from './history';
+export { adjustEditedHydrogens, IMPLICIT_HYDROGEN_ELEMENTS } from './editedHydrogens';
 export interface MoleculeAtom { id: number; element: string; x: number; y: number; charge: number; atom_map: number; isotope?: number; hydrogen_count?: number; radical?: number; wildcard?: boolean; wildcard_label?: string | null; display_label?: string | null; selected?: boolean;
   /** KET data the editor does not interpret (stereo label, query properties), and the KET molecule the atom came from. */
   ket?: Record<string, unknown>; ket_node?: number; }
@@ -353,7 +356,7 @@ export function validateMolecule(molecule: Molecule): string[] {
     const finite = (...values: number[]) => values.every(Number.isFinite);
     if (drawing.texts.length + drawing.arrows.length + drawing.brackets.length > 10_000) return ['Drawing layer exceeds the 10,000 item limit'];
     if (drawing.texts.some((item) => !item || typeof item.id !== 'string' || typeof item.text !== 'string' || item.text.length > 2_048 || !finite(item.x, item.y))) return ['Invalid drawing text'];
-    if (drawing.arrows.some((item) => !item || typeof item.id !== 'string' || !['forward', 'equilibrium', 'retro'].includes(item.kind) || !finite(item.x1, item.y1, item.x2, item.y2))) return ['Invalid drawing arrow'];
+    if (drawing.arrows.some((item) => !item || typeof item.id !== 'string' || !['forward', 'equilibrium', 'retro', 'resonance', 'failed', 'fishhook'].includes(item.kind) || !finite(item.x1, item.y1, item.x2, item.y2))) return ['Invalid drawing arrow'];
     if (drawing.brackets.some((item) => !item || typeof item.id !== 'string' || !finite(item.x1, item.y1, item.x2, item.y2))) return ['Invalid drawing bracket'];
   }
   return [];

@@ -106,8 +106,7 @@ export const MOLECULE_TEMPLATES: readonly MoleculeTemplate[] = [
 export function TemplatesPanel() {
   const theme = useUIStore((s) => s.theme);
   const language = useUIStore((s) => s.language);
-  const setMolecule = useMoleculeStore((s) => s.setMolecule);
-  const pushUndo = useMoleculeStore((s) => s.pushUndo);
+  const edit = useMoleculeStore((s) => s.edit);
   const setStatus = useUIStore((s) => s.setStatus);
   const [searchTerm, setSearchTerm] = useState('');
   const [category, setCategory] = useState<TemplateCategory | 'all'>('all');
@@ -115,15 +114,13 @@ export function TemplatesPanel() {
   const handleInsertTemplate = async (smiles: string, name: string) => {
     try {
       const mol = await runAnalysisInWorker('parse', undefined, undefined, undefined, smiles) as MoleculeDto;
-      const current = useMoleculeStore.getState().molecule;
       const { canvasSize, screenToWorld } = useCanvasStore.getState();
       const center = screenToWorld(canvasSize.width / 2, canvasSize.height / 2);
       const centroid = {
         x: mol.atoms.reduce((sum, atom) => sum + atom.x, 0) / (mol.atoms.length || 1),
         y: mol.atoms.reduce((sum, atom) => sum + atom.y, 0) / (mol.atoms.length || 1),
       };
-      pushUndo();
-      setMolecule(mergeTemplateIntoMolecule(current, mol, center.x - centroid.x, center.y - centroid.y));
+      edit((current) => mergeTemplateIntoMolecule(current, mol, center.x - centroid.x, center.y - centroid.y));
       setStatus(`Inserted ${name}`);
     } catch {
       setStatus(`Failed to insert ${name}`);

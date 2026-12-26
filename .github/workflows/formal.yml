@@ -13,7 +13,8 @@ on:
       - web/src/renderer/lib/workerPool.ts
       - web/src/renderer/lib/analysisWorkerClient.ts
       - web/src/renderer/lib/queryWorkerClient.ts
-      - web/src/renderer/store/moleculeStore.ts
+      - packages/chematic-contract/src/edits.ts
+      - packages/chematic-contract/src/history.ts
       - web/src/renderer/lib/selectionTransforms.ts
       - web/src/__tests__/fixtures/editorModel.json
       - .github/workflows/formal.yml

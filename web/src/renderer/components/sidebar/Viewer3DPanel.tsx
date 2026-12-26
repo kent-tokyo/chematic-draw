@@ -86,10 +86,8 @@ export function Viewer3DPanel() {
         ? connectedTo(picked[0], bonds)
         : opened.atoms.map((_, index) => index);
       const { molecule: drawing, sources } = structureFrom3d(indices.map((index) => opened.atoms[index]));
-      const { pushUndo, setMolecule } = useMoleculeStore.getState();
-      pushUndo();
       setOpened({ ...opened, picked: [], drawn: new Map(drawing.atoms.map((atom, i) => [atom.id, indices[sources[i]]])) });
-      setMolecule(drawing);
+      useMoleculeStore.getState().edit(() => drawing);
       setGenerationError(null);
       useUIStore.getState().setStatus(opened.atoms.some((atom) => atom.element === 'H')
         ? (isJapanese ? '3D構造から図を作りました（電荷は確認してください）' : 'Drawn from the 3D structure (check the charges)')
