@@ -7,7 +7,7 @@ import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
 import { amounts, Component, componentsFromCanvas, figures, MAX_COMPONENTS, referenceAmount, Role, RowInput } from '../../lib/stoichiometry';
 
-const EMPTY_ROW: RowInput = { equivalents: '', density: '', actualMass: '' };
+const EMPTY_ROW: RowInput = { equivalents: '', density: '', actualMass: '', purity: '', concentration: '' };
 const ROLE_NAMES: Record<Role, [string, string]> = { reactant: ['Reactant', '反応物'], agent: ['Reagent', '反応剤'], product: ['Product', '生成物'] };
 
 /** Reagent table of the reaction on the canvas, or else of the current reaction step. */
@@ -53,13 +53,13 @@ export function StoichiometrySection() {
   const ready = key !== '' && properties.key === key;
 
   const reference = components[referenceIndex]?.role === 'reactant' ? referenceIndex : components.findIndex((item) => item.role === 'reactant');
-  const referenceMmol = ready && reference >= 0 ? referenceAmount(value, unit, properties.list[reference].molecular_weight) : null;
+  const referenceMmol = ready && reference >= 0 ? referenceAmount(value, unit, properties.list[reference].molecular_weight, inputs[reference]?.purity) : null;
   const rows = ready ? components.map((item, index) => {
     const props = properties.list[index];
     const input = inputs[index] ?? EMPTY_ROW;
     // The reference reagent is what was weighed: its equivalents are 1.
     const used = index === reference ? { ...input, equivalents: '1' } : input;
-    return { index, role: item.role, props, input, result: amounts(referenceMmol, props.molecular_weight, used) };
+    return { index, role: item.role, props, input, result: amounts(referenceMmol, props.molecular_weight, used, item.role === 'product') };
   }) : [];
 
   const update = (index: number, change: Partial<RowInput>) =>
@@ -67,13 +67,13 @@ export function StoichiometrySection() {
 
   const copy = () => {
     const header = japanese
-      ? ['区分', '分子式', '分子量', '当量', 'mmol', 'mg', 'µL', '実収量 mg', '収率 %']
-      : ['Role', 'Formula', 'MW', 'Equiv', 'mmol', 'mg', 'µL', 'Actual mg', 'Yield %'];
+      ? ['区分', '分子式', '分子量', '当量', 'mmol', 'mg', 'µL', '実収量 mg', '収率 %', '純度 %', '濃度 mol/L']
+      : ['Role', 'Formula', 'MW', 'Equiv', 'mmol', 'mg', 'µL', 'Actual mg', 'Yield %', 'Purity %', 'mol/L'];
     const lines = rows.map((row) => [
       ROLE_NAMES[row.role][japanese ? 1 : 0], row.props.formula, row.props.molecular_weight.toFixed(2),
       row.index === reference ? '1' : row.input.equivalents || '1',
       figures(row.result.mmol), figures(row.result.mass), figures(row.result.volume),
-      row.input.actualMass, figures(row.result.yield),
+      row.input.actualMass, figures(row.result.yield), row.input.purity ?? '', row.input.concentration ?? '',
     ].join('\t'));
     void navigator.clipboard.writeText([header.join('\t'), ...lines].join('\n'))
       .then(() => setCopied(true))
@@ -130,6 +130,10 @@ export function StoichiometrySection() {
             {row.role === 'product'
               ? field(japanese ? '実収量 mg' : 'Actual mg', row.input.actualMass, (next) => update(row.index, { actualMass: next }))
               : field(japanese ? '密度 g/mL' : 'Density g/mL', row.input.density, (next) => update(row.index, { density: next }))}
+          </div>
+          <div style={{ display: 'flex', gap: 4 }}>
+            {field(japanese ? '純度 %' : 'Purity %', row.input.purity ?? '', (next) => update(row.index, { purity: next }), '100')}
+            {row.role !== 'product' && field(japanese ? '濃度 mol/L' : 'Conc. mol/L', row.input.concentration ?? '', (next) => update(row.index, { concentration: next }))}
           </div>
           {row.result.mmol !== null && (
             <div style={{ fontFamily: 'monospace', fontSize: 10 }}>

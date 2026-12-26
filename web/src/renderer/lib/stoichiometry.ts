@@ -83,7 +83,7 @@ export function componentsFromCanvas(molecule: MoleculeDto): Component[] | null 
 }
 
 /** What the user typed for one row. */
-export interface RowInput { equivalents: string; density: string; actualMass: string; }
+export interface RowInput { equivalents: string; density: string; actualMass: string; purity?: string; concentration?: string; }
 export interface Amounts { mmol: number | null; mass: number | null; volume: number | null; yield: number | null; }
 
 const positive = (text: string): number | null => {
@@ -91,24 +91,45 @@ const positive = (text: string): number | null => {
   return text.trim() && Number.isFinite(value) && value > 0 ? value : null;
 };
 
+/** The fraction of a weighed mass that is the compound; blank means all of it. */
+const fraction = (purity: string | undefined): number | null => {
+  if (!purity?.trim()) return 1;
+  const value = positive(purity);
+  return value === null || value > 100 ? null : value / 100;
+};
+
 /**
  * mmol of the reference reagent from its mass in mg or from mmol.
  */
-export function referenceAmount(value: string, unit: 'mg' | 'mmol', molecularWeight: number): number | null {
+export function referenceAmount(value: string, unit: 'mg' | 'mmol', molecularWeight: number, purity?: string): number | null {
   const amount = positive(value);
   if (amount === null || !(molecularWeight > 0)) return null;
-  return unit === 'mmol' ? amount : amount / molecularWeight;
+  if (unit === 'mmol') return amount;
+  const pure = fraction(purity);
+  return pure === null ? null : (amount * pure) / molecularWeight;
 }
 
-/** mg = mmol × g/mol; µL = mg ÷ g/mL. A product's mass is its theoretical yield. */
-export function amounts(reference: number | null, molecularWeight: number, row: RowInput): Amounts {
+/**
+ * mg = mmol × g/mol, ÷ purity for what is weighed; µL from a solution's
+ * concentration, else from the density. A product's mass is its theoretical
+ * yield, and the purity of what was isolated counts against its yield.
+ */
+export function amounts(reference: number | null, molecularWeight: number, row: RowInput, product = false): Amounts {
   const equivalents = positive(row.equivalents || '1');
-  if (reference === null || equivalents === null) return { mmol: null, mass: null, volume: null, yield: null };
+  const pure = fraction(row.purity);
+  if (reference === null || equivalents === null || pure === null) return { mmol: null, mass: null, volume: null, yield: null };
   const mmol = reference * equivalents;
-  const mass = mmol * molecularWeight;
+  const theory = mmol * molecularWeight;
+  const mass = product ? theory : theory / pure;
+  const concentration = positive(row.concentration ?? '');
   const density = positive(row.density);
   const actual = positive(row.actualMass);
-  return { mmol, mass, volume: density === null ? null : mass / density, yield: actual === null ? null : (100 * actual) / mass };
+  return {
+    mmol,
+    mass,
+    volume: concentration !== null ? (mmol / concentration) * 1000 : density === null ? null : mass / density,
+    yield: actual === null ? null : (100 * actual * pure) / theory,
+  };
 }
 
 /** Four significant figures, without exponent notation. */

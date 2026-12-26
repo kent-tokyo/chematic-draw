@@ -36,6 +36,15 @@ also reads the earlier molecule-only session bundles. Desktop 1.x does not read
 the browser envelope; export the molecule and reaction document separately when
 moving work back to 1.x.
 
+## Sequences (FASTA and HELM)
+
+Pasted or opened text is drawn as a structure when it is one FASTA record or
+one linear HELM chain, up to 100 residues. A FASTA record is a peptide unless
+its header says `DNA` or `RNA`. HELM covers natural monomers and D-amino acids
+in `PEPTIDE1{A.G}$$$$` and `RNA1{R(A)P.R(G)}$$$$`; other monomers and
+connections are refused. Sequences are read only: nothing is written back as
+FASTA or HELM.
+
 ## External providers
 
 PubChem is an explicit structure lookup. ChemSpider is a separate Electron-only,

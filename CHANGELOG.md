@@ -3,6 +3,14 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 2.33.0 — 2026-12-26
+
+### Added
+
+- **Map atoms** in a reaction step numbers the atoms that correspond across the arrow, and the bond changes are listed from the numbers. It favours few bond changes, which is not always the mechanism (check Diels-Alder and other cycloadditions).
+- The reagent table takes purity and solution concentration.
+- A FASTA record or a linear HELM chain (natural monomers, up to 100 residues) pasted or opened is drawn as its structure.
+
 ## 2.32.0 — 2026-12-26
 
 ### Fixed

@@ -69,6 +69,12 @@ fn parse_with(text: &str, to_dto: ToDto) -> Result<MoleculeDto, JsValue> {
     // trimmed form for robustness against incidentally pasted whitespace.
     let sniff = text.trim();
 
+    // FASTA and HELM first: a HELM string ends in "$$$$", like an SDF record.
+    if crate::sequence::is_sequence(sniff) {
+        let mol = crate::sequence::read_sequence(sniff).map_err(|e| JsValue::from_str(&e))?;
+        return Ok(to_dto(&mol, None));
+    }
+
     // Try CDXML
     if sniff.contains("<CDXML") {
         let fragments = mol::parse_cdxml_all(sniff)

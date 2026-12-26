@@ -92,6 +92,28 @@ export function useReactionStepEditing({ scheme, isJapanese, setStatus, agentDra
     setStatus(isJapanese ? `係数を提案しました（反応物 ${suggestion.reactants.join(', ')} ／生成物 ${suggestion.products.join(', ')}）。` : `Suggested coefficients (reactants ${suggestion.reactants.join(', ')}, products ${suggestion.products.join(', ')}).`);
   };
 
+  const mapAtoms = async (step: MechanismStep) => {
+    try {
+      const mapped = await runAnalysisInWorker(
+        'map-reaction', undefined, undefined, undefined,
+        JSON.stringify({ reactants: step.reactants, products: step.products }),
+      ) as { reactants: MoleculeDto[]; products: MoleculeDto[] };
+      // Only the numbers are taken: the engine's copy drops editor fields.
+      const numbered = (molecules: MoleculeDto[], from: MoleculeDto[]) => molecules.map((molecule, m) => ({
+        ...molecule, atoms: molecule.atoms.map((atom, i) => ({ ...atom, atom_map: from[m].atoms[i].atom_map })),
+      }));
+      const reactants = numbered(step.reactants, mapped.reactants);
+      const products = numbered(step.products, mapped.products);
+      updateStep(step.id, { reactants, products });
+      const bare = [...reactants, ...products].reduce((sum, molecule) => sum + molecule.atoms.filter((atom) => !atom.atom_map).length, 0);
+      setStatus(isJapanese
+        ? `原子を対応付けました（相手のない原子: ${bare}）。結合の変化を確認してください。`
+        : `Atoms mapped (${bare} without a partner). Check the bond changes.`);
+    } catch (error) {
+      setStatus(`${isJapanese ? '原子の対応付けに失敗しました' : 'Atom mapping failed'}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
   const handleAddAgent = async (stepId: string) => {
     const smiles = agentDrafts[stepId]?.trim();
     if (!smiles) return;
@@ -138,6 +160,6 @@ export function useReactionStepEditing({ scheme, isJapanese, setStatus, agentDra
 
   return {
     handleAddStep, handleRemoveStep, handleMoveStep, handleUpdateConditions, handleArrowTypeChange,
-    commitCoefficients, suggestCoefficients, handleAddAgent, commitComponentIds,
+    commitCoefficients, suggestCoefficients, mapAtoms, handleAddAgent, commitComponentIds,
   };
 }

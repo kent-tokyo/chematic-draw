@@ -81,7 +81,7 @@ export function ReactionPanel() {
 
   const {
     handleAddStep, handleRemoveStep, handleMoveStep, handleUpdateConditions, handleArrowTypeChange,
-    commitCoefficients, suggestCoefficients, handleAddAgent, commitComponentIds,
+    commitCoefficients, suggestCoefficients, mapAtoms, handleAddAgent, commitComponentIds,
   } = useReactionStepEditing({ scheme, isJapanese, setStatus, agentDrafts, setAgentDrafts, setCoefficientDrafts, setComponentIdDrafts });
   const {
     smirlksInput, setSmirlksInput, multiReactantSmiles, setMultiReactantSmiles,
@@ -219,6 +219,7 @@ export function ReactionPanel() {
         onMoveStep={handleMoveStep}
         onArrowTypeChange={handleArrowTypeChange}
         onSuggestCoefficients={suggestCoefficients}
+        onMapAtoms={mapAtoms}
         onCommitCoefficients={commitCoefficients}
         onAddAgent={handleAddAgent}
         onCommitComponentIds={commitComponentIds}
