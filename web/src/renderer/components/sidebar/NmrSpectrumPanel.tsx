@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { assertFileSize } from '../../../lib/fileSize';
+import { MeasuredSpectrumSection } from './MeasuredSpectrumSection';
 import { useUIStore } from '../../store/uiStore';
 import { MAX_NMR_JSON_LENGTH, serializeNmrSpectrum, validateNmrSpectrum, type NmrSpectrum } from '../../../../../packages/chematic-contract/src/index';
 import { parseBrukerPeakList } from '../../lib/nmrBrukerPeakList';
@@ -157,6 +158,7 @@ export function NmrSpectrumPanel() {
           </div>
         </section>
       )}
+      <MeasuredSpectrumSection />
     </div>
   );
 }

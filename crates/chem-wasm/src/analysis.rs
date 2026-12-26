@@ -246,3 +246,63 @@ pub fn identify_functional_groups_wasm(mol_json: &JsValue) -> Result<JsValue, Js
 
     to_js(&names)
 }
+
+#[derive(serde::Serialize)]
+struct PkaSiteDto {
+    atom_id: u32,
+    pka: f64,
+    acid: bool,
+    group: &'static str,
+}
+
+/// Rule-based pKa of each ionizable group: a table value per functional group,
+/// so substituent effects are mostly not seen.
+#[wasm_bindgen]
+pub fn predict_pka(mol_json: &JsValue) -> Result<JsValue, JsValue> {
+    use chematic::chem::pka;
+
+    let mol: MoleculeDto = from_js(mol_json)?;
+    let chem_mol = crate::molecule_conversion::dto_to_perceived(&mol)?;
+    let sites: Vec<PkaSiteDto> = pka::predict_pka(&chem_mol)
+        .into_iter()
+        .filter_map(|site| {
+            let index = site.atom_idx.0 as usize;
+            let mut found = PkaSiteDto {
+                atom_id: mol.atoms[index].id,
+                pka: site.pka,
+                acid: site.site_type == pka::PkaSiteType::Acid,
+                group: site.group_name,
+            };
+            // The engine takes a nitro or sulfonamide nitrogen for an amine
+            // (kent-tokyo/chematic#2553).
+            if !found.acid && mol.atoms[index].element == "N" {
+                match nitrogen_neighbour(&mol, index) {
+                    Some("N=O") => return None,
+                    Some("S=O") => {
+                        found = PkaSiteDto { pka: 10.1, acid: true, group: "sulfonamide", ..found };
+                    }
+                    _ => {}
+                }
+            }
+            Some(found)
+        })
+        .collect();
+    to_js(&sites)
+}
+
+/// Whether the nitrogen is part of a nitro group, or sits on a sulfonyl.
+fn nitrogen_neighbour(mol: &MoleculeDto, index: usize) -> Option<&'static str> {
+    let nitrogen = mol.atoms[index].id;
+    let element = |id: u32| mol.atoms.iter().find(|a| a.id == id).map_or("", |a| a.element.as_str());
+    let neighbours = |id: u32| {
+        mol.bonds.iter().filter_map(move |bond| {
+            (bond.from == id).then_some(bond.to).or_else(|| (bond.to == id).then_some(bond.from))
+        })
+    };
+    if neighbours(nitrogen).any(|n| element(n) == "O") && mol.atoms[index].charge > 0 {
+        return Some("N=O");
+    }
+    neighbours(nitrogen)
+        .any(|s| element(s) == "S" && neighbours(s).filter(|&o| element(o) == "O").count() >= 2)
+        .then_some("S=O")
+}
