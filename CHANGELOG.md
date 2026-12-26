@@ -3,6 +3,15 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 3.6.0 — 2026-12-26
+
+### Added
+
+- pKa estimates for each ionizable group, in the Properties panel. They are a table value per functional group: over 30 compounds with textbook values the mean error is 0.80 units, and 22 are within 1 unit. Substituent effects are mostly not seen.
+- Measured spectra from JCAMP-DX files (IR, UV/Vis, mass and processed 1D NMR), shown in the NMR panel. Raw NMR (NTUPLES) data is not read.
+- "Find conformers" in the 3D view: distinct low-energy shapes with their MMFF94 energies, for molecules of up to 80 atoms.
+- HELM with rings and branches: peptides with head-to-tail and side-chain amide bonds and disulfides are read and written. Nucleic acids are still a single chain.
+
 ## 3.5.0 — 2026-12-26
 
 ### Added

@@ -59,6 +59,106 @@ pub fn generate_3d_coords(mol_json: &JsValue) -> Result<JsValue, JsValue> {
     to_js(&positioned(&chem_mol, &coords3d))
 }
 
+/// Attempts made for one set of conformers.
+const CONFORMER_TRIES: usize = 30;
+/// Larger molecules take too long to sample in the browser.
+const MAX_CONFORMER_ATOMS: usize = 80;
+
+#[derive(serde::Serialize)]
+struct ConformerDto {
+    /// MMFF94 energy above the lowest one found, in kcal/mol.
+    energy: f64,
+    atoms: Vec<Atom3dDto>,
+}
+
+/// Distinct low-energy shapes, lowest first.
+fn conformers_of(mol: &chematic::core::Molecule) -> Result<Vec<(f64, chematic::threed::Coords3D)>, String> {
+    use chematic::core::AtomIdx;
+    use chematic::threed;
+
+    if mol.atom_count() == 0 || mol.atom_count() > MAX_CONFORMER_ATOMS {
+        return Err(format!("conformers are sampled for 1 to {MAX_CONFORMER_ATOMS} atoms"));
+    }
+    let start = embed(mol);
+    let (explicit, placed) = threed::add_hydrogens_with_coords(mol, &start).map_err(|e| e.to_string())?;
+    let config = threed::ConformerConfig {
+        count: CONFORMER_TRIES,
+        rmsd_threshold: 0.3,
+        force_field: threed::ConformerForceField::Dreiding,
+        noise_sigma_deg: 90.0,
+    };
+    let sampled = threed::generate_conformer_ensemble_with_config(explicit.clone(), &config)
+        .map_err(|e| e.to_string())?;
+
+    let centers = chiral_centers(&explicit, &placed);
+    let candidates = std::iter::once(&placed)
+        .chain((0..sampled.conformer_count()).filter_map(|i| sampled.get_conformer(i)));
+    let mut found: Vec<(f64, threed::Coords3D)> = candidates
+        .filter_map(|coords| {
+            let report = threed::checked_status::minimize_mmff94_report(&explicit, coords, 1000);
+            // A shape that turned a centre inside out is another compound.
+            let same = centers.iter().all(|&(center, sign)| volume(&explicit, &report.coords, center).signum() == sign);
+            report.energy.filter(|_| same).map(|energy| (energy, report.coords))
+        })
+        .collect();
+    if found.is_empty() {
+        return Err("MMFF94 has no parameters for this structure".to_string());
+    }
+    found.sort_by(|a, b| a.0.total_cmp(&b.0));
+
+    let heavy = |coords: &threed::Coords3D| {
+        let mut out = start.clone();
+        for i in 0..mol.atom_count() {
+            out.set(AtomIdx(i as u32), coords.get(AtomIdx(i as u32)));
+        }
+        out
+    };
+    let lowest = found[0].0;
+    let mut kept = threed::ConformerEnsemble::new(mol.clone());
+    let mut distinct = Vec::new();
+    for (energy, coords) in found {
+        let shape = heavy(&coords);
+        if kept.is_duplicate(&shape, 0.3) {
+            continue;
+        }
+        kept.add_conformer(shape.clone()).map_err(|e| e.to_string())?;
+        distinct.push((energy - lowest, shape));
+    }
+    Ok(distinct)
+}
+
+/// Atoms with four neighbours, and which way round the first three of them go.
+fn chiral_centers(mol: &chematic::core::Molecule, coords: &chematic::threed::Coords3D) -> Vec<(chematic::core::AtomIdx, f64)> {
+    mol.atoms()
+        .filter(|(_, atom)| atom.chirality != chematic::core::Chirality::None)
+        .map(|(idx, _)| (idx, volume(mol, coords, idx).signum()))
+        .collect()
+}
+
+fn volume(mol: &chematic::core::Molecule, coords: &chematic::threed::Coords3D, center: chematic::core::AtomIdx) -> f64 {
+    let origin = coords.get(center);
+    let mut arms = mol.neighbors(center).map(|(atom, _)| {
+        let p = coords.get(atom);
+        [p.x - origin.x, p.y - origin.y, p.z - origin.z]
+    });
+    let (Some(a), Some(b), Some(c)) = (arms.next(), arms.next(), arms.next()) else {
+        return 0.0;
+    };
+    a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])
+}
+
+/// Low-energy conformers of the molecule, lowest first.
+#[wasm_bindgen]
+pub fn generate_conformers(mol_json: &JsValue) -> Result<JsValue, JsValue> {
+    let chem_mol = dto_to_chem(&from_js::<MoleculeDto>(mol_json)?)?;
+    let found = conformers_of(&chem_mol).map_err(|e| JsValue::from_str(&e))?;
+    let out: Vec<ConformerDto> = found
+        .iter()
+        .map(|(energy, coords)| ConformerDto { energy: *energy, atoms: positioned(&chem_mol, coords).atoms })
+        .collect();
+    to_js(&out)
+}
+
 /// MMFF94 with the hydrogens in place; `None` where it has no parameters.
 fn mmff94(
     mol: &chematic::core::Molecule,
@@ -173,5 +273,33 @@ mod tests {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod conformer_tests {
+    use super::*;
+
+    fn count(smiles: &str) -> usize {
+        let found = conformers_of(&chematic::smiles::parse(smiles).unwrap()).unwrap();
+        assert!(found[0].0 == 0.0 && found.windows(2).all(|pair| pair[0].0 <= pair[1].0));
+        found.len()
+    }
+
+    #[test]
+    fn finds_more_shapes_for_a_flexible_chain_than_for_a_ring() {
+        assert_eq!(count("c1ccccc1"), 1);
+        assert!(count("CCCCCC") > 2);
+    }
+
+    #[test]
+    fn keeps_the_configuration() {
+        let mol = chematic::smiles::parse("C[C@H](N)C(=O)O").unwrap();
+        let signs: Vec<f64> = conformers_of(&mol)
+            .unwrap()
+            .iter()
+            .map(|(_, coords)| volume(&mol, coords, chematic::core::AtomIdx(1)).signum())
+            .collect();
+        assert!(signs.windows(2).all(|pair| pair[0] == pair[1]), "{signs:?}");
     }
 }

@@ -5,6 +5,7 @@ import { readStructure3d, structureFrom3d } from '../../wasm/wasmBridge';
 import { formatCoordsAsXyz } from '../../lib/xyzExport';
 import { downloadFile } from '../../lib/download';
 import { useCoords3d } from '../../hooks/useCoords3d';
+import { useConformers } from '../../hooks/useConformers';
 import { covalentRadius, drawStructure, Viewer3dState } from '../../lib/viewer3dDraw';
 import { atomAt, cellEdges, connectedTo, inferBonds, measure, type Structure3d } from '../../lib/view3d';
 
@@ -36,8 +37,10 @@ export function Viewer3DPanel() {
   const drawnRef = useRef<{ id: number; x: number; y: number; radius: number }[]>([]);
   const pressRef = useRef({ x: 0, y: 0 });
 
+  const conformers = useConformers(molecule);
   const { displayCoords3d, generationError, setGenerationError, isGenerating, isUnoptimized, handleGenerate3d, handleStop } =
-    useCoords3d(molecule, () => setOpened(null));
+    useCoords3d(molecule, () => { setOpened(null); conformers.clear(); });
+  const conformer = conformers.list[conformers.index];
 
   const bgColor = theme === 'dark' ? '#1a1f2a' : '#ffffff';
   const labelColor = theme === 'dark' ? '#a0a8b8' : '#555555';
@@ -46,8 +49,8 @@ export function Viewer3DPanel() {
 
   // Atom i of a generated shape is atom i of the drawing; a file's atoms stand alone.
   const shown = useMemo(() => opened?.atoms
-    ?? displayCoords3d?.atoms.map((atom) => ({ ...atom, radius: covalentRadius(atom.element) })) ?? null,
-  [opened?.atoms, displayCoords3d]);
+    ?? (conformer?.atoms ?? displayCoords3d?.atoms)?.map((atom) => ({ ...atom, radius: covalentRadius(atom.element) })) ?? null,
+  [opened?.atoms, conformer, displayCoords3d]);
   const bonds = useMemo(() => (shown ? inferBonds(shown) : []), [shown]);
   const idOf = (index: number): number | undefined => (opened ? index : molecule.atoms[index]?.id);
   const atomPoints = new Map((shown ?? []).map((atom, index) => [idOf(index), atom]));
@@ -252,6 +255,18 @@ export function Viewer3DPanel() {
           {isJapanese ? 'XYZを出力' : 'Export XYZ'}
         </button>
       </div>
+
+      <button type="button" data-testid="viewer-3d-conformers" disabled={conformers.busy || molecule.atoms.length === 0} onClick={() => { setOpened(null); void conformers.search(); }}>
+        {conformers.busy ? (isJapanese ? '配座を探しています…' : 'Searching conformers…') : (isJapanese ? '配座を探す' : 'Find conformers')}
+      </button>
+      {conformer && !opened && (
+        <div data-testid="viewer-3d-conformer" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px' }}>
+          <button type="button" aria-label={isJapanese ? '前の配座' : 'Previous conformer'} disabled={conformers.index === 0} onClick={() => conformers.select(conformers.index - 1)}>‹</button>
+          <span role="status" style={{ flex: 1, textAlign: 'center' }}>{`${conformers.index + 1} / ${conformers.list.length}: +${conformer.energy.toFixed(1)} kcal/mol`}</span>
+          <button type="button" aria-label={isJapanese ? '次の配座' : 'Next conformer'} disabled={conformers.index >= conformers.list.length - 1} onClick={() => conformers.select(conformers.index + 1)}>›</button>
+        </div>
+      )}
+      {conformers.error && <div role="alert" style={{ fontSize: '10px', color: '#f26d6d' }}>{conformers.error}</div>}
 
       <label style={{ fontSize: '11px' }}>
         {isJapanese ? '3D構造ファイルを開く（PDB・mmCIF・CIF・XYZ）' : 'Open a 3D structure (PDB, mmCIF, CIF, XYZ)'}

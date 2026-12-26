@@ -978,3 +978,14 @@ test('a compound table is filtered, sorted and a row is placed on the page', asy
   await page.getByTestId('browser-compound-table').click();
   await expect(rows).toHaveCount(2);
 });
+
+test('conformers are searched, and a JCAMP spectrum is opened', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByTestId('sidebar-tab-3d').click();
+  await page.getByTestId('viewer-3d-conformers').click();
+  await expect(page.getByTestId('viewer-3d-conformer')).toContainText('1 / 1');
+  await page.getByTestId('sidebar-tab-nmr').click();
+  await page.getByTestId('jcamp-input').setInputFiles({ name: 'a.jdx', mimeType: 'text/plain', buffer: Buffer.from('##TITLE= sample\n##XUNITS= 1/CM\n##FIRSTX= 400\n##LASTX= 409\n##NPOINTS= 10\n##XYDATA= (X++(Y..Y))\n400AJT%TjW\n##END=\n') });
+  await expect(page.getByTestId('jcamp-spectrum')).toContainText('10 points');
+});
