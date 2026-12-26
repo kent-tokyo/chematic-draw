@@ -850,3 +850,26 @@ test('a crystal structure file opens in the 3D view', async ({ page }) => {
   await page.getByTestId('viewer-3d-file').setInputFiles({ name: 'salt.cif', mimeType: 'chemical/x-cif', buffer: Buffer.from(cif) });
   await expect(page.getByTestId('viewer-3d-opened')).toContainText('CIF, 2');
 });
+
+test('an opened 3D file is drawn in 2D', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByTestId('sidebar-tab-3d').click();
+  // Acetic acid, with its hydrogens.
+  const xyz = `8
+acetic acid
+C -1.3940 -0.0060 0.0000
+C 0.1110 0.0490 0.0000
+O 0.7710 1.0650 0.0000
+O 0.7020 -1.1620 0.0000
+H -1.7370 -1.0390 0.0000
+H -1.7790 0.5080 0.8830
+H -1.7790 0.5080 -0.8830
+H 1.6620 -1.0400 0.0000
+`;
+  await page.getByTestId('viewer-3d-file').setInputFiles({ name: 'acid.xyz', mimeType: 'text/plain', buffer: Buffer.from(xyz) });
+  await page.getByTestId('viewer-3d-draw-2d').click();
+  await expect(page.getByText('Drawn from the 3D structure', { exact: false })).toBeVisible();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('4a • 3b');
+  await page.screenshot({ path: '/tmp/draw2d.png' });
+});

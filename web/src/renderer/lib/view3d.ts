@@ -90,3 +90,15 @@ export function cellEdges(cell: ReadonlyArray<readonly [number, number, number]>
   return [0, 1, 2, 3, 4, 5, 6, 7].flatMap((bits) => [1, 2, 4].filter((edge) => !(bits & edge))
     .map((edge): [Point3, Point3] => [corner(bits), corner(bits | edge)]));
 }
+
+/** The atoms joined to `start` by bonds, `start` included, in file order. */
+export function connectedTo(start: number, bonds: [number, number][]): number[] {
+  const reached = new Set([start]);
+  const near = new Map<number, number[]>();
+  for (const [a, b] of bonds) {
+    near.set(a, [...(near.get(a) ?? []), b]);
+    near.set(b, [...(near.get(b) ?? []), a]);
+  }
+  for (const at of reached) for (const next of near.get(at) ?? []) reached.add(next);
+  return [...reached].sort((a, b) => a - b);
+}

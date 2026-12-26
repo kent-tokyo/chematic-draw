@@ -1,12 +1,12 @@
 import React, { useRef, useEffect, useMemo, useState } from 'react';
 import { useUIStore } from '../../store/uiStore';
 import { useMoleculeStore } from '../../store/moleculeStore';
-import { readStructure3d } from '../../wasm/wasmBridge';
+import { readStructure3d, structureFrom3d } from '../../wasm/wasmBridge';
 import { formatCoordsAsXyz } from '../../lib/xyzExport';
 import { downloadFile } from '../../lib/download';
 import { useCoords3d } from '../../hooks/useCoords3d';
 import { covalentRadius, drawStructure, Viewer3dState } from '../../lib/viewer3dDraw';
-import { atomAt, cellEdges, inferBonds, measure, type Structure3d } from '../../lib/view3d';
+import { atomAt, cellEdges, connectedTo, inferBonds, measure, type Structure3d } from '../../lib/view3d';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
@@ -27,7 +27,12 @@ export function Viewer3DPanel() {
   // rotation state below remains the only render-driving update.
   const lastMouseRef = useRef({ x: 0, y: 0 });
   // A structure from a file is shown beside the drawing, not turned into one.
-  const [opened, setOpened] = useState<(Structure3d & { name: string; picked: number[] }) | null>(null);
+  const [opened, setOpened] = useState<(Structure3d & {
+    name: string;
+    picked: number[];
+    /** Drawing atom id to file atom, once a drawing was made from the file. */
+    drawn?: Map<number, number>;
+  }) | null>(null);
   const drawnRef = useRef<{ id: number; x: number; y: number; radius: number }[]>([]);
   const pressRef = useRef({ x: 0, y: 0 });
 
@@ -46,7 +51,16 @@ export function Viewer3DPanel() {
   const bonds = useMemo(() => (shown ? inferBonds(shown) : []), [shown]);
   const idOf = (index: number): number | undefined => (opened ? index : molecule.atoms[index]?.id);
   const atomPoints = new Map((shown ?? []).map((atom, index) => [idOf(index), atom]));
-  const selectedIds = opened ? opened.picked : molecule.atoms.filter((atom) => atom.selected).map((atom) => atom.id);
+  // Once a drawing was made from the file, its selection is the file's too.
+  const inDrawing = new Set(opened?.drawn?.values());
+  const picked = !opened ? [] : [
+    ...opened.picked.filter((index) => !inDrawing.has(index)),
+    ...molecule.atoms.flatMap((atom) => {
+      const index = opened.drawn?.get(atom.id);
+      return atom.selected && index !== undefined && opened.atoms[index].element === atom.element ? [index] : [];
+    }),
+  ];
+  const selectedIds = opened ? picked : molecule.atoms.filter((atom) => atom.selected).map((atom) => atom.id);
   const measured = measure(selectedIds, opened ? bonds.map(([from, to], id) => ({ id, from, to, order: 1, stereo: 0 })) : molecule.bonds, atomPoints);
 
   const handleOpenFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -59,6 +73,27 @@ export function Viewer3DPanel() {
       const structure = readStructure3d(await file.text());
       setOpened({ ...structure, name: file.name, picked: [] });
       setGenerationError(null);
+    } catch (err) {
+      setGenerationError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  // Draws the whole file, or the connected part that holds the picked atom.
+  const handleDraw2d = () => {
+    if (!opened) return;
+    try {
+      const indices = picked.length > 0
+        ? connectedTo(picked[0], bonds)
+        : opened.atoms.map((_, index) => index);
+      const { molecule: drawing, sources } = structureFrom3d(indices.map((index) => opened.atoms[index]));
+      const { pushUndo, setMolecule } = useMoleculeStore.getState();
+      pushUndo();
+      setOpened({ ...opened, picked: [], drawn: new Map(drawing.atoms.map((atom, i) => [atom.id, indices[sources[i]]])) });
+      setMolecule(drawing);
+      setGenerationError(null);
+      useUIStore.getState().setStatus(opened.atoms.some((atom) => atom.element === 'H')
+        ? (isJapanese ? '3D構造から図を作りました（電荷は確認してください）' : 'Drawn from the 3D structure (check the charges)')
+        : (isJapanese ? '水素のないファイルです。結合の次数は距離からの推定なので確認してください' : 'The file has no hydrogens: bond orders are guessed from distances, so check them'));
     } catch (err) {
       setGenerationError(err instanceof Error ? err.message : String(err));
     }
@@ -97,8 +132,14 @@ export function Viewer3DPanel() {
       (e.clientY - box.top) * (e.currentTarget.height / box.height));
     const add = e.shiftKey || e.ctrlKey || e.metaKey;
     if (opened) {
-      const picked = id === null ? [] : !add ? [id] : opened.picked.includes(id) ? opened.picked.filter((other) => other !== id) : [...opened.picked, id];
-      setOpened({ ...opened, picked });
+      const next = id === null ? [] : !add ? [id] : picked.includes(id) ? picked.filter((other) => other !== id) : [...picked, id];
+      setOpened({ ...opened, picked: next });
+      if (opened.drawn) {
+        const store = useMoleculeStore.getState();
+        const atomId = [...opened.drawn].find(([, index]) => index === id)?.[0];
+        if (id === null) store.deselectAll();
+        else if (atomId !== undefined) store.selectAtom(atomId, add);
+      }
       return;
     }
     const store = useMoleculeStore.getState();
@@ -125,7 +166,7 @@ export function Viewer3DPanel() {
       atoms: shown.map((atom, index) => ({
         ...atom,
         id: idOf(index),
-        selected: opened ? opened.picked.includes(index) : molecule.atoms[index]?.selected === true,
+        selected: opened ? picked.includes(index) : molecule.atoms[index]?.selected === true,
       })),
       bonds,
       bondSelected: (a, b) => !opened && molecule.bonds.some((bond) => bond.selected && ((bond.from === a && bond.to === b) || (bond.from === b && bond.to === a))),
@@ -223,6 +264,12 @@ export function Viewer3DPanel() {
           <span data-testid="viewer-3d-opened">{`${opened.name}: ${opened.format}, ${opened.atoms.length} ${isJapanese ? '原子' : 'atoms'}${opened.cell ? (isJapanese ? '（単位格子）' : ' (unit cell)') : ''}`}</span>
           <button type="button" onClick={() => setOpened(null)}>{isJapanese ? '閉じる' : 'Close'}</button>
         </div>
+      )}
+
+      {opened && (
+        <button type="button" data-testid="viewer-3d-draw-2d" onClick={handleDraw2d}>
+          {isJapanese ? '2Dの図にする' : 'Draw in 2D'}
+        </button>
       )}
 
       {measured && (

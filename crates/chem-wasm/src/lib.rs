@@ -12,6 +12,7 @@ mod dto;
 mod figure;
 mod fingerprint;
 mod formats;
+mod from_3d;
 mod js;
 mod mass;
 mod molecule_conversion;
