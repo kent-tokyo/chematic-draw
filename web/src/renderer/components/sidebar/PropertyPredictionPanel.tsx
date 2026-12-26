@@ -6,6 +6,7 @@ import { formatPredictedProperties, PropertyPrediction } from '../../lib/advance
 import { moleculeStructureKey } from '../../lib/moleculeKey';
 import { runAnalysisInWorker } from '../../lib/analysisWorkerClient';
 import { MassReportSection } from './MassReportSection';
+import { PkaSection } from './PkaSection';
 import { panelColors } from '../../lib/theme';
 
 type PredictionState = { sourceKey: string } & (
@@ -102,6 +103,8 @@ export function PropertyPredictionPanel() {
       )}
 
       {molecularProps && <MassReportSection />}
+
+      {molecularProps && <PkaSection />}
 
       {/* Predicted Properties */}
       {predictions.length > 0 && (
