@@ -1,6 +1,6 @@
 [package]
 name = "dict-wasm"
-version = "2.35.0"
+version = "2.35.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "One offline compound-name table, built once per language set so that only the needed one is downloaded"
