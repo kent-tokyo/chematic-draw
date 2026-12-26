@@ -3,6 +3,13 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 2.35.0 — 2026-12-26
+
+### Added
+
+- Command line: `validate`, `name`, `resolve`, `compare`, `search` (SMARTS) and `roundtrip`.
+- MCP server: seven more tools (2 to 9): `convert_sdf`, `validate_structure`, `name_structure`, `resolve_name`, `compare_structures`, `search_substructure` and `check_roundtrip`. Names are looked up offline.
+
 ## 2.34.0 — 2026-12-26
 
 ### Added

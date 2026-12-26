@@ -1,8 +1,18 @@
 /** @jest-environment node */
 import { convert, splitRecords } from '../cli/convert';
 import { handleLine } from '../cli/mcp';
+import { search } from '../cli/tools';
 
 jest.mock('../wasm/pkg', () => jest.requireActual('../renderer/wasm/pkg-node/chem_wasm'));
+// jest.config maps the three name modules to one stand-in, so one mock serves all.
+jest.mock('../wasm/names/names_wasm', () => {
+  const rules = jest.requireActual('../renderer/wasm/names-node/names_wasm');
+  const tables = ['names-en-node/names_en', 'names-cjk-node/names_cjk'].map((path) => jest.requireActual(`../renderer/wasm/${path}`));
+  return {
+    ...rules,
+    lookup_name: (name: string) => tables.map((table) => table.lookup_name(name)).find((found) => found !== '[]') ?? '[]',
+  };
+});
 
 const call = (method: string, params?: object) => JSON.parse(handleLine(JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), '1.0.0')!);
 
@@ -35,7 +45,7 @@ describe('command line conversion', () => {
   it('serves the converter over MCP', () => {
     expect(call('initialize', { protocolVersion: '2025-06-18' }).result.serverInfo.name).toBe('chematic-draw');
     expect(call('ping').result).toEqual({});
-    expect(call('tools/list').result.tools).toHaveLength(2);
+    expect(call('tools/list').result.tools).toHaveLength(9);
     expect(call('tools/call', { name: 'convert_structure', arguments: { input: 'OCC', format: 'smi' } }).result.content[0].text).toContain('C(C)O');
     expect(call('tools/call', { name: 'describe_structure', arguments: { input: 'OCC' } }).result.content[0].text).toContain('C2H6O');
     for (const params of [{ name: 'convert_structure', arguments: { input: 'C', format: 'pdf' } }, { name: 'nope', arguments: { input: 'C' } }, { name: 'describe_structure', arguments: {} }, { name: 'describe_structure', arguments: { input: 'C(' } }]) {
@@ -44,5 +54,27 @@ describe('command line conversion', () => {
     expect(call('resources/list').error.code).toBe(-32601);
     expect(handleLine('{"jsonrpc":"2.0","method":"notifications/initialized"}', '1')).toBeNull();
     expect(JSON.parse(handleLine('nonsense', '1')!).error.code).toBe(-32700);
+  });
+
+  it('answers questions about structures over MCP', () => {
+    const answer = (name: string, args: object) => call('tools/call', { name, arguments: args }).result.content[0].text as string;
+    const list = 'CCO ethanol\nc1ccccc1O phenol\n';
+    const sdf = answer('convert_structure', { input: 'CCO', format: 'sdf' });
+    expect(answer('convert_sdf', { input: sdf, format: 'smi' })).toContain('C(C)O');
+    expect(call('tools/call', { name: 'convert_sdf', arguments: { input: sdf, format: 'svg' } }).result.isError).toBe(true);
+    expect(JSON.parse(answer('validate_structure', { input: 'CCO' }))[0]).toMatchObject({ valid: true });
+    expect(JSON.parse(answer('validate_structure', { input: 'C(' }))[0]).toMatchObject({ valid: false });
+    expect(answer('name_structure', { input: 'CCO' })).toContain('ethanol');
+    expect(answer('resolve_name', { name: 'aspirin' })).toContain('C');
+    expect(answer('resolve_name', { name: 'アスピリン' })).toContain('C');
+    expect(answer('resolve_name', { name: 'qwzx' })).toBe('Nothing found');
+    expect(JSON.parse(answer('compare_structures', { first: 'OCC', second: 'CCO' }))).toMatchObject({ same_inchi: true, tanimoto: 1 });
+    expect(JSON.parse(answer('compare_structures', { first: 'CCN', second: 'CCO' })).same_inchi).toBe(false);
+    expect(JSON.parse(answer('search_substructure', { input: sdf, smarts: '[OH]' })).matches).toHaveLength(1);
+    expect(search(list, 'c1ccccc1', 'a.smi').output).toContain('phenol');
+    expect(search(list, '[N]', 'a.smi').ok).toBe(false);
+    expect(call('tools/call', { name: 'search_substructure', arguments: { input: 'CCO', smarts: '[' } }).result.isError).toBe(true);
+    expect(JSON.parse(answer('check_roundtrip', { input: 'N[C@@H](C)C(=O)O' })).failures).toEqual([]);
+    expect(call('tools/call', { name: 'compare_structures', arguments: { first: 'C' } }).result.isError).toBe(true);
   });
 });
