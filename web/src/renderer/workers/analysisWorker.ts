@@ -1,5 +1,5 @@
 import { addMolSru, withMolSru } from '../lib/sru';
-import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_helm, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, assign_cip, to_svg, generate_3d_coords, minimize_3d_uff, standardize_molecule, mass_analysis, nmr_estimate, convert_sdf, map_reaction, smarts_search, predict_pka } from '../../../../web/src/wasm/pkg/chem_wasm';
+import initWasm, { find_mcs, get_extended_properties, get_fingerprint, get_properties, inchi_to_inchikey, mol_to_inchi, parse_any, tanimoto_similarity, to_canonical_smiles, to_helm, to_cml, to_mol_v2000, to_mol_v3000, to_sdf, assign_cip, to_svg, generate_3d_coords, minimize_3d_uff, standardize_molecule, mass_analysis, nmr_estimate, convert_sdf, map_reaction, smarts_search, predict_pka, generate_conformers } from '../../../../web/src/wasm/pkg/chem_wasm';
 import initNames, { smiles_to_name } from '../../wasm/names/names_wasm';
 import { MoleculeDto } from '../store/types';
 import { parseCdxmlDrawing, withCdxmlSru } from '../lib/cdxmlDrawing';
@@ -9,7 +9,7 @@ import { createSdfBatch, type SdfTarget } from '../lib/sdfBatch';
 import { describeCompounds, matchCompounds, renderCompounds, type CompoundEngine, type CompoundInput } from '../lib/compoundAnalysis';
 import { parseSessionBundle, serializeSessionBundle } from '../lib/sessionBundle';
 
-export type AnalysisOperation = 'properties' | 'extended-properties' | 'mass' | 'nmr-estimate' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'helm' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg' | 'cip' | 'coords-3d' | 'minimize-3d' | 'standardize' | 'convert-sdf' | 'map-reaction' | 'compound-facts' | 'compound-match' | 'compound-svg' | 'compound-molfile' | 'pka';
+export type AnalysisOperation = 'properties' | 'extended-properties' | 'mass' | 'nmr-estimate' | 'fingerprint' | 'similarity' | 'iupac' | 'identifiers' | 'mcs' | 'parse' | 'parse-session' | 'serialize-session' | 'canonical-smiles' | 'helm' | 'mol-v2000' | 'mol-v3000' | 'sdf' | 'cml' | 'svg' | 'cip' | 'coords-3d' | 'minimize-3d' | 'standardize' | 'convert-sdf' | 'map-reaction' | 'compound-facts' | 'compound-match' | 'compound-svg' | 'compound-molfile' | 'pka' | 'conformers';
 export interface SdfFileResult { text: Blob; converted: number; errors: { record: number; message: string }[]; warnings: { record: number; message: string }[]; }
 export interface AnalysisTask { id: string; operation: AnalysisOperation; molecule?: MoleculeDto; comparison?: MoleculeDto; text?: string; coords?: unknown; format?: string; file?: Blob; }
 
@@ -91,6 +91,7 @@ self.onmessage = (event: MessageEvent<AnalysisTask>) => {
           switch (operation) {
             case 'properties': value = get_properties(molecule); break;
             case 'extended-properties': value = get_extended_properties(molecule); break;
+            case 'conformers': value = generate_conformers(molecule); break;
             case 'pka': value = predict_pka(molecule); break;
             case 'mass': value = mass_analysis(molecule); break;
             case 'nmr-estimate': value = nmr_estimate(molecule); break;

@@ -2,6 +2,9 @@
 
 use chematic::mol::{sequence_to_molecule, SequenceFlavor};
 
+use crate::crosslink;
+use crate::molecule_conversion::chem_to_dto;
+
 /// Longer chains lay out as an unreadable drawing.
 const MAX_RESIDUES: usize = 100;
 
@@ -13,12 +16,60 @@ pub(crate) fn is_sequence(text: &str) -> bool {
 }
 
 pub(crate) fn read_sequence(text: &str) -> Result<chematic::core::Molecule, String> {
+    if !text.starts_with('>') && is_joined(text) {
+        return read_joined(text);
+    }
     let (letters, flavor) = if text.starts_with('>') { fasta(text)? } else { helm(text)? };
+    build(&letters, flavor)
+}
+
+fn build(letters: &str, flavor: SequenceFlavor) -> Result<chematic::core::Molecule, String> {
     if letters.chars().count() > MAX_RESIDUES {
         return Err(format!("sequences of up to {MAX_RESIDUES} residues can be drawn"));
     }
-    let built = sequence_to_molecule(&letters, flavor).map_err(|e| e.to_string())?;
+    let built = sequence_to_molecule(letters, flavor).map_err(|e| e.to_string())?;
     Ok(built.molecule().clone())
+}
+
+/// Whether the HELM string has more than one chain or a connection.
+fn is_joined(text: &str) -> bool {
+    let mut sections = text.split('$');
+    let polymers = sections.next().unwrap_or_default();
+    polymers.contains('|') || sections.next().is_some_and(|connections| !connections.trim().is_empty())
+}
+
+/// Several peptide chains and the bonds between their residues.
+fn read_joined(text: &str) -> Result<chematic::core::Molecule, String> {
+    let mut sections = text.trim().split('$');
+    let polymers = sections.next().unwrap_or_default();
+    let connections = sections.next().unwrap_or_default();
+    if sections.any(|rest| !rest.trim().trim_start_matches("V2.0").is_empty()) {
+        return Err("HELM: groups and annotations are not supported".to_string());
+    }
+    let mut names = Vec::new();
+    let mut chains = Vec::new();
+    let mut total = 0;
+    for polymer in polymers.split('|') {
+        let name = polymer.split('{').next().unwrap_or_default();
+        if !name.starts_with("PEPTIDE") || !polymer.ends_with('}') {
+            return Err("HELM: only peptide chains can be connected".to_string());
+        }
+        let (letters, flavor) = helm(polymer)?;
+        total += letters.chars().count();
+        if total > MAX_RESIDUES {
+            return Err(format!("sequences of up to {MAX_RESIDUES} residues can be drawn"));
+        }
+        let dto = chem_to_dto(&build(&letters, flavor)?, None);
+        let residues = crate::helm::residues(&dto)?;
+        names.push(name);
+        chains.push((dto, residues));
+    }
+    let connections = crosslink::parse_connections(connections, &names)?;
+    let joined = crosslink::connect(chains, &connections)?;
+    if !joined.is_connected() {
+        return Err("HELM: the chains are not all connected".to_string());
+    }
+    Ok(joined)
 }
 
 /// One record. It is a peptide unless its header says DNA or RNA.
@@ -114,7 +165,7 @@ mod tests {
 
     #[test]
     fn refuses_what_it_cannot_draw() {
-        for text in ["PEPTIDE1{A.[meA]}$$$$", "PEPTIDE1{A.C}|PEPTIDE2{C}$$$$", "PEPTIDE1{C.C}$PEPTIDE1,PEPTIDE1,1:R3-2:R3$$$", ">a\nAG\n>b\nAG", ">x\nAXB"] {
+        for text in ["PEPTIDE1{A.[meA]}$$$$", "PEPTIDE1{A.C}|PEPTIDE2{C}$$$$", "PEPTIDE1{A.A}$PEPTIDE1,PEPTIDE1,1:R3-2:R3$$$", "PEPTIDE1{C.C.C}$PEPTIDE1,PEPTIDE1,1:R3-2:R3|PEPTIDE1,PEPTIDE1,1:R3-3:R3$$$", ">a\nAG\n>b\nAG", ">x\nAXB"] {
             assert!(read_sequence(text).is_err(), "{text}");
         }
     }

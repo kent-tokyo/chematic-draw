@@ -38,6 +38,16 @@ carbene is not kept. Stereocentres of the 13 stereo test files open as the
 drawn stereoisomer (checked against RDKit's CDXML reader). The test fails on
 any change from the recorded results.
 
+## Measured: versions 3.1.0 to 3.6.0
+
+| What | Result |
+|---|---|
+| ChemDraw text formatting, lines, rectangles, orbitals unchanged by open and save | 16/16, 8/8, 8/8, 5/5 sample files |
+| Actions to draw 10 fixed structures (counted by hand, not timed) | 26, against 58 in 3.0.0 |
+| Compound table with 10,000 records, in Chromium | rows in 0.4 s, all properties in 3.3 s, longest scroll frame 23 ms |
+| pKa against textbook values, 30 compounds | mean error 0.80, 22 within 1 unit |
+| HELM rings and branches read, written and read again | 6/6 test cases give the same InChI |
+
 ## Measured: agreement with RDKit
 
 4,000 drug-like molecules (ChEMBL, ClinTox, BBBP, NCI, Delaney) were opened,
