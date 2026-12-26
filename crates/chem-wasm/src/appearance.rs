@@ -33,7 +33,7 @@ pub(crate) struct Looks {
 }
 
 /// `#rrggbb` only: the value is written into the SVG as it is.
-fn is_color(color: &str) -> bool {
+pub(crate) fn is_color(color: &str) -> bool {
     color.len() == 7 && color.starts_with('#') && color[1..].bytes().all(|b| b.is_ascii_hexdigit())
 }
 

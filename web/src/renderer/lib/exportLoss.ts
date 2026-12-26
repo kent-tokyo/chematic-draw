@@ -25,12 +25,16 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
   const wildcardCount = molecule.atoms.filter((atom) => atom.wildcard === true).length;
   const isotopeCount = molecule.atoms.filter((atom) => atom.isotope !== undefined).length;
   const molFormats: MoleculeExportFormat[] = ['mol-v2000', 'rxn-v2000', 'sdf', 'cml', 'cdxml'];
-  const drawingCount = (molecule.drawing?.texts.length ?? 0) + (molecule.drawing?.arrows.length ?? 0) + (molecule.drawing?.brackets.length ?? 0);
+  const drawingCount = (molecule.drawing?.texts.length ?? 0) + (molecule.drawing?.arrows.length ?? 0) + (molecule.drawing?.brackets.length ?? 0) + (molecule.drawing?.shapes?.length ?? 0);
 
-  // KET holds text and arrows, not brackets.
-  const lostDrawing = format === 'cdxml' ? 0 : format === 'ket' ? molecule.drawing?.brackets.length ?? 0 : drawingCount;
+  // KET holds text and arrows, not brackets or shapes.
+  const lostDrawing = format === 'cdxml' ? 0 : format === 'ket' ? (molecule.drawing?.brackets.length ?? 0) + (molecule.drawing?.shapes?.length ?? 0) : drawingCount;
   if (lostDrawing > 0) {
     losses.push({ code: 'drawing', message: `${lostDrawing} drawing annotation${lostDrawing === 1 ? '' : 's'} can only be preserved in a session bundle.` });
+  }
+
+  if (format !== 'cdxml' && molecule.drawing?.texts.some((item) => item.runs)) {
+    losses.push({ code: 'unsupported-format', message: 'Bold, italic, sizes and colours of page text can only be saved as CDXML or in a session bundle.' });
   }
 
   const bent = format === 'ket' ? molecule.drawing?.arrows.filter((arrow) => arrow.sweep && !arrow.ket).length ?? 0 : 0;

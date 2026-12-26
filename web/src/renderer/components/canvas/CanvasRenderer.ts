@@ -1,4 +1,4 @@
-import { itemPrimitives } from '../../lib/pageObjects';
+import { itemPrimitives, itemsOf } from '../../lib/pageObjects';
 import { bondLengthOf } from '../../lib/drawing';
 import type { AtomNote } from '../../lib/atomNotes';
 import { MoleculeDto, AtomDto, BondDto } from '../../store/types';
@@ -236,11 +236,27 @@ export class CanvasRenderer {
     this.ctx.lineWidth = bondLineWidth(state.zoom);
     this.ctx.textAlign = 'left';
     this.ctx.textBaseline = 'alphabetic';
-    for (const item of [...drawing.texts, ...drawing.arrows, ...drawing.brackets]) {
+    for (const item of itemsOf(drawing)) {
       const color = item.selected ? COLORS[theme].selected : COLORS[theme].bond;
       this.ctx.strokeStyle = color;
       this.ctx.fillStyle = color;
-      const { lines, polygons, texts } = itemPrimitives(item, length);
+      const { lines, polygons, texts, paths } = itemPrimitives(item, length);
+      for (const path of paths) {
+        this.ctx.save();
+        if (!item.selected && path.color) this.ctx.strokeStyle = this.ctx.fillStyle = path.color;
+        if (path.dashed) this.ctx.setLineDash([6 * state.zoom, 4 * state.zoom]);
+        if (path.bold) this.ctx.lineWidth = bondLineWidth(state.zoom) * 3;
+        this.ctx.beginPath();
+        path.points.forEach(([x, y], i) => this.ctx[i ? 'lineTo' : 'moveTo'](...point(x, y)));
+        if (path.closed) this.ctx.closePath();
+        if (path.fill) {
+          this.ctx.globalAlpha = path.fill;
+          this.ctx.fill();
+          this.ctx.globalAlpha = 1;
+        }
+        this.ctx.stroke();
+        this.ctx.restore();
+      }
       this.ctx.beginPath();
       for (const [x1, y1, x2, y2] of lines) {
         this.ctx.moveTo(...point(x1, y1));
@@ -254,8 +270,25 @@ export class CanvasRenderer {
         this.ctx.fill();
       }
       for (const text of texts) {
-        this.ctx.font = `${text.size * state.zoom}px Arial`;
-        this.ctx.fillText(text.text, ...point(text.x, text.y));
+        if (!text.spans) {
+          this.ctx.font = `${text.size * state.zoom}px Arial`;
+          this.ctx.fillText(text.text, ...point(text.x, text.y));
+          continue;
+        }
+        const [left, y] = point(text.x, text.y);
+        let x = left;
+        for (const span of text.spans) {
+          const face = span.face ?? 0;
+          const script = (face & 96) === 32 ? 'sub' : (face & 96) === 64 ? 'sup' : null;
+          const size = (span.size ?? text.size) * state.zoom * (script ? 0.7 : 1);
+          const shift = script === 'sub' ? size * 0.3 : script === 'sup' ? -size * 0.55 : 0;
+          this.ctx.fillStyle = !item.selected && span.color ? span.color : color;
+          this.ctx.font = `${face & 2 ? 'italic ' : ''}${face & 1 ? 'bold ' : ''}${size}px Arial`;
+          this.ctx.fillText(span.text, x, y + shift);
+          const width = this.ctx.measureText(span.text).width;
+          if (face & 4) this.ctx.fillRect(x, y + shift + size * 0.12, width, Math.max(1, size * 0.06));
+          x += width;
+        }
       }
     }
     this.ctx.restore();

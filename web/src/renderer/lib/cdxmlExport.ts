@@ -240,7 +240,7 @@ export function exportCdxml(molecule: MoleculeDto): string {
   const content = [
     fragment,
     ...renderCdxmlSru(molecule, written.nodes, written.bonds, () => reserveId(usedIds)),
-    ...renderCdxmlDrawing(molecule.drawing, () => reserveId(usedIds)),
+    ...renderCdxmlDrawing(molecule.drawing, () => reserveId(usedIds), colorTable(molecule).numberOf),
   ].join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<CDXML>\n${colorTable(molecule).xml}<page id="${pageId}">\n${content}\n</page>\n</CDXML>`;
 }

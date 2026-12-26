@@ -28,7 +28,10 @@ const HELVETICA_WIDTHS = [
   556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
 ];
 
-const FONT_NAMES = { latin: 'F1', symbol: 'F2', cjk: 'F3' } as const;
+const FONT_NAMES = { latin: 'F1', symbol: 'F2', cjk: 'F3', latinB: 'F4', latinI: 'F5', latinBI: 'F6' } as const;
+/** Bold and italic are kept for Latin text; its widths are taken as the upright ones. */
+const STYLED = { latinB: 'Helvetica-Bold', latinI: 'Helvetica-Oblique', latinBI: 'Helvetica-BoldOblique' } as const;
+type FontStyle = '' | 'B' | 'I' | 'BI';
 
 const SUBSCRIPTS: Record<string, string> = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₊': '+', '₋': '-' };
 const SUPERSCRIPTS: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-' };
@@ -94,9 +97,6 @@ function runSize(fontSize: number, shift: Shift): number {
   return shift === 'base' ? fontSize : fontSize * 0.7;
 }
 
-function textWidth(runs: TextRun[], fontSize: number): number {
-  return runs.reduce((sum, run) => sum + runWidth(run) * runSize(fontSize, run.shift) / 1000, 0);
-}
 
 /** A PDF string operand holding only ASCII, so the file stays one byte per char. */
 function pdfString(run: TextRun): string {
@@ -177,7 +177,7 @@ export function svgToPdf(svgText: string): Uint8Array {
   const scale = Math.min(sx, sy);
 
   const ops: string[] = [];
-  const faces = new Set<Face>();
+  const faces = new Set<keyof typeof FONT_NAMES>();
   const alphas = new Map<string, string>();
   const gsFor = (alpha: number) => {
     const key = num(Math.max(0, Math.min(1, alpha)));
@@ -193,7 +193,7 @@ export function svgToPdf(svgText: string): Uint8Array {
     const Y = (y: number) => pageH - (y + oy - vy) * sy;
     const tag = el.tagName.toLowerCase();
     if (paint(el, 'display') === 'none' || paint(el, 'visibility') === 'hidden') return;
-    const opacity = parseFloat(paint(el, 'opacity') ?? '1');
+    const opacity = parseFloat(paint(el, 'opacity') ?? paint(el, 'fill-opacity') ?? '1');
     const fill = parseColor(tag === 'line' || tag === 'polyline' ? 'none' : (paint(el, 'fill') ?? 'black'));
     const stroke = parseColor(paint(el, 'stroke'));
     const strokeWidth = parseFloat(paint(el, 'stroke-width') ?? '1') || 1;
@@ -241,8 +241,22 @@ export function svgToPdf(svgText: string): Uint8Array {
       const content = el.textContent ?? '';
       if (!content.trim() || !fill) return;
       const fontSize = parseFloat(paint(el, 'font-size') ?? '12') || 12;
-      const runs = splitScripts(content);
-      const w = textWidth(runs, fontSize);
+      // A formatted line is made of <tspan>s; otherwise the element is its only part.
+      const parts = Array.from(el.children).filter((child) => child.tagName.toLowerCase() === 'tspan');
+      let lowered = 0;
+      const runs = (parts.length ? parts : [el]).flatMap((part) => {
+        lowered += part === el ? 0 : attr(part, 'dy');
+        const style = `${paint(part, 'font-weight') === 'bold' ? 'B' : ''}${paint(part, 'font-style') === 'italic' ? 'I' : ''}`;
+        return splitScripts(part.textContent ?? '').map((run) => ({
+          ...run,
+          style: style as FontStyle,
+          size: parseFloat(paint(part, 'font-size') ?? '12') || 12,
+          color: parseColor(paint(part, 'fill')) ?? fill,
+          underline: paint(part, 'text-decoration') === 'underline',
+          down: lowered,
+        }));
+      });
+      const w = runs.reduce((sum, run) => sum + runWidth(run) * runSize(run.size, run.shift) / 1000, 0);
       const anchor = paint(el, 'text-anchor');
       const baseline = paint(el, 'dominant-baseline');
       let x = attr(el, 'x');
@@ -256,14 +270,19 @@ export function svgToPdf(svgText: string): Uint8Array {
       if (Number.isFinite(opacity) && opacity < 1) ops.push(`/${gsFor(opacity)} gs`);
       ops.push(rgbOp(fill, 'rg'), 'BT');
       let cursor = x;
+      const lines: string[] = [];
       for (const run of runs) {
-        const size = runSize(fontSize, run.shift);
-        const rise = run.shift === 'sub' ? -0.2 * fontSize : run.shift === 'sup' ? 0.4 * fontSize : 0;
-        faces.add(run.face);
-        ops.push(`/${FONT_NAMES[run.face]} ${num(size * scale)} Tf`, `1 0 0 1 ${num(X(cursor))} ${num(Y(y) + rise * scale)} Tm`, `${pdfString(run)} Tj`);
-        cursor += runWidth(run) * size / 1000;
+        const size = runSize(run.size, run.shift);
+        const rise = (run.shift === 'sub' ? -0.2 * fontSize : run.shift === 'sup' ? 0.4 * fontSize : 0) - run.down;
+        const face = run.face === 'latin' && run.style ? (`latin${run.style}` as const) : run.face;
+        faces.add(face);
+        ops.push(rgbOp(run.color, 'rg'), `/${FONT_NAMES[face]} ${num(size * scale)} Tf`, `1 0 0 1 ${num(X(cursor))} ${num(Y(y) + rise * scale)} Tm`, `${pdfString(run)} Tj`);
+        const width = runWidth(run) * size / 1000;
+        if (run.underline) lines.push(`${rgbOp(run.color, 'rg')} ${num(X(cursor))} ${num(Y(y) + (rise - size * 0.15) * scale)} ${num(width * sx)} ${num(size * 0.06 * sy)} re f`);
+        cursor += width;
       }
-      ops.push('ET', 'Q');
+      ops.push('ET', ...lines);
+      ops.push('Q');
     }
   };
   walk(svg, 0, 0);
@@ -285,6 +304,11 @@ export function svgToPdf(svgText: string): Uint8Array {
       `<< /Type /Font /Subtype /CIDFontType0 /BaseFont /HeiseiKakuGo-W5 /CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 2 >> /DW 1000 /W [231 389 500 631 631 500] /FontDescriptor ${first + 2} 0 R >>`,
       '<< /Type /FontDescriptor /FontName /HeiseiKakuGo-W5 /Flags 4 /FontBBox [-92 -250 1010 922] /ItalicAngle 0 /Ascent 752 /Descent -221 /CapHeight 737 /StemV 114 >>',
     );
+  }
+  for (const name of Object.keys(STYLED) as (keyof typeof STYLED)[]) {
+    if (!faces.has(name)) continue;
+    fonts.push(`/${FONT_NAMES[name]} ${7 + extra.length} 0 R`);
+    extra.push(`<< /Type /Font /Subtype /Type1 /BaseFont /${STYLED[name]} /Encoding /WinAnsiEncoding >>`);
   }
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
