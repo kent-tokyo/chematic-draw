@@ -73,7 +73,7 @@ node dist-cli/chematic-draw.cjs mcp        # Model Context Protocol server (stdi
 ```
 
 `convert` reads SMILES lists (`.smi`), SDF, MOL, CML, CDXML, CDX and InChI and
-writes `smi`, `mol`, `mol3000`, `sdf`, `cml`, `svg` or `tsv`. Records that fail
+writes `smi`, `mol`, `mol3000`, `sdf`, `cml`, `svg`, `tsv` or `helm`. Records that fail
 are reported on stderr and the exit status is 1. For an MCP client, the command
 is `node` with the arguments `/path/to/dist-cli/chematic-draw.cjs mcp`; its
 tools are `convert_structure`, `convert_sdf`, `describe_structure`,

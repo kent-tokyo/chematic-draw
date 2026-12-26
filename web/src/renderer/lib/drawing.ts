@@ -329,6 +329,11 @@ export function pasteInto(molecule: MoleculeDto, pasted: MoleculeDto): MoleculeD
     const next = taken.reduce((max, unit) => Math.max(max, Number(unit.id.slice(4)) || 0), 0);
     result.sru = [...taken, ...pasted.sru.map((unit, index) => ({ ...unit, id: `sru-${next + index + 1}`, atoms: unit.atoms.map((id) => idMap.get(id)!) }))];
   }
+  if (pasted.sgroups?.length) {
+    const taken = molecule.sgroups ?? [];
+    const next = taken.reduce((max, group) => Math.max(max, Number(group.id.slice(3)) || 0), 0);
+    result.sgroups = [...taken, ...pasted.sgroups.map((group, index) => ({ ...group, id: `sg-${next + index + 1}`, atoms: group.atoms.map((id) => idMap.get(id)!) }))];
+  }
   if (pasted.drawing) {
     const moved = pasteDrawing(molecule, pasted.drawing, dx, dy, scale, `p${merged.atoms.length}`);
     result.drawing = moved.drawing;

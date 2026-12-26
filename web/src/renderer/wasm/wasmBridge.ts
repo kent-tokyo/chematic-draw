@@ -112,6 +112,10 @@ export function toCanonicalSmiles(mol: MoleculeDto): string {
   return wasmModule.to_canonical_smiles(mol);
 }
 
+export function toHelm(mol: MoleculeDto): string {
+  return wasmModule.to_helm(mol);
+}
+
 export function toInchi(mol: MoleculeDto): string {
   return wasmModule.mol_to_inchi(mol);
 }
@@ -202,6 +206,9 @@ export function keepDocumentFields(source: MoleculeDto, result: MoleculeDto): Mo
     }),
     ...(sameAtoms && source.sru && {
       sru: source.sru.map((unit) => ({ ...unit, atoms: unit.atoms.flatMap((id) => ids.get(id) ?? []) })),
+    }),
+    ...(sameAtoms && source.sgroups && {
+      sgroups: source.sgroups.map((group) => ({ ...group, atoms: group.atoms.flatMap((id) => ids.get(id) ?? []) })),
     }),
     ...(source.drawing !== undefined && { drawing: source.drawing }),
     ...(source.sdf_fields !== undefined && { sdf_fields: source.sdf_fields }),

@@ -74,11 +74,11 @@ function convertWithSgroups(record: string, to: SdfTarget, engine: SdfEngine) {
   const data = lines.slice(structure.length);
   while (data.length && data[data.length - 1] === '') data.pop();
   const text = [name, ...written.slice(0, end + 1), ...data, ...(data.length ? [''] : []), '$$$$', ''].join('\n');
-  // Only repeating units (SRU) are kept; other S-group kinds are not.
+  // Repeating units, superatoms and data fields are kept; other kinds are not.
   const declared = structure.filter((line) => line.startsWith('M  STY'))
     .reduce((sum, line) => sum + Number(line.slice(6, 9)), 0)
     + structure.filter((line) => /^M {2}V30 \d+ [A-Z]{3}\b/.test(line)).length;
-  return { text, warning: declared > (molecule.sru?.length ?? 0) ? 'Some S-groups are not carried over' : null };
+  return { text, warning: declared > (molecule.sru?.length ?? 0) + (molecule.sgroups?.length ?? 0) ? 'Some S-groups are not carried over' : null };
 }
 
 export function createSdfBatch(to: SdfTarget, engine: SdfEngine) {

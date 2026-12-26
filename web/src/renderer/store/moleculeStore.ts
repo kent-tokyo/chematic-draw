@@ -1,3 +1,4 @@
+import type { Sgroup } from '../../../../packages/chematic-contract/src/index';
 import { filterDrawing, itemPoints, mapSelected, selectDrawing } from '../lib/pageObjects';
 import { insidePolygon } from '../lib/geometry';
 import { create } from 'zustand';
@@ -36,6 +37,8 @@ interface MoleculeStore {
   addDrawingArrow: (item: Omit<DrawingArrow, 'id'>) => void;
   addDrawingBracket: (item: Omit<DrawingBracket, 'id'>) => void;
   addSru: (atoms: number[], label: string) => void;
+  addSgroup: (group: Omit<Sgroup, 'id'>) => void;
+  removeSgroup: (id: string) => void;
   removeSru: (id: string) => void;
   removeDrawingItem: (id: string) => void;
   updateDrawingItem: (id: string, changes: Partial<{ text: string; kind: DrawingArrow['kind']; sweep: number }>) => void;
@@ -173,6 +176,9 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
         ...(state.molecule.sru && { sru: state.molecule.sru
           .map((unit) => ({ ...unit, atoms: unit.atoms.filter((atom) => atom !== id) }))
           .filter((unit) => unit.atoms.length > 0) }),
+        ...(state.molecule.sgroups && { sgroups: state.molecule.sgroups
+          .map((group) => ({ ...group, atoms: group.atoms.filter((atom) => atom !== id) }))
+          .filter((group) => group.atoms.length > 0) }),
       }),
     }));
   },
@@ -223,6 +229,16 @@ export const useMoleculeStore = create<MoleculeStore>((set, get) => ({
 
   removeSru: (id) => set((state) => ({
     molecule: { ...state.molecule, sru: (state.molecule.sru ?? []).filter((unit) => unit.id !== id) },
+  })),
+
+  addSgroup: (group) => set((state) => {
+    const sgroups = state.molecule.sgroups ?? [];
+    const next = sgroups.reduce((max, item) => Math.max(max, Number(item.id.slice(3)) || 0), 0) + 1;
+    return { molecule: { ...state.molecule, sgroups: [...sgroups, { ...group, id: `sg-${next}` }] } };
+  }),
+
+  removeSgroup: (id) => set((state) => ({
+    molecule: { ...state.molecule, sgroups: (state.molecule.sgroups ?? []).filter((group) => group.id !== id) },
   })),
 
   addDrawingText: (item) => set((state) => {

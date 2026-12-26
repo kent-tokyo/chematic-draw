@@ -77,6 +77,12 @@ export function validateMoleculeDocument(molecule: MoleculeDto): string[] {
     && ['ht', 'hh', 'eu'].includes(unit.connect)))) {
     errors.push('Repeating units are invalid');
   }
+  if (molecule.sgroups !== undefined && !(Array.isArray(molecule.sgroups) && molecule.sgroups.every((group) => group
+    && typeof group.id === 'string' && (group.type === 'SUP' || group.type === 'DAT')
+    && Array.isArray(group.atoms) && group.atoms.every(Number.isInteger)
+    && [group.label, group.field ?? ''].every((text) => typeof text === 'string' && text.length <= 1_024 && !/[\u0000-\u001f]/.test(text))))) {
+    errors.push('S-groups are invalid');
+  }
   if (molecule.drawing !== undefined) {
     const drawing = molecule.drawing;
     const finite = (...values: number[]) => values.every(Number.isFinite);

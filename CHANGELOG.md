@@ -3,6 +3,14 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## 2.36.0 — 2026-12-26
+
+### Added
+
+- Superatom (SUP) and data (DAT) S-groups are read, drawn, added from Selection properties and written in MOL V2000/V3000, SDF and KET.
+- KET files that use monomers (amino acids, nucleotides and their templates) open as atoms, with each monomer named by a superatom. Large layouts may need **Clean layout**.
+- A linear peptide or nucleic acid of natural monomers (and D-amino acids) can be copied as HELM, and `convert --to helm` writes it.
+
 ## 2.35.1 — 2026-12-26
 
 ### Fixed

@@ -36,6 +36,7 @@ describe('command line conversion', () => {
     expect(convert('CCO', 'mol').output).toContain('V2000');
     expect(convert('CCO', 'mol3000').output).toContain('V3000');
     expect(convert('CCO', 'cml').output).toContain('<molecule');
+    expect(convert('PEPTIDE1{A.[dC]}$$$$', 'helm').output).toBe('PEPTIDE1{A.[dC]}$$$$V2.0\n');
     expect(convert('CCO', 'svg', { style: 'acs' }).output).toContain('<svg');
     expect(convert('CCO', 'tsv').output.split('\n')[1]).toContain('C2H6O');
     expect(() => convert('', 'smi')).toThrow('no structure');

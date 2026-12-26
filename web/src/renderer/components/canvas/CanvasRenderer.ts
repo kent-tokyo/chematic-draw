@@ -174,7 +174,7 @@ export class CanvasRenderer {
   }
 
   private drawRepeatUnits(molecule: MoleculeDto, state: Pick<CanvasState, 'offset' | 'zoom'>, theme: 'dark' | 'light') {
-    if (!molecule.sru?.length) return;
+    if (!molecule.sru?.length && !molecule.sgroups?.length) return;
     this.ctx.save();
     this.ctx.strokeStyle = COLORS[theme].bond;
     this.ctx.fillStyle = COLORS[theme].atomLabel;
@@ -182,7 +182,8 @@ export class CanvasRenderer {
     this.ctx.font = `italic ${ATOM_LABEL_FONT_SIZE * state.zoom}px Arial`;
     this.ctx.textAlign = 'left';
     this.ctx.textBaseline = 'middle';
-    for (const unit of molecule.sru) {
+    const superatoms = (molecule.sgroups ?? []).filter((group) => group.type === 'SUP');
+    for (const unit of [...(molecule.sru ?? []), ...superatoms]) {
       const brackets = sruBrackets(molecule, unit);
       if (!brackets) continue;
       for (const line of brackets.lines) {
@@ -193,6 +194,15 @@ export class CanvasRenderer {
         this.ctx.stroke();
       }
       this.ctx.fillText(unit.label, brackets.label[0] * state.zoom + state.offset.x, brackets.label[1] * state.zoom + state.offset.y);
+    }
+    // A data field has no brackets: its value is written beside its atoms.
+    for (const group of molecule.sgroups ?? []) {
+      if (group.type !== 'DAT') continue;
+      const members = molecule.atoms.filter((atom) => group.atoms.includes(atom.id));
+      if (!members.length) continue;
+      const x = Math.max(...members.map((atom) => atom.x)) + 14;
+      const y = Math.min(...members.map((atom) => atom.y)) - 14;
+      this.ctx.fillText(group.field ? `${group.field}: ${group.label}` : group.label, x * state.zoom + state.offset.x, y * state.zoom + state.offset.y);
     }
     this.ctx.restore();
   }
