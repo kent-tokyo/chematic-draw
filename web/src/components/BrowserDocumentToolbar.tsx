@@ -5,6 +5,7 @@ import { writeKet } from '../renderer/lib/ket';
 import { moleculeForClipboard, parsePastedContent } from '../renderer/lib/clipboard';
 import { NameMenu } from './NameMenu';
 import { BulkSdfButtons } from './BulkSdfButtons';
+import { CompoundTable } from './CompoundTable';
 import { runAnalysisInWorker } from '../renderer/lib/analysisWorkerClient';
 import * as wasmBridge from '../renderer/wasm/wasmBridge';
 import { MoleculeDto } from '../renderer/store/types';
@@ -42,6 +43,7 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
   const smilesMenuRef = useRef<HTMLDetailsElement>(null);
   const [smilesInput, setSmilesInput] = useState('');
   const [loadingSmiles, setLoadingSmiles] = useState(false);
+  const [table, setTable] = useState<'open' | 'closed' | null>(null);
   const scheme = useReactionSchemeStore((state) => state.scheme);
   const loadScheme = useReactionSchemeStore((state) => state.loadScheme);
   const clearScheme = useReactionSchemeStore((state) => state.clearScheme);
@@ -295,6 +297,9 @@ export function BrowserDocumentToolbar({ molecule, language, onMoleculeLoaded, o
         </form>
       </details>
       <NameMenu language={language} onStatus={onStatus} />
+      <button type="button" data-testid="browser-compound-table" onClick={() => setTable('open')} style={buttonStyle}>{ja ? '化合物一覧' : 'Compounds'}</button>
+      {/* Kept once opened, so closing it does not forget the file. */}
+      {table && <CompoundTable japanese={ja} onStatus={onStatus} hidden={table === 'closed'} onClose={() => setTable('closed')} />}
       <details className="browser-export-menu" open={!compactToolbar}><summary>{ja ? "書き出し" : "Export"}</summary><div className="browser-export-content">
       <button type="button" data-testid="browser-export-mol" onClick={() => void handleExport('mol')} style={buttonStyle}>{ja ? 'MOL' : 'MOL'}</button>
       <button type="button" data-testid="browser-export-mol-v3000" onClick={() => void handleExport('mol-v3000')} style={buttonStyle}>MOL V3000</button>
