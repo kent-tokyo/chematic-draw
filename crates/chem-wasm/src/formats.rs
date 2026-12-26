@@ -28,11 +28,8 @@ const FILE_BOND: f64 = 1.5;
 /// the canvas size, so they are not opened as one overlapping spot.
 fn to_canvas(mut dto: MoleculeDto) -> MoleculeDto {
     // Without bonds (separate ions) only a small extent tells file units.
-    let length = median_bond_length(&dto).or_else(|| {
-        let first = dto.atoms.first()?;
-        let small = dto.atoms.iter().all(|atom| (atom.x - first.x).hypot(atom.y - first.y) < 10.0);
-        small.then_some(FILE_BOND)
-    });
+    let length = median_bond_length(&dto)
+        .or_else(|| compact(dto.atoms.iter().map(|atom| (atom.x, atom.y))).then_some(FILE_BOND));
     if let Some(length) = length.filter(|length| *length < 10.0) {
         let scale = CANVAS_BOND / length;
         for atom in &mut dto.atoms {
@@ -43,10 +40,26 @@ fn to_canvas(mut dto: MoleculeDto) -> MoleculeDto {
     dto
 }
 
-/// Coordinates for a MOL or CML file: a bond is 1.5 long, not 40.
+/// Every atom lies within 10 units of the first one.
+fn compact(mut points: impl Iterator<Item = (f64, f64)>) -> bool {
+    let Some((x0, y0)) = points.next() else {
+        return false;
+    };
+    points.all(|(x, y)| (x - x0).hypot(y - y0) < 10.0)
+}
+
+/// Coordinates for a MOL or CML file: a bond is 1.5 long, not 40. Without
+/// bonds the reader can only tell file units by a small extent, so a wider
+/// arrangement is written as drawn.
 fn file_coords(dto: &MoleculeDto) -> Vec<(f64, f64)> {
-    let scale = FILE_BOND / median_bond_length(dto).unwrap_or(CANVAS_BOND);
-    dto_to_coords(dto).into_iter().map(|(x, y)| (x * scale, y * scale)).collect()
+    let length = median_bond_length(dto);
+    let scale = FILE_BOND / length.unwrap_or(CANVAS_BOND);
+    let coords = dto_to_coords(dto);
+    let scaled: Vec<(f64, f64)> = coords.iter().map(|&(x, y)| (x * scale, y * scale)).collect();
+    if length.is_none() && !compact(scaled.iter().copied()) {
+        return coords;
+    }
+    scaled
 }
 
 type ToDto = fn(&chematic::core::Molecule, Option<&[(f64, f64)]>) -> MoleculeDto;
@@ -505,4 +518,23 @@ pub fn to_svg_with_metadata(mol_json: &JsValue) -> Result<String, JsValue> {
     let smiles = chematic::smiles::canonical_smiles(&chem_mol);
 
     Ok(render_svg_with_metadata(&chem_mol, &layout, &opts, &smiles))
+}
+
+#[cfg(test)]
+mod bondless_tests {
+    use super::*;
+
+    #[test]
+    fn far_apart_ions_keep_their_places_through_a_file() {
+        for apart in [5.0, 100.0, 266.0, 267.0, 300.0, 2000.0] {
+            let mut drawn = parse_any_impl("[Na+].[Cl-]").unwrap();
+            (drawn.atoms[0].x, drawn.atoms[0].y, drawn.atoms[1].x, drawn.atoms[1].y) = (0.0, 0.0, apart, 0.0);
+            let mut read = drawn.clone();
+            for (atom, (x, y)) in read.atoms.iter_mut().zip(file_coords(&drawn)) {
+                (atom.x, atom.y) = (x, y);
+            }
+            let read = to_canvas(read);
+            assert!((read.atoms[1].x - apart).abs() < 0.01, "{apart} came back as {}", read.atoms[1].x);
+        }
+    }
 }
