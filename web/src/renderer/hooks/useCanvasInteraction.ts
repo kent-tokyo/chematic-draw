@@ -1,4 +1,5 @@
 import type { MoleculeDto } from '../store/types';
+import { snapToGuides } from '../lib/alignment';
 import { mapSelected, selectedItems } from '../lib/pageObjects';
 import { useCallback, useRef, useState } from 'react';
 import { SHAPE_KINDS, type DrawingShape, addAtom, addBond, addDrawingItem, removeAtom, removeBond, removeDrawingItem, updateAtom } from '../../../../packages/chematic-contract/src/index';
@@ -350,7 +351,15 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
           }
           const worldPos = screenToWorld(screenX, screenY);
           const offsets = dragStateRef.current.atomDragOffsets ?? [{ id: dragStateRef.current.atomId, dx: 0, dy: 0 }];
-          moveAtoms(offsets.map((atom) => ({ id: atom.id, x: worldPos.x + atom.dx, y: worldPos.y + atom.dy })));
+          // The atom under the pointer lines up with the atoms that stay.
+          const moving = new Set(offsets.map((atom) => atom.id));
+          const lead = offsets.find((atom) => atom.id === dragStateRef.current.atomId) ?? offsets[0];
+          const snapped = lead
+            ? snapToGuides({ x: worldPos.x + lead.dx, y: worldPos.y + lead.dy }, useMoleculeStore.getState().molecule.atoms.filter((atom) => !moving.has(atom.id)), 5 / zoom)
+            : null;
+          const shift = snapped && lead ? { x: snapped.point.x - (worldPos.x + lead.dx), y: snapped.point.y - (worldPos.y + lead.dy) } : { x: 0, y: 0 };
+          useCanvasStore.getState().setGuides(snapped?.guides ?? {});
+          moveAtoms(offsets.map((atom) => ({ id: atom.id, x: worldPos.x + atom.dx + shift.x, y: worldPos.y + atom.dy + shift.y })));
         }
       } else if (dragStateRef.current.type === 'object-drag' && dragStateRef.current.origin) {
         if (dragStateRef.current.pushedUndo || dist > DRAG_THRESHOLD) {
@@ -435,6 +444,7 @@ export function useCanvasInteraction(openSidebar?: () => void): CanvasInteractio
         setLasso(null);
       }
 
+      useCanvasStore.getState().setGuides({});
       dragStateRef.current = { type: 'none', startX: 0, startY: 0 };
     },
     [molecule, activeTool, edit, setBondDrag, selectRegion, setStatus]

@@ -40,6 +40,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
   // one-off snapshot. Without a selector subscription, hit-test updates
   // changed the store but never re-painted the hover affordance.
   const hoverAtomId = useCanvasStore((s) => s.hoverAtomId);
+  const guides = useCanvasStore((s) => s.guides);
   const hoverBondId = useCanvasStore((s) => s.hoverBondId);
   const offset = useCanvasStore((s) => s.offset);
   const zoom = useCanvasStore((s) => s.zoom);
@@ -153,6 +154,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
       });
       renderer.drawNotes(notes, canvasState, theme);
       renderer.drawProblems(renderMol, problemAtoms, canvasState, theme);
+      renderer.drawGuides(guides, canvasState);
 
       // Draw step indicator if in scheme
       if (scheme && scheme.steps.length > 0) {
@@ -174,7 +176,7 @@ export function MoleculeCanvas({ onOpenSidebar }: { onOpenSidebar?: () => void }
         hoverArrowId,
       });
     }
-  }, [notes, problemAtoms, displayMolecule, molecule, theme, offset, zoom, hoverAtomId, hoverBondId, selectedAtomIds, selectedBondIds, bondDragPos, bondDragFrom, activeSidebarPanel, mechanismArrows, selectedArrowId, hoverArrowId, scheme, schemeLayout, selectedStepIndex, hoveredStepIndex, canvasSize]);
+  }, [guides, notes, problemAtoms, displayMolecule, molecule, theme, offset, zoom, hoverAtomId, hoverBondId, selectedAtomIds, selectedBondIds, bondDragPos, bondDragFrom, activeSidebarPanel, mechanismArrows, selectedArrowId, hoverArrowId, scheme, schemeLayout, selectedStepIndex, hoveredStepIndex, canvasSize]);
 
   // Handle zoom
   const handleWheel = (e: React.WheelEvent) => {

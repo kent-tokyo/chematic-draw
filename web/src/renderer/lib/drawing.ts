@@ -379,6 +379,11 @@ function hasAnnotations(molecule: MoleculeDto): boolean {
 }
 
 /** Elements set by typing over an atom. */
+/** One key over an atom puts a group on it. */
+export const HOVER_GROUP_KEYS: Readonly<Record<string, string>> = {
+  m: 'Me', e: 'Et', t: 'tBu', r: 'Ph', a: 'Ac', y: 'OMe', k: 'Boc', x: 'CF3', u: 'NO2', q: 'CN', d: 'CO2H', z: 'Bn',
+};
+
 export const HOVER_ELEMENT_KEYS: Readonly<Record<string, string>> = {
   c: 'C', n: 'N', o: 'O', s: 'S', p: 'P', f: 'F', i: 'I', h: 'H', l: 'Cl', b: 'Br',
 };

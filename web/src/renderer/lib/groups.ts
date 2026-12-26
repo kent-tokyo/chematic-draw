@@ -5,7 +5,7 @@
 import type { MoleculeDto } from '../store/types';
 import { adjustEditedHydrogens } from '../../../../packages/chematic-contract/src/index';
 import { ATOMIC_NUMBERS_BY_ELEMENT } from './chemicalElements';
-import { bondLengthOf, sproutAngle } from './drawing';
+import { bondLengthOf, sproutAngle, sproutBond } from './drawing';
 
 /** SMILES of each group; the first atom is the one that bonds to the rest. */
 export const GROUPS: Readonly<Record<string, string>> = {
@@ -96,6 +96,17 @@ export function placeGroup(
     atoms: [...molecule.atoms.map((atom) => (replaced && atom.id === replaced.id ? replaced : atom)), ...added],
     bonds: [...molecule.bonds, ...groupBonds],
   });
+}
+
+/**
+ * A group on an atom: it takes the atom's place at the end of a chain, and
+ * hangs from a new bond where the atom already joins two or more.
+ */
+export function attachGroup(molecule: MoleculeDto, atomId: number, name: string, parse: Parse): MoleculeDto | null {
+  const direct = placeGroup(molecule, { atomId }, name, parse);
+  if (direct) return direct;
+  const grown = sproutBond(molecule, atomId, { order: 1, stereo: 0 });
+  return placeGroup(grown.molecule, { atomId: grown.atomId }, name, parse);
 }
 
 /**

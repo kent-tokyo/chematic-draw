@@ -939,3 +939,22 @@ test('a box is drawn, and part of a page text is set in italic', async ({ page }
   expect(saved).toContain('<s face="2">trans</s>');
   expect(saved).toContain('GraphicType="Rectangle"');
 });
+
+test('a chair is inserted, numbered, and kept as a template of your own', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByRole('button', { name: 'Templates', exact: true }).click();
+  await page.getByRole('button', { name: 'Chair cyclohexane' }).click();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('12a • 12b');
+  await page.getByLabel('Name of your template').fill('both rings');
+  await page.getByRole('button', { name: 'Save selection' }).click();
+  await page.getByRole('button', { name: 'both rings', exact: true }).click();
+  await expect(page.getByTestId('toolbar-summary')).toContainText('24a • 24b');
+  await page.getByTestId('sidebar-tab-inspector').click();
+  await page.getByRole('button', { name: 'Number compounds' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByTestId('browser-export-cdxml').click();
+  const saved = await readFile((await (await download).path())!, 'utf8');
+  expect(saved).toContain('<s face="1">1</s>');
+  await page.screenshot({ path: '/tmp/templates.png' });
+});
