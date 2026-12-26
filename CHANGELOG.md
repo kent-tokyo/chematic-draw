@@ -3,7 +3,7 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
-## Unreleased
+## 2.31.0 — 2026-12-26
 
 ### Changed
 
