@@ -59,6 +59,10 @@ fn parse_with(text: &str, to_dto: ToDto) -> Result<MoleculeDto, JsValue> {
 
     // Try SDF (positional header, like MOL — do not trim)
     if sniff.contains("$$$$") {
+        // chematic's SDF reader takes V2000 only here; read the first V3000 record as MOL.
+        if let Some(block) = sdf_records(text).next().and_then(mol_block).filter(|block| is_v3000(block)) {
+            return parse_with(&block, to_dto);
+        }
         let records = mol::parse_sdf_with_coords(text)
             .map_err(|e| JsValue::from_str(&format!("SDF parse failed: {e}")))?;
         let (mol, _meta, coords) = records
@@ -69,8 +73,10 @@ fn parse_with(text: &str, to_dto: ToDto) -> Result<MoleculeDto, JsValue> {
     }
 
     // Try MOL V3000 (must come before V2000; positional header, do not trim)
-    if sniff.contains("V3000") {
-        let (mol, _meta, coords) = mol::parse_mol_v3000_with_coords(text)
+    if is_v3000(text) {
+        // The V3000 reader takes nothing after "M  END", where an SDF record has data items.
+        let block = mol_block(text);
+        let (mol, _meta, coords) = mol::parse_mol_v3000_with_coords(block.as_deref().unwrap_or(text))
             .map_err(|e| JsValue::from_str(&format!("MOL V3000 parse failed: {e}")))?;
         return Ok(to_dto(&mol, Some(&coords)));
     }
@@ -88,6 +94,26 @@ fn parse_with(text: &str, to_dto: ToDto) -> Result<MoleculeDto, JsValue> {
     let mut dto = to_dto(&mol, None);
     mark_unstated(&mut dto);
     Ok(dto)
+}
+
+/// A MOL file is V3000 when its counts line (the fourth) says so.
+fn is_v3000(text: &str) -> bool {
+    text.lines().nth(3).is_some_and(|line| line.trim_end().ends_with("V3000"))
+        || text.lines().any(|line| line.starts_with("M  V30 BEGIN CTAB"))
+}
+
+/// The structure part of a MOL or SDF record: everything through "M  END".
+fn mol_block(record: &str) -> Option<String> {
+    let mut block = String::new();
+    for line in record.lines() {
+        if line.starts_with("M  END") {
+            block.push_str("M  END\n");
+            return Some(block);
+        }
+        block.push_str(line);
+        block.push('\n');
+    }
+    None
 }
 
 /// Flatten disconnected CDXML fragments into the editor's single-molecule
@@ -348,7 +374,7 @@ pub fn convert_sdf(text: &str, to: &str) -> Result<JsValue, JsValue> {
             Ok(converted) => {
                 result.text.push_str(&converted);
                 result.converted += 1;
-                if record.lines().any(|line| line.starts_with("M  STY")) {
+                if has_sgroups(record) {
                     result.warnings.push(SdfProblem {
                         record: number,
                         message: "S-groups are not carried over".to_string(),
@@ -364,35 +390,47 @@ pub fn convert_sdf(text: &str, to: &str) -> Result<JsValue, JsValue> {
     to_js(&result)
 }
 
-/// The records of an SDF file, without their `$$$$` lines.
+/// The records of an SDF file, without their `$$$$` lines. Empty records are
+/// kept so that positions match the file; blank text after the last is not one.
 fn sdf_records(text: &str) -> impl Iterator<Item = &str> {
     let mut rest = text;
     std::iter::from_fn(move || {
-        while !rest.trim().is_empty() {
-            let mut end = 0;
-            let mut after = rest.len();
-            for line in rest.split_inclusive('\n') {
-                if line.trim_end() == "$$$$" {
-                    after = end + line.len();
-                    break;
-                }
-                end += line.len();
-            }
-            let record = &rest[..end];
-            rest = &rest[after..];
-            if !record.trim().is_empty() {
-                return Some(record);
-            }
+        if rest.trim().is_empty() {
+            return None;
         }
-        None
+        let mut end = 0;
+        let mut after = rest.len();
+        for line in rest.split_inclusive('\n') {
+            if line.trim_end() == "$$$$" {
+                after = end + line.len();
+                break;
+            }
+            end += line.len();
+        }
+        let record = &rest[..end];
+        rest = &rest[after..];
+        Some(record)
     })
 }
 
+/// S-groups are written `M  STY` in V2000 and in an SGROUP block in V3000.
+fn has_sgroups(record: &str) -> bool {
+    record
+        .lines()
+        .take_while(|line| !line.starts_with("M  END"))
+        .any(|line| line.starts_with("M  STY") || line.starts_with("M  V30 BEGIN SGROUP"))
+}
+
 fn convert_record(record: &str, target: Target) -> Result<String, JsValue> {
+    if record.trim().is_empty() {
+        return Err(JsValue::from_str("empty record"));
+    }
     let Some(end) = record.lines().position(|line| line.starts_with("M  END")) else {
         return Err(JsValue::from_str("no \"M  END\" line"));
     };
-    let written = target.write(&parse_with(record, chem_to_file_dto)?)?;
+    // Only the structure is read; the data items are copied as they are.
+    let block = mol_block(record).unwrap_or_default();
+    let written = target.write(&parse_with(&block, chem_to_file_dto)?)?;
     let name = record.lines().next().unwrap_or_default().trim_end();
     if matches!(target, Target::Smiles) {
         return Ok(if name.is_empty() {
