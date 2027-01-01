@@ -8,11 +8,15 @@ export interface MoleculeAtom { id: number; element: string; x: number; y: numbe
   /** Highlight colour, `#rrggbb`. */
   color?: string; }
 export const BOND_STEREO = { None: 0, WedgeUp: 1, WedgeDown: 2 } as const;
+export const QUERY_BONDS = ['any', 'single-or-double', 'single-or-aromatic', 'double-or-aromatic'] as const;
+export type QueryBondKind = (typeof QUERY_BONDS)[number];
 export interface MoleculeBond { id: number; from: number; to: number; order: number; stereo: number; either?: boolean; selected?: boolean;
   /** Highlight colour, `#rrggbb`. */
   color?: string;
   /** How a single bond is drawn; `dative` points from `from` to `to`. */
   style?: 'bold' | 'dashed' | 'wavy' | 'dative';
+  /** A query bond. `order` is the order it is drawn and calculated with. */
+  query?: QueryBondKind;
   /** KET bond type or data the editor does not interpret. */
   ket?: Record<string, unknown>; }
 export interface DrawingText { id: string; x: number; y: number; text: string; selected?: boolean;

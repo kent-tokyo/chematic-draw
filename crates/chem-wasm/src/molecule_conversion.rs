@@ -222,7 +222,68 @@ pub(crate) fn chem_to_file_dto(
     build_dto(mol, coords, false)
 }
 
+/// The query bonds of MOL and CDXML files, and the order each is drawn and
+/// calculated with.
+const QUERY_BONDS: [(&str, chematic::core::BondOrder, chematic::core::BondOrder); 4] = {
+    use chematic::core::BondOrder::*;
+    [
+        ("any", QueryAny, Single),
+        ("single-or-double", QuerySingleOrDouble, Single),
+        ("single-or-aromatic", QuerySingleOrAromatic, Single),
+        ("double-or-aromatic", QueryDoubleOrAromatic, Double),
+    ]
+};
+
+/// The molecule a file with query bonds is written from. Calculations use
+/// `dto_to_chem`, where such a bond has the order it is drawn with.
+pub(super) fn dto_to_file_chem(dto: &MoleculeDto) -> Result<chematic::core::Molecule, JsValue> {
+    use chematic::core::AtomIdx;
+    let mut mol = dto_to_chem(dto)?;
+    let index = |id: u32| dto.atoms.iter().position(|atom| atom.id == id).map(|i| AtomIdx(i as u32));
+    for bond in &dto.bonds {
+        let Some(name) = bond.query.as_deref() else { continue };
+        let Some(&(_, query, drawn)) = QUERY_BONDS.iter().find(|(known, ..)| *known == name) else {
+            continue;
+        };
+        let (Some(from), Some(to)) = (index(bond.from), index(bond.to)) else { continue };
+        let found = mol.neighbors(from).find(|&(other, _)| other == to).map(|(_, idx)| idx);
+        // A bond edited to another order or to a wedge is no longer the query.
+        if let Some(idx) = found.filter(|&idx| mol.bond(idx).order == drawn) {
+            mol.set_bond_order(idx, query);
+        }
+    }
+    Ok(mol)
+}
+
 fn build_dto(
+    mol: &chematic::core::Molecule,
+    coords: Option<&[(f64, f64)]>,
+    for_canvas: bool,
+) -> MoleculeDto {
+    // Hydrogens and wedges follow the order a query bond is drawn with.
+    let queries: Vec<_> = mol
+        .bonds()
+        .enumerate()
+        .filter_map(|(i, (idx, bond))| {
+            let found = QUERY_BONDS.iter().find(|(_, query, _)| *query == bond.order)?;
+            Some((i, idx, found.0, found.2))
+        })
+        .collect();
+    if queries.is_empty() {
+        return build_plain_dto(mol, coords, for_canvas);
+    }
+    let mut plain = mol.clone();
+    for &(_, idx, _, drawn) in &queries {
+        plain.set_bond_order(idx, drawn);
+    }
+    let mut dto = build_plain_dto(&plain, coords, for_canvas);
+    for (i, _, name, _) in queries {
+        dto.bonds[i].query = Some(name.to_string());
+    }
+    dto
+}
+
+fn build_plain_dto(
     mol: &chematic::core::Molecule,
     coords: Option<&[(f64, f64)]>,
     for_canvas: bool,
@@ -289,6 +350,7 @@ fn build_dto(
                 to: bond.atom2.0,
                 order,
                 stereo,
+                query: None,
             }
         })
         .collect();

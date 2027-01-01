@@ -72,6 +72,10 @@ pub struct BondDto {
     /// state it, and saved files mark it "either".
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub either: bool,
+    /// A query bond, by its name in `QUERY_BONDS` (`any`, `single-or-double`,
+    /// ...). `order` is the order it is drawn and calculated with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub query: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1,7 +1,8 @@
 import { MoleculeDto } from '../store/types';
-import type { CdxmlDocument as ContractCdxmlDocument, CdxmlLoss as ContractCdxmlLoss } from '../../../../packages/chematic-contract/src/index';
+import type { QueryBondKind, CdxmlDocument as ContractCdxmlDocument, CdxmlLoss as ContractCdxmlLoss } from '../../../../packages/chematic-contract/src/index';
 import { BOLD_MARK, colorTable } from './appearance';
 import { renderCdxmlDrawing, renderCdxmlSru } from './cdxmlDrawing';
+import { bondLengthOf } from './drawing';
 import { derivableMarks } from './wedges';
 import { ATOMIC_NUMBERS_BY_ELEMENT, IMPLICIT_HYDROGEN_ELEMENTS } from './chemicalElements';
 export type { CdxmlDocument, CdxmlPage, CdxmlText, CdxmlTextRun, CdxmlGraphic, CdxmlGraphicChild, CdxmlTransform, CdxmlContentOrderEntry, CdxmlArrow, CdxmlRawObject } from '../../../../packages/chematic-contract/src/index';
@@ -55,6 +56,16 @@ export function cdxmlWildcardAttributes(label: string | null | undefined): strin
 /** Aromatic bonds are "1.5" and hydrogen bonds "hydrogen" in CDXML. */
 export function cdxmlOrder(order: number): string {
   return order === 4 ? '1.5' : order === 0 ? 'hydrogen' : String(order);
+}
+
+const CDXML_QUERY_ORDERS: Record<QueryBondKind, string> = {
+  any: 'any', 'single-or-double': '1 2', 'single-or-aromatic': '1 1.5', 'double-or-aromatic': '2 1.5',
+};
+
+/** The `Order` of a bond, with what a plain order cannot say: a query, a dative arrow. */
+export function cdxmlBondOrder(bond: MoleculeDto['bonds'][number]): string {
+  if (bond.query && bond.stereo === 0) return CDXML_QUERY_ORDERS[bond.query];
+  return bond.style === 'dative' && bond.order === 1 && bond.stereo === 0 ? 'dative' : cdxmlOrder(bond.order);
 }
 
 /**
@@ -129,7 +140,7 @@ function writeFragment(
     // CDXML writes aromatic bonds as Order="1.5" and hashed wedges as
     // WedgedHashBegin; "4" and "DashBegin" are read back as other bonds.
     const style = bond.order === 1 && bond.stereo === 0 ? bond.style : undefined;
-    const attrs = [`B="${begin}"`, `E="${end}"`, `Order="${style === 'dative' ? 'dative' : cdxmlOrder(bond.order)}"`];
+    const attrs = [`B="${begin}"`, `E="${end}"`, `Order="${cdxmlBondOrder(bond)}"`];
     if (style === 'bold') attrs.push('Display="Bold"', BOLD_MARK);
     if (style === 'dashed') attrs.push('Display="Dash"');
     if (style === 'wavy') attrs.push('Display="Wavy"');
@@ -242,5 +253,5 @@ export function exportCdxml(molecule: MoleculeDto): string {
     ...renderCdxmlSru(molecule, written.nodes, written.bonds, () => reserveId(usedIds)),
     ...renderCdxmlDrawing(molecule.drawing, () => reserveId(usedIds), colorTable(molecule).numberOf),
   ].join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<CDXML>\n${colorTable(molecule).xml}<page id="${pageId}">\n${content}\n</page>\n</CDXML>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<CDXML BondLength="${Math.round(bondLengthOf(molecule) * 100) / 100}">\n${colorTable(molecule).xml}<page id="${pageId}">\n${content}\n</page>\n</CDXML>`;
 }

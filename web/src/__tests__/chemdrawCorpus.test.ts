@@ -3,13 +3,14 @@
  *
  * ChemDraw CDXML corpus ratchet.
  *
- * Opens each ChemDraw-saved file in fixtures/chemdraw-cdxml through
- * parse_any (the editor's open path), then writes it back with the editor's
+ * Opens each ChemDraw-saved file in fixtures/chemdraw-cdxml the way
+ * parseMolecule (the editor's open path) does, then writes it back with the editor's
  * CDXML exporter and opens it again. The outcome is compared with
  * baseline.json:
  *
  * - a file that opened keeps opening with the same atoms, bonds and SMILES;
- * - a file that survived the round trip keeps surviving it;
+ * - a file that survived the round trip (same SMILES, query bonds and line
+ *   styles) keeps surviving it;
  * - a file that now opens but did not before fails the test until the
  *   baseline is regenerated, so the published numbers stay accurate.
  *
@@ -17,6 +18,8 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
+import { withCdxmlAppearance } from '../renderer/lib/appearance';
+import { withCdxmlSru } from '../renderer/lib/cdxmlDrawing';
 import { exportCdxml } from '../renderer/lib/cdxmlExport';
 import type { MoleculeDto } from '../renderer/store/types';
 
@@ -42,10 +45,15 @@ function canonical(mol: MoleculeDto): string {
   }
 }
 
+const open = (source: string): MoleculeDto => withCdxmlAppearance(source, withCdxmlSru(source, wasm.parse_any(source)));
+
+/** What canonical SMILES does not say about the bonds. */
+const bondLooks = (mol: MoleculeDto) => mol.bonds.map((bond) => `${bond.query ?? ''}:${bond.style ?? ''}`).sort().join();
+
 function evaluate(source: string): CorpusResult {
   let mol: MoleculeDto;
   try {
-    mol = wasm.parse_any(source);
+    mol = open(source);
   } catch (error) {
     return { status: 'error', error: String(error).slice(0, 200) };
   }
@@ -53,7 +61,8 @@ function evaluate(source: string): CorpusResult {
   const smiles = canonical(mol);
   let roundTrip = false;
   try {
-    roundTrip = canonical(wasm.parse_any(exportCdxml(mol))) === smiles;
+    const back = open(exportCdxml(mol));
+    roundTrip = canonical(back) === smiles && bondLooks(back) === bondLooks(mol);
   } catch {
     roundTrip = false;
   }

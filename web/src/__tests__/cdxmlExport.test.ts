@@ -44,7 +44,7 @@ describe('CDXML writer', () => {
 
   it('writes the supported node and bond subset with stable local ids', () => {
     const xml = exportCdxml(molecule);
-    expect(xml).toContain('<CDXML>');
+    expect(xml).toContain('<CDXML BondLength="40">');
     expect(xml).toContain('<fragment id="1" Name="chematic-draw">');
     expect(xml).toContain('<n id="10" p="0 12" Element="6"/>');
     expect(xml).toContain('<n id="20" p="40 12" Element="8" Charge="-1" Isotope="18"/>');

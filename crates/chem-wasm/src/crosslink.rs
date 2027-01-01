@@ -166,7 +166,7 @@ pub(crate) fn connect(
             atom.hydrogen_count = None;
         }
         let (from, to) = acid.map_or((a, b), |carbon| (carbon, other));
-        all.bonds.push(BondDto { id: bond_id, from, to, order: 1, stereo: 0, either: false });
+        all.bonds.push(BondDto { id: bond_id, from, to, order: 1, stereo: 0, either: false, query: None });
     }
     dto_to_chem(&all).map_err(|_| "HELM: the connected structure could not be built".to_string())
 }

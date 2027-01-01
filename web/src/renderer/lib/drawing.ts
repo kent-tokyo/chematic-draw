@@ -181,16 +181,17 @@ export function clickBond(molecule: MoleculeDto, bondId: number, tool: string): 
   if (!kind || !bond) return molecule;
   let next: Partial<Bond> & { from: number; to: number };
   if (tool === Tool.Bond_Single) {
-    const order = bond.stereo !== 0 || bond.either || bond.order === 4 ? 1 : (bond.order % 3) + 1;
+    const order = bond.stereo !== 0 || bond.either || bond.query || bond.order === 4 ? 1 : (bond.order % 3) + 1;
     next = { from: bond.from, to: bond.to, order, stereo: 0 };
   } else if (kind.stereo !== 0 && bond.order === 1 && bond.stereo === kind.stereo) {
     next = { from: bond.to, to: bond.from, order: 1, stereo: kind.stereo };
   } else {
     next = { from: bond.from, to: bond.to, order: kind.order, stereo: kind.stereo };
   }
-  // The KET data and the "either" mark described the old bond.
+  // The KET data, the "either" mark and the query described the old bond.
   const rest: Bond = { ...bond };
   delete rest.either;
+  delete rest.query;
   delete rest.ket;
   return adjustEditedHydrogens(molecule, {
     ...molecule,
