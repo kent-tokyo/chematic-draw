@@ -4,7 +4,17 @@
 [![Release](https://img.shields.io/github/v/release/kent-tokyo/chematic-draw?display_name=tag&sort=semver)](https://github.com/kent-tokyo/chematic-draw/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-documentation-2563eb)](docs/README.md)
 
-从版本 2 起，chematic-draw 在浏览器中运行，桌面版的开发和发布已随 1.x 系列结束。从 1.x 迁移时，请将工作保存为会话文件或适当的结构、反应文件。
+**免费的化学结构编辑器。无需安装，即可在浏览器中打开、编辑和保存 ChemDraw 的 CDXML 文件。**
+
+<p align="center">
+  <a href="https://kent-tokyo.github.io/chematic-draw/?editor=1"><img src="https://img.shields.io/badge/%E2%96%B6%20%E7%AB%8B%E5%8D%B3%E5%9C%A8%E6%B5%8F%E8%A7%88%E5%99%A8%E4%B8%AD%E8%AF%95%E7%94%A8-1e6fb8?style=for-the-badge" alt="立即在浏览器中试用" height="44"></a>
+</p>
+
+<p align="center">
+  <a href="https://kent-tokyo.github.io/chematic-draw/?editor=1"><img src="docs/images/demo.gif" alt="打开 ChemDraw 的 CDXML 文件、修改原子并保存" width="960"></a>
+</p>
+
+CDXML 仅支持部分功能：在测试集中由 ChemDraw 保存的 75 个文件里，69 个可以打开，67 个在保存并重新打开后结构保持不变（[测量方法](docs/COMPARISON.md#measured-opening-chemdraw-files)）。请先用自己的文件验证，参见[已知限制](docs/KNOWN_LIMITATIONS.md)。文件在本地设备处理，不会上传。
 
 可在浏览器中查看、转换和编辑化学结构的开源应用。输入 SMILES 或打开结构文件后，
 即可导出或继续编辑。化学操作通过 [`crates/chem-wasm`](crates/chem-wasm) 的
@@ -12,9 +22,6 @@ Rust/WASM 桥接层在本地执行。
 
 对于已文档化的工作流，这是面向生产使用的编辑器。它适合日常结构式绘制、文件交换和
 复核，也支持从 ChemDraw 等编辑器逐步迁移，同时明确保留格式和排版边界。
-
-无需安装即可使用[浏览器版](https://kent-tokyo.github.io/chematic-draw/)。
-1.x 系列桌面版可从 [GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases)下载。
 
 ## 可以做什么
 
@@ -38,6 +45,10 @@ Rust/WASM 桥接层在本地执行。
 这不是功能评分，而是工作流选择指南。迁移生产文档集前，请阅读
 [迁移指南](docs/MIGRATION.md)、[格式互操作矩阵](docs/INTEROP.md)和
 [已知限制](docs/KNOWN_LIMITATIONS.md)。
+
+## 从 1.x 桌面版迁移
+
+从版本 2 起，chematic-draw 在浏览器中运行，桌面版的开发和发布已随 1.x 系列结束。从 1.x 迁移时，请将工作保存为会话文件或适当的结构、反应文件。1.x 系列桌面版可从 [GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases)下载。
 
 ## 开始开发
 
