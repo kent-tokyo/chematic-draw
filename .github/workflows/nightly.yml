@@ -106,7 +106,7 @@ jobs:
       # since the day it was written, not from an actual finding.
       - name: Install cargo-audit
         if: always()
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2
         with:
           tool: cargo-audit
 
@@ -132,7 +132,7 @@ jobs:
       # Same issue as cargo-audit above: cargo-outdated needs an explicit
       # install, it isn't bundled with cargo.
       - name: Install cargo-outdated
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2
         with:
           tool: cargo-outdated
 
@@ -173,7 +173,7 @@ jobs:
           output-file: sbom.spdx.json
 
       - name: Install cargo-license
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2
         with:
           tool: cargo-license
 
