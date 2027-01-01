@@ -45,7 +45,7 @@ desktop editor. Both tools opened, saved and reopened the same 75 files on
 2027-01-01, and RDKit 2026.09.3 judged both by the same criteria
 ([method and scripts](../scripts/cdxml-comparison/README.md)).
 
-| Result | chematic-draw 3.7.0 | chematic-draw, this version | BondSmith 1.3.3 (`2e4a648`) |
+| Result | chematic-draw 3.7.0 | chematic-draw 3.8.0 | BondSmith 1.3.3 (`2e4a648`) |
 |---|---|---|---|
 | Opens with its structure | 69 | 69 | 64 |
 | Its own save and reopen keeps the structure | 69 | 69 | 64 |
