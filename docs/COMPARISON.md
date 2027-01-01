@@ -27,7 +27,7 @@ each one. The current results, recorded in
 | Result | Files |
 |---|---|
 | Opens with its structure | 69 / 75 |
-| Save and reopen keeps the same structure (canonical SMILES) | 67 / 75 |
+| Save and reopen keeps the same structure (canonical SMILES and bond kinds) | 69 / 75 |
 
 Generic query atoms (A, Q, X, M and their H variants) and R-group labels open
 with their labels and are saved back as ChemDraw generic labels; so are the `G`
@@ -37,6 +37,35 @@ rather than open partially. Radicals are read and saved back; the singlet or tri
 carbene is not kept. Stereocentres of the 13 stereo test files open as the
 drawn stereoisomer (checked against RDKit's CDXML reader). The test fails on
 any change from the recorded results.
+
+### The same files in BondSmith
+
+[BondSmith](https://github.com/jameshyojaelee/BondSmith) is an open-source
+desktop editor. Both tools opened, saved and reopened the same 75 files on
+2027-01-01, and RDKit 2026.09.3 judged both by the same criteria
+([method and scripts](../scripts/cdxml-comparison/README.md)).
+
+| Result | chematic-draw 3.7.0 | chematic-draw, this version | BondSmith 1.3.3 (`2e4a648`) |
+|---|---|---|---|
+| Opens with its structure | 69 | 69 | 64 |
+| Its own save and reopen keeps the structure | 69 | 69 | 64 |
+| RDKit reads the saved file as the same molecules | 57 | 61 | 50 |
+
+- These files are chematic-draw's own test set, and the work from 57 to 61 was
+  done after seeing these results. BondSmith was not tuned to them.
+- The 67 / 75 published for 3.7.0 came from a stricter SMILES check. Of the two
+  files added since, one is a fix (a double-or-aromatic query bond). The other, a
+  dative bond, already worked in the editor: the test had skipped a step of the
+  editor's open path.
+- BondSmith does not open 4 files with query bonds and 1 with a variable
+  attachment point, besides the 6 malformed ones.
+- Of the 8 files that open here and still differ, 7 are large template sheets
+  with stereocentres that ChemDraw states only as `Geometry="Tetrahedral"`,
+  without a wedge, and that are lost
+  ([chematic#2677](https://github.com/kent-tokyo/chematic/issues/2677)). The other is a nested fragment that
+  RDKit reads differently.
+- This measures CDXML structures only. BondSmith has features that
+  chematic-draw lacks, such as raw NMR data.
 
 ## Measured: versions 3.1.0 to 3.6.0
 

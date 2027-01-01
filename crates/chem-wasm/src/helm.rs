@@ -299,7 +299,7 @@ fn capped(dto: &MoleculeDto, piece: &[u32], cuts: &[(u32, u32)]) -> MoleculeDto 
         (oxygen.x, oxygen.y) = (x, y);
         (oxygen.charge, oxygen.atom_map, oxygen.isotope, oxygen.hydrogen_count) = (0, 0, None, None);
         atoms.push(oxygen);
-        bonds.push(BondDto { id: bond_id, from, to: id, order: 1, stereo: 0, either: false });
+        bonds.push(BondDto { id: bond_id, from, to: id, order: 1, stereo: 0, either: false, query: None });
     }
     MoleculeDto { atoms, bonds }
 }

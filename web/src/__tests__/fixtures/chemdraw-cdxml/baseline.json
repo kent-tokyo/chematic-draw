@@ -2,7 +2,7 @@
   "summary": {
     "files": 75,
     "opened": 69,
-    "roundTrip": 67
+    "roundTrip": 69
   },
   "files": {
     "CCOC_Chn.cdxml": {
@@ -197,8 +197,8 @@
       "status": "ok",
       "atoms": 5,
       "bonds": 5,
-      "smiles": "O1[CH2]=[CH2][CH2]=[CH2]1",
-      "roundTrip": false
+      "smiles": "O1C=CC=C1",
+      "roundTrip": true
     },
     "furan_sa.cdxml": {
       "status": "ok",
@@ -240,7 +240,7 @@
       "atoms": 11,
       "bonds": 12,
       "smiles": "[Os]12([CH2](C)C)[CH3]CC[NH]1CC=[NH]2",
-      "roundTrip": false
+      "roundTrip": true
     },
     "malformed.cdxml": {
       "status": "error",

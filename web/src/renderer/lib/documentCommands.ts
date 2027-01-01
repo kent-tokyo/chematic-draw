@@ -1,4 +1,4 @@
-import { ORBITAL_TYPES, SHAPE_KINDS } from '../../../../packages/chematic-contract/src/index';
+import { ORBITAL_TYPES, QUERY_BONDS, SHAPE_KINDS } from '../../../../packages/chematic-contract/src/index';
 import { BOND_STYLES, isColor } from './appearance';
 import { MoleculeDto } from '../store/types';
 import {
@@ -69,6 +69,7 @@ export function validateMoleculeDocument(molecule: MoleculeDto): string[] {
     }
     if (bond.color !== undefined && bond.color !== null && !isColor(bond.color)) errors.push(`Bond ${bond.id} has an invalid colour`);
     if (bond.style !== undefined && bond.style !== null && !BOND_STYLES.includes(bond.style)) errors.push(`Bond ${bond.id} has an unknown style`);
+    if (bond.query !== undefined && bond.query !== null && !QUERY_BONDS.includes(bond.query)) errors.push(`Bond ${bond.id} has an unknown query`);
     if (![0, 1, 2, 3, 4].includes(bond.order) || !VALID_BOND_STEREO.has(bond.stereo)) errors.push(`Bond ${bond.id} has unsupported order or stereo`);
   }
   if (molecule.sdf_fields !== undefined && !(Array.isArray(molecule.sdf_fields)

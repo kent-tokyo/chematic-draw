@@ -31,9 +31,10 @@ export function colorTable(molecule: MoleculeDto): { xml: string; numberOf: (col
 }
 
 /**
- * The core reads `Display="Bold"` as a solid wedge, which is how some chemists
- * use it, so a ChemDraw file keeps that reading. This attribute marks a bold
- * bond that was saved here as a line style.
+ * The core reads `Display="Bold"` as a solid wedge where one end can be a
+ * stereocentre, which is how some chemists use it, so a ChemDraw file keeps
+ * that reading. Any other bold bond is a line style. This attribute marks a
+ * bold bond that was saved here as a line style.
  */
 export const BOLD_MARK = 'ChematicStyle="bold"';
 const CDXML_DISPLAY: Record<string, BondStyle> = { Dash: 'dashed', Wavy: 'wavy' };
@@ -79,7 +80,7 @@ export function withCdxmlAppearance<M extends Pick<MoleculeDto, 'atoms' | 'bonds
     const color = colorOf(match[1]);
     if (color) atomColors.set(atom, color);
   }
-  const looks = new Map<string, { color?: string; style?: BondStyle }>();
+  const looks = new Map<string, { color?: string; style?: BondStyle; plainBold?: boolean }>();
   for (const match of xml.matchAll(/<b\b([^<>]*?)\/?>/g)) {
     const from = atomByNode.get(attribute(match[1], 'B') ?? '');
     const to = atomByNode.get(attribute(match[1], 'E') ?? '');
@@ -87,8 +88,9 @@ export function withCdxmlAppearance<M extends Pick<MoleculeDto, 'atoms' | 'bonds
     const style = attribute(match[1], 'Order') === 'dative' ? 'dative'
       : attribute(match[1], 'ChematicStyle') === 'bold' ? 'bold'
       : CDXML_DISPLAY[attribute(match[1], 'Display') ?? ''];
+    const plainBold = !style && attribute(match[1], 'Display') === 'Bold';
     const color = colorOf(match[1]);
-    if (style || color) looks.set(`${from},${to}`, { ...(color && { color }), ...(style && { style }) });
+    if (style || color || plainBold) looks.set(`${from},${to}`, { ...(color && { color }), ...(style && { style }), plainBold });
   }
   if (atomColors.size === 0 && looks.size === 0) return molecule;
   return {
@@ -98,7 +100,7 @@ export function withCdxmlAppearance<M extends Pick<MoleculeDto, 'atoms' | 'bonds
       // A wavy double bond says its geometry is open, not that the line is wavy.
       const look = looks.get(`${bond.from},${bond.to}`) ?? looks.get(`${bond.to},${bond.from}`);
       if (!look) return bond;
-      const { style, ...rest } = look;
+      const { plainBold, style = plainBold && bond.stereo === 0 ? 'bold' : undefined, ...rest } = look;
       // A dashed or bold line is not a wedge, though the core takes it for one.
       const unwedged = style === 'dashed' || style === 'bold' ? { stereo: 0 } : {};
       return { ...bond, ...rest, ...unwedged, ...(style && bond.order === 1 && { style }) };

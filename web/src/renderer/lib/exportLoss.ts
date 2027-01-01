@@ -64,6 +64,11 @@ export function exportLosses(molecule: MoleculeDto, format: MoleculeExportFormat
     losses.push({ code: 'unsupported-format', message: `${generic} query atom label${generic === 1 ? '' : 's'} will be written as a plain wildcard.` });
   }
 
+  const queryBonds = molecule.bonds.filter((bond) => bond.query).length;
+  if (queryBonds > 0 && !['cdxml', 'mol-v2000', 'mol-v3000', 'sdf'].includes(format)) {
+    losses.push({ code: 'unsupported-format', message: `${queryBonds} query bond${queryBonds === 1 ? '' : 's'} will be written with the order shown.` });
+  }
+
   // MOL2 states no formal charges and has no mass numbers.
   if (format === 'mol2') {
     if (molecule.atoms.some((atom) => atom.charge !== 0)) {

@@ -6,7 +6,7 @@ use crate::dto::MoleculeDto;
 use crate::figure::median_bond_length;
 use crate::js::{from_js, to_js};
 use crate::molecule_conversion::{
-    chem_to_dto, chem_to_file_dto, dto_to_chem, dto_to_coords, parse_wildcard_label,
+    chem_to_dto, chem_to_file_dto, dto_to_chem, dto_to_coords, dto_to_file_chem, parse_wildcard_label,
 };
 
 /// Parse any supported format: CDXML, CML, SDF, MOL V3000/V2000, SMILES.
@@ -307,7 +307,7 @@ pub fn to_mol_v2000(mol_json: &JsValue) -> Result<String, JsValue> {
 }
 
 pub(crate) fn mol_v2000_text(mol: &MoleculeDto) -> Result<String, JsValue> {
-    let chem_mol = dto_to_chem(mol)?;
+    let chem_mol = dto_to_file_chem(mol)?;
     let coords = file_coords(mol);
     let meta = chematic::mol::MolMetadata::default();
     Ok(chematic::mol::write_mol_with_coords(&chem_mol, &meta, &coords))
@@ -321,7 +321,7 @@ pub fn to_mol_v3000(mol_json: &JsValue) -> Result<String, JsValue> {
 }
 
 pub(crate) fn mol_v3000_text(mol: &MoleculeDto) -> Result<String, JsValue> {
-    let chem_mol = dto_to_chem(mol)?;
+    let chem_mol = dto_to_file_chem(mol)?;
     let coords = file_coords(mol);
     let meta = chematic::mol::MolMetadata::default();
     Ok(chematic::mol::write_mol_v3000(&chem_mol, &meta, &coords))
@@ -331,7 +331,7 @@ pub(crate) fn mol_v3000_text(mol: &MoleculeDto) -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn to_sdf(mol_json: &JsValue) -> Result<String, JsValue> {
     let mol: MoleculeDto = from_js(mol_json)?;
-    let chem_mol = dto_to_chem(&mol)?;
+    let chem_mol = dto_to_file_chem(&mol)?;
     let coords = file_coords(&mol);
     let meta = chematic::mol::MolMetadata::default();
     Ok(chematic::mol::write_sdf(&[(&chem_mol, &meta, &coords)]))
@@ -431,7 +431,7 @@ impl Target {
             Self::Mol => mol_v2000_text(dto),
             Self::MolV3000 => mol_v3000_text(dto),
             Self::Sdf => {
-                let chem = dto_to_chem(dto)?;
+                let chem = dto_to_file_chem(dto)?;
                 let coords = file_coords(dto);
                 let meta = chematic::mol::MolMetadata::default();
                 Ok(chematic::mol::write_sdf(&[(&chem, &meta, &coords)]))

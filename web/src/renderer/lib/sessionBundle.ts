@@ -36,7 +36,7 @@ function stableMoleculeJson(molecule: MoleculeDto): string {
       ...(atom.color ? { color: atom.color } : {}),
       x: atom.x, y: atom.y,
     })),
-    bonds: molecule.bonds.map((bond) => ({ from: bond.from, id: bond.id, order: bond.order, stereo: bond.stereo, to: bond.to, ...(bond.either ? { either: true } : {}), ...(bond.ket ? { ket: bond.ket } : {}), ...(bond.color ? { color: bond.color } : {}), ...(bond.style ? { style: bond.style } : {}) })),
+    bonds: molecule.bonds.map((bond) => ({ from: bond.from, id: bond.id, order: bond.order, stereo: bond.stereo, to: bond.to, ...(bond.either ? { either: true } : {}), ...(bond.ket ? { ket: bond.ket } : {}), ...(bond.color ? { color: bond.color } : {}), ...(bond.style ? { style: bond.style } : {}), ...(bond.query ? { query: bond.query } : {}) })),
     ...(molecule.drawing === undefined ? {} : { drawing: molecule.drawing }),
     ...(molecule.sdf_fields === undefined ? {} : { sdf_fields: molecule.sdf_fields }),
     ...(molecule.ket === undefined ? {} : { ket: molecule.ket }),

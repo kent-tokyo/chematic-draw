@@ -1,6 +1,6 @@
 import type { MoleculeDto } from '../store/types';
 import { moleculeStructureKey } from './moleculeKey';
-import { aromaticAtomIds, cdxmlHydrogenAttributes, cdxmlOrder, cdxmlWildcardAttributes, exportCdxml } from './cdxmlExport';
+import { aromaticAtomIds, cdxmlBondOrder, cdxmlHydrogenAttributes, cdxmlWildcardAttributes, exportCdxml } from './cdxmlExport';
 import { ATOMIC_NUMBERS_BY_ELEMENT } from './chemicalElements';
 
 export interface RichCdxmlSession {
@@ -55,7 +55,8 @@ export function cdxmlSessionLossWarnings(session: RichCdxmlSession | null): stri
 function cdxmlMoleculeKey(molecule: MoleculeDto): string {
   return JSON.stringify({
     structure: moleculeStructureKey(molecule),
-    atoms: molecule.atoms.map((atom) => [atom.id, atom.x, atom.y, atom.display_label, atom.wildcard_label]),
+    atoms: molecule.atoms.map((atom) => [atom.id, atom.x, atom.y, atom.display_label, atom.wildcard_label, atom.color]),
+    bonds: molecule.bonds.map((bond) => [bond.either, bond.query, bond.style, bond.color]),
     drawing: molecule.drawing,
     sru: molecule.sru,
     sgroups: molecule.sgroups,
@@ -189,6 +190,10 @@ function patchRichCdxml(molecule: MoleculeDto, session: RichCdxmlSession): strin
   const original = session.molecule;
   if (molecule.atoms.some((atom) => ATOMIC_NUMBERS[atom.element] === undefined && atom.wildcard !== true) || molecule.bonds.some((bond) => ![0, 1, 2, 3, 4].includes(bond.order))) return null;
   if (JSON.stringify(molecule.drawing ?? null) !== JSON.stringify(original.drawing ?? null)) return null;
+  // Nor are colours and line styles.
+  const looks = ({ atoms, bonds }: MoleculeDto) => new Map([...atoms, ...bonds].map((item) => [item.id, `${item.color ?? ''}:${'style' in item ? item.style ?? '' : ''}`]));
+  const looksBefore = looks(original);
+  if ([...looks(molecule)].some(([id, look]) => look !== (looksBefore.get(id) ?? ':'))) return null;
   const source = session.source;
   const elements = scanXml(source);
   if (!elements) return null;
@@ -315,15 +320,15 @@ function patchRichCdxml(molecule: MoleculeDto, session: RichCdxmlSession): strin
     const to = sourceIdOf.get(bond.to)!;
     const display = bondDisplay(bond);
     if (!before) {
-      add(fragment, `<b id="${nextId++}" B="${from}" E="${to}" Order="${cdxmlOrder(bond.order)}"${display ? ` Display="${display}"` : ''}/>`);
+      add(fragment, `<b id="${nextId++}" B="${from}" E="${to}" Order="${cdxmlBondOrder(bond)}"${display ? ` Display="${display}"` : ''}/>`);
       continue;
     }
-    if (before.order === bond.order && before.stereo === bond.stereo && Boolean(before.either) === Boolean(bond.either) && before.from === bond.from) continue;
+    if (before.order === bond.order && before.stereo === bond.stereo && Boolean(before.either) === Boolean(bond.either) && before.query === bond.query && before.from === bond.from) continue;
     const element = bondElements.get(sourceBondKey(before))!;
     let tag = openTag(element);
     tag = setXmlAttr(tag, 'B', String(from));
     tag = setXmlAttr(tag, 'E', String(to));
-    tag = setXmlAttr(tag, 'Order', cdxmlOrder(bond.order));
+    tag = setXmlAttr(tag, 'Order', cdxmlBondOrder(bond));
     if (bondDisplay(before) !== display) tag = updateOptionalXmlAttr(tag, 'Display', display);
     edits.push({ start: element.start, end: element.openEnd, text: tag });
   }

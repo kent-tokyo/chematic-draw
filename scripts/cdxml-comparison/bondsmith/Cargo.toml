@@ -1,0 +1,8 @@
+[package]
+name = "bondsmith-cdxml-runner"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+chem-model = { path = "../../../../BondSmith/crates/chem-model" }
+
+[workspace]

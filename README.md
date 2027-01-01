@@ -16,7 +16,7 @@
   <a href="https://kent-tokyo.github.io/chematic-draw/?editor=1"><img src="docs/images/demo.gif" alt="Opening a ChemDraw CDXML file, changing an atom and saving it in chematic-draw" width="960"></a>
 </p>
 
-CDXML support is a subset: of 75 files saved by ChemDraw in our test set, 69 open and 67 keep the same structure after save and reopen ([how we measure](docs/COMPARISON.md#measured-opening-chemdraw-files)). Check your own files first; see [known limitations](docs/KNOWN_LIMITATIONS.md). Your files are processed on your device and are not uploaded.
+CDXML support is a subset: of 75 files saved by ChemDraw in our test set, 69 open and all 69 keep the same structure after save and reopen ([how we measure](docs/COMPARISON.md#measured-opening-chemdraw-files)). Check your own files first; see [known limitations](docs/KNOWN_LIMITATIONS.md). Your files are processed on your device and are not uploaded.
 
 An open-source browser application for viewing, converting, and editing
 chemical structures. Enter SMILES or open a structure file, then export or

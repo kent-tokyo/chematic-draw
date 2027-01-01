@@ -12,7 +12,7 @@ change.
 | MOL V3000 | ✅ | ✅ | ✅ | |
 | SDF | ✅ | ✅ | ✅ | `parseMolecule` and `parseAny` read the first record only. The browser file picker lets users choose one record. Its data fields (`> <NAME>`) are kept, saved back to SDF and session bundles, and reported as a loss by other formats. |
 | CML | ✅ | ✅ | ✅ | |
-| CDXML | ✅ supported subset | ✅ supported subset | ✅ single-fragment corpus; 67 of 75 ChemDraw-saved files round-trip ([corpus](COMPARISON.md#measured-opening-chemdraw-files)) | Pages, text, arrows, basic graphics, documented transforms, and molecule data are covered. Advanced presentation semantics are not. |
+| CDXML | ✅ supported subset | ✅ supported subset | ✅ single-fragment corpus; 69 of 75 ChemDraw-saved files round-trip ([corpus](COMPARISON.md#measured-opening-chemdraw-files)) | Pages, text, arrows, basic graphics, documented transforms, and molecule data are covered. Advanced presentation semantics are not. |
 | KET | ✅ molecules, arrows, text | ✅ same | ✅ checked against Indigo 1.49 | Atom lists, R-groups and query bonds are rejected; SRU, SUP and DAT S-groups are read and written; other S-groups are kept for saving as KET again. |
 | RXN V2000 | ✅ one step | ✅ one step | ✅ | Use RXN V3000 for agents, and reaction JSON v2 for coefficients or multiple steps. |
 | InChI | ✅ | ✅ (also saved as a file) | ✅ 4,985 of 4,990 NCI InChIs | Standard InChI and InChIKey (IUPAC library). A double bond with no stated geometry is read as drawn. A read structure is laid out anew. |
@@ -36,6 +36,11 @@ wildcards into carbon, and the export is confirmed first.
 Highlight colours and bold, dashed, wavy and dative bonds are read from and
 written to CDXML, and kept in session bundles. Other formats drop them, and the
 export is confirmed first.
+
+Query bonds (any, single or double, single or aromatic, double or aromatic) are
+read from CDXML and written to CDXML, MOL and SDF. They show a caption (Any,
+S/D, S/A, D/A) beside the bond. Other formats get the order that is drawn, and
+the export is confirmed first.
 
 Browser CDXML import flattens the molecular fragments into the editor. It
 keeps page text with its bold, italic, underline, subscript, superscript, size

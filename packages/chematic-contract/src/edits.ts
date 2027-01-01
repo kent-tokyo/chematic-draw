@@ -68,7 +68,10 @@ export function addBond(molecule: Molecule, bond: Pick<MoleculeBond, 'from' | 't
 }
 
 export function updateBond(molecule: Molecule, id: number, updates: Partial<MoleculeBond>): Molecule {
-  const bonds = updated(molecule.bonds, id, updates);
+  // A new order or wedge replaces a query bond.
+  const replaced = ('order' in updates || 'stereo' in updates) && !('query' in updates)
+    && molecule.bonds.some((bond) => bond.id === id && bond.query);
+  const bonds = updated(molecule.bonds, id, replaced ? { ...updates, query: undefined } : updates);
   return bonds === molecule.bonds ? molecule : adjustEditedHydrogens(molecule, { ...molecule, bonds });
 }
 

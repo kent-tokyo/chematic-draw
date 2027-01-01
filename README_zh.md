@@ -14,7 +14,7 @@
   <a href="https://kent-tokyo.github.io/chematic-draw/?editor=1"><img src="docs/images/demo.gif" alt="打开 ChemDraw 的 CDXML 文件、修改原子并保存" width="960"></a>
 </p>
 
-CDXML 仅支持部分功能：在测试集中由 ChemDraw 保存的 75 个文件里，69 个可以打开，67 个在保存并重新打开后结构保持不变（[测量方法](docs/COMPARISON.md#measured-opening-chemdraw-files)）。请先用自己的文件验证，参见[已知限制](docs/KNOWN_LIMITATIONS.md)。文件在本地设备处理，不会上传。
+CDXML 仅支持部分功能：在测试集中由 ChemDraw 保存的 75 个文件里，69 个可以打开，这 69 个在保存并重新打开后结构保持不变（[测量方法](docs/COMPARISON.md#measured-opening-chemdraw-files)）。请先用自己的文件验证，参见[已知限制](docs/KNOWN_LIMITATIONS.md)。文件在本地设备处理，不会上传。
 
 可在浏览器中查看、转换和编辑化学结构的开源应用。输入 SMILES 或打开结构文件后，
 即可导出或继续编辑。化学操作通过 [`crates/chem-wasm`](crates/chem-wasm) 的

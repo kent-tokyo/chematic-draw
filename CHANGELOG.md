@@ -3,6 +3,20 @@
 Notable user-visible changes. Dates use ISO 8601. The complete historical
 record remains available through the Git log and release tags.
 
+## Unreleased
+
+### Added
+
+- Query bonds from ChemDraw files (any, single or double, single or aromatic, double or aromatic) are kept, shown with a caption, and written to CDXML, MOL and SDF. They used to become plain bonds.
+
+### Fixed
+
+- CDXML export states the bond length, so other programs scale the drawing correctly.
+- Bold bonds without a wedge direction are read from CDXML as bold bonds.
+- Changing a colour or line style in an opened CDXML file is no longer lost on save.
+
+Measured on the 75 ChemDraw test files: save and reopen keeps 69 (was 67; one of the two was a gap in the test, not in the editor), and RDKit reads 61 saved files as the same molecules (was 57).
+
 ## 3.7.0 — 2026-12-27
 
 ### Added

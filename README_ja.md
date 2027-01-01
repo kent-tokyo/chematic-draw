@@ -14,7 +14,7 @@
   <a href="https://kent-tokyo.github.io/chematic-draw/?editor=1"><img src="docs/images/demo.gif" alt="ChemDraw の CDXML ファイルを開き、原子を変えて保存する様子" width="960"></a>
 </p>
 
-CDXML は対応サブセットです。テスト用の ChemDraw 保存ファイル75件のうち、69件が開き、67件は保存して開き直しても同じ構造になります（[測定方法](docs/COMPARISON.md#measured-opening-chemdraw-files)）。お手元のファイルで先に確認してください（[既知の制限](docs/KNOWN_LIMITATIONS.md)）。ファイルは端末内で処理し、アップロードしません。
+CDXML は対応サブセットです。テスト用の ChemDraw 保存ファイル75件のうち、69件が開き、その69件すべてが保存して開き直しても同じ構造になります（[測定方法](docs/COMPARISON.md#measured-opening-chemdraw-files)）。お手元のファイルで先に確認してください（[既知の制限](docs/KNOWN_LIMITATIONS.md)）。ファイルは端末内で処理し、アップロードしません。
 
 ブラウザで化学構造式を表示・変換・編集できるオープンソースのアプリです。
 SMILESを入力するか構造ファイルを開き、そのまま書き出しや編集に進めます。
