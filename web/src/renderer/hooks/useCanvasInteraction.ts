@@ -33,7 +33,7 @@ export interface CanvasInteractionHandlers {
   onPointerCancel: () => void;
   onPointerLeave: () => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLCanvasElement>) => void;
-  onFocus: () => void;
+  onFocus: (e: React.FocusEvent<HTMLCanvasElement>) => void;
   selectionRect: { left: number; top: number; right: number; bottom: number } | null;
   lasso: [number, number][] | null;
 }

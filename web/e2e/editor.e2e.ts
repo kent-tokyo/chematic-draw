@@ -1017,3 +1017,18 @@ test('saves CDX, MRV, MOL2, CXSMILES and InChI, and opens what it saved', async 
   await expect(page.getByRole('status')).toContainText('water.xyz');
   await expect(page.getByTestId('toolbar-summary')).toContainText('1a • 0b');
 });
+
+test('clicking the canvas with an atom tool selects no other atom; Tab focus still picks one', async ({ page }) => {
+  await page.goto('./?editor=1');
+  await expect(page.getByTestId('app-root')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.getByRole('button', { name: 'Oxygen atom', exact: true }).click();
+  const canvas = page.getByTestId('molecule-canvas');
+  await canvas.click({ position: { x: 60, y: 300 } });
+  await expect(page.getByTestId('toolbar-summary')).toContainText('7a • 6b');
+  await expect(canvas).toBeFocused();
+  await expect(page.getByText('Canvas focused.')).toHaveCount(0);
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(canvas).toBeFocused();
+  await expect(page.getByText('Canvas focused.')).toHaveCount(1);
+});

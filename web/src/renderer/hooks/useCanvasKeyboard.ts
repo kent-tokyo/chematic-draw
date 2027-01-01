@@ -50,8 +50,10 @@ export function useCanvasKeyboard() {
     [molecule]
   );
 
-  const onFocus = useCallback(() => {
-    // Read now: a click that focuses the canvas has just selected something.
+  const onFocus = useCallback((event: React.FocusEvent<HTMLCanvasElement>) => {
+    // Only keyboard focus picks a starting atom. A click or tap decides the
+    // selection itself, including selecting nothing.
+    if (!event.target.matches(':focus-visible')) return;
     const current = useMoleculeStore.getState().molecule;
     if (current.atoms.some((a) => a.selected) || selectedItems(current).length > 0) return;
     if (sortedAtomIds.length > 0) {
