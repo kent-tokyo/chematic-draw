@@ -95,13 +95,6 @@ const chlorine = { x: 376, y: 445 };
 await moveTo(chlorine, editCaption);
 await frame(editCaption, 0.4, true);
 await page.mouse.click(chlorine.x, chlorine.y);
-// Focusing the canvas selects the first atom. Clear that so the result is shown
-// without highlights: the first click focuses the canvas, the second deselects.
-await button('Select tool').click();
-await page.mouse.click(200, 620);
-await page.waitForTimeout(600);
-await page.mouse.click(200, 620);
-await button('Close sidebar').click();
 await page.waitForTimeout(500);
 await frame(editCaption, 1.6);
 
