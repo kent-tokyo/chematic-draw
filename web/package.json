@@ -23,7 +23,7 @@
     "@expo-google-fonts/m-plus-1p": "0.4.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "zustand": "5.1.0"
+    "zustand": "5.1.1"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
@@ -38,9 +38,9 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
-    "ts-jest": "^29.4.15",
+    "ts-jest": "^29.4.16",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0",
+    "typescript-eslint": "8.79.0",
     "vite": "7.3.8",
     "vite-plugin-top-level-await": "1.6.0",
     "vite-plugin-wasm": "3.6.0"
