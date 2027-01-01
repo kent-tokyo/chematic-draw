@@ -6,7 +6,17 @@
 [![Release](https://img.shields.io/github/v/release/kent-tokyo/chematic-draw?display_name=tag&sort=semver)](https://github.com/kent-tokyo/chematic-draw/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-documentation-2563eb)](docs/README.md)
 
-Version 2 runs in the browser. Desktop development and distribution ended with the 1.x series. To move 1.x work, save it as a session bundle or an appropriate structure or reaction file; see the [migration guide](docs/MIGRATION.md#from-chematic-draw-1x-desktop).
+**A free chemical structure editor. Nothing to install: open, edit and save ChemDraw CDXML files in your browser.**
+
+<p align="center">
+  <a href="https://kent-tokyo.github.io/chematic-draw/?editor=1"><img src="https://img.shields.io/badge/%E2%96%B6%20Try%20it%20in%20your%20browser-1e6fb8?style=for-the-badge" alt="Try it in your browser" height="44"></a>
+</p>
+
+<p align="center">
+  <a href="https://kent-tokyo.github.io/chematic-draw/?editor=1"><img src="docs/images/demo.gif" alt="Opening a ChemDraw CDXML file, changing an atom and saving it in chematic-draw" width="960"></a>
+</p>
+
+CDXML support is a subset: of 75 files saved by ChemDraw in our test set, 69 open and 67 keep the same structure after save and reopen ([how we measure](docs/COMPARISON.md#measured-opening-chemdraw-files)). Check your own files first; see [known limitations](docs/KNOWN_LIMITATIONS.md). Your files are processed on your device and are not uploaded.
 
 An open-source browser application for viewing, converting, and editing
 chemical structures. Enter SMILES or open a structure file, then export or
@@ -17,9 +27,6 @@ chematic-draw is production-oriented for its documented workflows. It is a
 practical option for students, researchers, teachers, and developers who need
 everyday structure drawing, exchange, or review while keeping format and
 presentation limits explicit.
-
-Open the [browser application](https://kent-tokyo.github.io/chematic-draw/).
-Desktop releases from the 1.x series remain available on [GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases).
 
 ## What you can do
 
@@ -51,7 +58,9 @@ This is a workflow guide, not a feature score. Read the [migration guide](docs/M
 [format matrix](docs/INTEROP.md), and [known limitations](docs/KNOWN_LIMITATIONS.md)
 before moving a production corpus.
 
-![chematic-draw application](docs/images/chematic-draw-app.jpeg)
+## Coming from the 1.x desktop app
+
+Version 2 runs in the browser. Desktop development and distribution ended with the 1.x series. To move 1.x work, save it as a session bundle or an appropriate structure or reaction file; see the [migration guide](docs/MIGRATION.md#from-chematic-draw-1x-desktop). Desktop releases from the 1.x series remain available on [GitHub Releases](https://github.com/kent-tokyo/chematic-draw/releases).
 
 ## Start developing
 
